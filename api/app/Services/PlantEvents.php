@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\EventAction;
 use App\Models\Plant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -22,7 +23,9 @@ class PlantEvents
         $space = $plant->space;
         $tz = $space->timezone;
         $today = CarbonImmutable::today($tz);
-        $events = array_merge($this->taskEvents($plant, $tz), $this->maintenanceEvents($plant, $tz, $today), $this->weatherEvents($plant, $today));
+        $actions = EventAction::where('plant_id', $plant->id)->get()->keyBy(fn ($a) => $a->event_key.'|'.$a->event_date->toDateString());
+        $events = array_merge($this->taskEvents($plant, $tz), $this->maintenanceEvents($plant, $tz, $today, $actions), $this->weatherEvents($plant, $today));
+        $events = $this->applyActions($events, $actions, $today);
         usort($events, fn ($a, $b) => [$a['date'], $a['id']] <=> [$b['date'], $b['id']]);
         $events = array_slice($events, 0, self::MAX_EVENTS);
         foreach ($events as &$event) {
@@ -53,7 +56,7 @@ class PlantEvents
         return [['id' => 'moisture', 'type' => 'watering', 'title' => 'Check soil moisture', 'date' => $due->toDateString(), 'due_at' => $due->toIso8601String(), 'overdue' => $due->isPast(), 'advice' => $task->instruction]];
     }
 
-    private function maintenanceEvents(Plant $plant, string $tz, CarbonImmutable $today): array
+    private function maintenanceEvents(Plant $plant, string $tz, CarbonImmutable $today, $actions): array
     {
         $planted = CarbonImmutable::createFromFormat('!Y-m-d', substr((string) $plant->planted_at, 0, 10), $tz);
         $harvestStart = config("crops.{$plant->species}.harvest_days.0");
@@ -72,13 +75,41 @@ class PlantEvents
             } elseif ($date->lt($today)) {
                 $date = $date->addDays((int) ceil($date->diffInDays($today) / $repeat) * $repeat);
             }
+            $id = 'm-'.substr(md5($title), 0, 8);
+            // A completed occurrence moves a repeating event on to its next date; a completed one-off is finished.
+            for ($guard = 0; $guard < 20 && ($actions[$id.'|'.$date->toDateString()]->action ?? null) === 'done'; $guard++) {
+                $date = $repeat === null ? $limit->addDay() : $date->addDays($repeat);
+            }
             if ($date->gt($limit)) {
                 continue;
             }
-            $events[] = ['id' => 'm-'.substr(md5($title), 0, 8), 'type' => 'maintenance', 'title' => $title, 'date' => $date->toDateString(), 'due_at' => null, 'overdue' => $date->lt($today), 'advice' => $note];
+            $events[] = ['id' => $id, 'type' => 'maintenance', 'title' => $title, 'date' => $date->toDateString(), 'due_at' => null, 'overdue' => $date->lt($today), 'advice' => $note];
         }
 
         return $events;
+    }
+
+    /** Drop events marked done and move snoozed ones to their new date; `key_date` stays the original date so the app can act on it. */
+    private function applyActions(array $events, $actions, CarbonImmutable $today): array
+    {
+        $limit = $today->addDays(self::HORIZON_DAYS)->toDateString();
+        $result = [];
+        foreach ($events as $event) {
+            $event['key_date'] = $event['date'];
+            $action = $actions[$event['id'].'|'.$event['date']] ?? null;
+            if ($action && $action->action === 'done') {
+                continue;
+            }
+            if ($action && $action->action === 'snoozed' && $action->until) {
+                $event['date'] = $action->until->toDateString();
+                $event['overdue'] = $event['date'] < $today->toDateString();
+            }
+            if ($event['date'] <= $limit) {
+                $result[] = $event;
+            }
+        }
+
+        return $result;
     }
 
     private function weatherEvents(Plant $plant, CarbonImmutable $today): array

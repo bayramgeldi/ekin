@@ -35,6 +35,7 @@ export type UserEvent = {
   type: "watering" | "maintenance" | "weather";
   title: string;
   date: string;
+  key_date: string;
   due_at: string | null;
   overdue: boolean;
   advice: string;
@@ -43,7 +44,7 @@ export type UserEvent = {
   species: string;
   space_name: string;
 };
-export type Garden ={ user: { name: string; email: string; google_linked?: boolean }; spaces: Space[] };
+export type Garden = { user: { name: string; email: string; google_linked?: boolean }; spaces: Space[] };
 export type Catalogue = Record<
   string,
   { label: string; days: number; tip: string }

@@ -142,6 +142,35 @@ class PlantEventsTest extends TestCase
         $this->getJson('/api/events')->assertUnauthorized();
     }
 
+    public function test_events_can_be_marked_done_or_snoozed(): void
+    {
+        Http::fake();
+        [$token, $plant] = $this->plant();
+        $find = fn (string $title) => collect($this->withToken($token)->getJson('/api/plants/'.$plant.'/events')->assertOk()->json('events'))->firstWhere('title', $title);
+
+        $harvest = $find('Harvest leaves');
+        $this->assertNotNull($harvest);
+        $this->assertSame($harvest['date'], $harvest['key_date']);
+        $this->withToken($token)->postJson('/api/plants/'.$plant.'/events/'.$harvest['id'].'/done', ['date' => $harvest['key_date']])->assertNoContent();
+        $after = $find('Harvest leaves');
+        $this->assertGreaterThan($harvest['date'], $after['date'], 'a repeating event moves to its next date once done');
+        $this->assertSame(now()->addDays(7)->toDateString(), $after['date']);
+
+        $pinch = $find('Pinch or trim growing tips');
+        $this->withToken($token)->postJson('/api/plants/'.$plant.'/events/'.$pinch['id'].'/snooze', ['date' => $pinch['key_date'], 'days' => 3])->assertNoContent();
+        $snoozed = $find('Pinch or trim growing tips');
+        $this->assertSame(now()->addDays(3)->toDateString(), $snoozed['date']);
+        $this->assertSame($pinch['key_date'], $snoozed['key_date']);
+        $this->withToken($token)->postJson('/api/plants/'.$plant.'/events/'.$pinch['id'].'/done', ['date' => $pinch['key_date']])->assertNoContent();
+        $this->assertNull($find('Pinch or trim growing tips'), 'done replaces the snooze; the next occurrence is outside the window');
+
+        $this->withToken($token)->postJson('/api/plants/'.$plant.'/events/'.$harvest['id'].'/snooze', ['date' => $after['key_date'], 'days' => 9])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/plants/'.$plant.'/events/moisture/done', ['date' => now()->toDateString()])->assertNotFound();
+        $this->withToken($token)->postJson('/api/plants/'.$plant.'/events/BAD_ID/done', ['date' => now()->toDateString()])->assertNotFound();
+        [$other] = $this->plant('act-other@example.com');
+        $this->withToken($other)->postJson('/api/plants/'.$plant.'/events/'.$harvest['id'].'/done', ['date' => $harvest['key_date']])->assertNotFound();
+    }
+
     public function test_advice_requests_are_rate_limited(): void
     {
         Http::fake(['lm-studio.test/*' => Http::response([], 503)]);

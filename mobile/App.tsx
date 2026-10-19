@@ -306,6 +306,19 @@ export default function App() {
     Number.isFinite(Number(lon)) &&
     Math.abs(Number(lat)) <= 90 &&
     Math.abs(Number(lon)) <= 180;
+  // Marking an event done or snoozing it changes the schedule, so reload events and refresh phone reminders.
+  async function markEventDone(event: UserEvent) {
+    await run(async () => {
+      await api(`/plants/${event.plant_id}/events/${event.id}/done`, { date: event.key_date });
+      await load();
+    });
+  }
+  async function snoozeEvent(event: UserEvent) {
+    await run(async () => {
+      await api(`/plants/${event.plant_id}/events/${event.id}/snooze`, { date: event.key_date, days: 1 });
+      await load();
+    });
+  }
   async function createSpace() {
     await run(async () => {
       if (!validCoords)
@@ -691,7 +704,7 @@ export default function App() {
                 {!!upkeepNow.length && (
                   <View style={s.card}>
                     <Text style={s.sectionTitle}>Today’s reminders</Text>
-                    <EventReminders events={upkeepNow} />
+                    <EventReminders events={upkeepNow} disabled={busy} onDone={markEventDone} onSnooze={snoozeEvent} />
                   </View>
                 )}
                 <View style={s.stats}>
@@ -797,7 +810,7 @@ export default function App() {
                       Coming up in the next two weeks. Each one is also a phone
                       reminder at 9 am on its day.
                     </Text>
-                    <EventReminders events={upkeep} />
+                    <EventReminders events={upkeep} disabled={busy} onDone={markEventDone} onSnooze={snoozeEvent} />
                     <Text style={s.sectionTitle}>Soil checks</Text>
                   </>
                 )}

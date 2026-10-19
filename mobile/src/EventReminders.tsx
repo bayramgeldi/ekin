@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { UserEvent } from "./api";
 
 const icon = { watering: "💧", maintenance: "✂️", weather: "🌦️" } as const;
@@ -17,7 +17,12 @@ export function whenLabel(event: Pick<UserEvent, "date" | "overdue">): string {
   return days === 1 ? "Tomorrow" : `In ${days} days`;
 }
 
-export default function EventReminders({ events }: { events: UserEvent[] }) {
+export default function EventReminders({ events, onDone, onSnooze, disabled = false }: {
+  events: UserEvent[];
+  onDone?: (event: UserEvent) => void;
+  onSnooze?: (event: UserEvent) => void;
+  disabled?: boolean;
+}) {
   return (
     <View style={{ gap: 10 }}>
       {events.map((event) => {
@@ -30,6 +35,12 @@ export default function EventReminders({ events }: { events: UserEvent[] }) {
             </View>
             <Text style={styles.small}>{event.space_name} · {event.date}</Text>
             <Text style={styles.body}>{event.advice}</Text>
+            {(onDone || onSnooze) && (
+              <View style={styles.actions}>
+                {onDone && <Pressable accessibilityRole="button" disabled={disabled} onPress={() => onDone(event)} style={[styles.action, styles.primary, disabled && { opacity: 0.5 }]}><Text style={styles.primaryText}>Done</Text></Pressable>}
+                {onSnooze && <Pressable accessibilityRole="button" disabled={disabled} onPress={() => onSnooze(event)} style={[styles.action, disabled && { opacity: 0.5 }]}><Text style={styles.actionText}>Snooze 1 day</Text></Pressable>}
+              </View>
+            )}
           </View>
         );
       })}
@@ -44,4 +55,9 @@ const styles = StyleSheet.create({
   body: { fontSize: 14, lineHeight: 21, color: "#41513d" },
   small: { fontSize: 12, lineHeight: 18, color: "#77806f" },
   due: { color: "#a15c33", fontWeight: "700" },
+  actions: { flexDirection: "row", gap: 8, marginTop: 4 },
+  action: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: "#edf1e7" },
+  actionText: { color: "#31523d", fontSize: 13, fontWeight: "600" },
+  primary: { backgroundColor: "#35573d" },
+  primaryText: { color: "#fff", fontSize: 13, fontWeight: "600" },
 });

@@ -117,6 +117,18 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::post('/plants/{id}/events/advice', function (Request $r, $id, \App\Services\PlantEvents $events) {
         return $events->upcoming(Plant::whereHas('space', fn ($q) => $q->where('user_id', $r->user()->id))->findOrFail($id), true);
     })->middleware('throttle:6,1,events-ai');
+    // Mark an upcoming maintenance/weather event done, or snooze it. Soil checks are completed through /tasks/{id}/complete.
+    $eventAction = function (Request $r, $id, string $eventId, string $action) {
+        $plant = Plant::whereHas('space', fn ($q) => $q->where('user_id', $r->user()->id))->with('space')->findOrFail($id);
+        abort_if($eventId === 'moisture' || ! preg_match('/^[a-z0-9-]{1,64}$/', $eventId), 404);
+        $v = $r->validate(['date' => 'required|date_format:Y-m-d'] + ($action === 'snoozed' ? ['days' => 'required|integer|between:1,7'] : []));
+        $until = $action === 'snoozed' ? \Carbon\CarbonImmutable::today($plant->space->timezone)->addDays($v['days'])->toDateString() : null;
+        \App\Models\EventAction::updateOrCreate(['plant_id' => $plant->id, 'event_key' => $eventId, 'event_date' => $v['date']], ['action' => $action, 'until' => $until]);
+
+        return response()->noContent();
+    };
+    Route::post('/plants/{id}/events/{eventId}/done', fn (Request $r, $id, $eventId) => $eventAction($r, $id, $eventId, 'done'));
+    Route::post('/plants/{id}/events/{eventId}/snooze', fn (Request $r, $id, $eventId) => $eventAction($r, $id, $eventId, 'snoozed'));
     Route::post('/tasks/{id}/complete', function (Request $r, $id, CarePlanner $planner) {
         return DB::transaction(function () use ($r, $id, $planner) {
             $task = CareTask::whereHas('plant.space', fn ($q) => $q->where('user_id', $r->user()->id))->lockForUpdate()->findOrFail($id);
