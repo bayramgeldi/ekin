@@ -84,6 +84,13 @@ class CarePlanner
         $plant->tasks()->create(['kind' => 'moisture_check', 'instruction' => $care['instruction'], 'due_at' => $this->atReminderHour($due, $plant->space)]);
     }
 
+    /** Replace the plant's open soil check after its species or growing conditions changed. Completed history is kept. */
+    public function reschedule(Plant $plant): void
+    {
+        $plant->tasks()->whereNull('completed_at')->delete();
+        $this->schedule($plant);
+    }
+
     /** Move a due time to the user's preferred local hour in the space's timezone, always into the future (DST-safe). */
     public function atReminderHour(\DateTimeInterface $due, $space): CarbonImmutable
     {

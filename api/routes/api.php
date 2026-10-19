@@ -36,13 +36,8 @@ Route::post('/auth/firebase', [\App\Http\Controllers\FirebaseLoginController::cl
 
 // Anonymous onboarding preview: space attributes are evaluated in memory and never stored. Rules only (no AI), planting date is always today.
 Route::post('/plant-suggestions/preview', function (Request $r, \App\Services\PlantSuggestions $suggestions) {
-    $v = $r->validate([
-        'kind' => ['required', Rule::in(['pot', 'plot'])], 'exposure' => ['required', Rule::in(['sun', 'partial', 'shade'])],
-        'latitude' => [Rule::requiredIf(fn () => ! $r->boolean('indoors') || $r->input('kind') === 'plot'), 'required_with:longitude', 'nullable', 'numeric', 'between:-90,90'],
-        'longitude' => [Rule::requiredIf(fn () => ! $r->boolean('indoors') || $r->input('kind') === 'plot'), 'required_with:latitude', 'nullable', 'numeric', 'between:-180,180'],
-        'timezone' => 'required|timezone', 'indoors' => 'required|boolean', 'drainage' => 'required|boolean',
-        'volume_litres' => 'nullable|numeric|min:0.1|max:10000',
-    ]);
+    $rules = collect(\App\Http\Controllers\SpaceController::rules($r->all()))->except(['name', 'polygon', 'polygon.*', 'polygon.*.0', 'polygon.*.1'])->all();
+    $v = \Illuminate\Support\Facades\Validator::make($r->all(), $rules)->validate();
     $space = new Space($v + ['name' => 'Preview']);
 
     return $suggestions->suggest($space, \Carbon\CarbonImmutable::today($space->timezone), false);
@@ -70,46 +65,12 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::get('/garden', function (Request $r) {
         return ['user' => $r->user(), 'spaces' => Space::where('user_id', $r->user()->id)->with('plants.tasks')->get()];
     });
-    Route::post('/spaces', function (Request $r) {
-        $v = $r->validate([
-            'name' => 'required|string|max:100', 'kind' => ['required', Rule::in(['pot', 'plot'])],
-            'exposure' => ['required', Rule::in(['sun', 'partial', 'shade'])],
-            'latitude' => [Rule::requiredIf(fn () => ! $r->boolean('indoors') || $r->input('kind') === 'plot'), 'required_with:longitude', 'nullable', 'numeric', 'between:-90,90'],
-        'longitude' => [Rule::requiredIf(fn () => ! $r->boolean('indoors') || $r->input('kind') === 'plot'), 'required_with:latitude', 'nullable', 'numeric', 'between:-180,180'],
-            'timezone' => 'required|timezone', 'indoors' => 'required|boolean', 'drainage' => 'required|boolean',
-            'volume_litres' => 'nullable|numeric|min:0.1|max:10000',
-            'polygon' => 'required_if:kind,plot|nullable|array|min:3|max:100',
-            'polygon.*' => 'array|size:2', 'polygon.*.0' => 'required|numeric|between:-90,90', 'polygon.*.1' => 'required|numeric|between:-180,180',
-        ]);
-        $space = new Space($v);
-        $space->user_id = $r->user()->id;
-        $space->save();
-
-        return response()->json($space, 201);
-    });
-    Route::delete('/spaces/{id}', function (Request $r, $id) {
-        Space::where('user_id', $r->user()->id)->findOrFail($id)->delete();
-
-        return response()->noContent();
-    });
-    Route::post('/plants', function (Request $r, CarePlanner $planner) {
-        $v = $r->validate(['space_id' => 'required|integer', 'name' => 'required|string|max:100',
-            'species' => ['required', Rule::in(array_keys(config('garden.species')))],
-            'planted_at' => 'required|date_format:Y-m-d', 'notes' => 'nullable|string|max:2000']);
-        $space = Space::where('user_id', $r->user()->id)->findOrFail($v['space_id']);
-        if ($v['planted_at'] > \Carbon\CarbonImmutable::today($space->timezone)->toDateString()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['planted_at' => 'Confirm an actual planting date, not a future plan.']);
-        }
-        unset($v['space_id']);
-        $plant = DB::transaction(function () use ($space, $v, $planner) {
-            $plant = $space->plants()->create($v);
-            $planner->schedule($plant);
-
-            return $plant;
-        });
-
-        return response()->json($plant->load('tasks'), 201);
-    });
+    Route::post('/spaces', [\App\Http\Controllers\SpaceController::class, 'store']);
+    Route::patch('/spaces/{id}', [\App\Http\Controllers\SpaceController::class, 'update']);
+    Route::delete('/spaces/{id}', [\App\Http\Controllers\SpaceController::class, 'destroy']);
+    Route::post('/plants', [\App\Http\Controllers\PlantController::class, 'store']);
+    Route::patch('/plants/{id}', [\App\Http\Controllers\PlantController::class, 'update']);
+    Route::delete('/plants/{id}', [\App\Http\Controllers\PlantController::class, 'destroy']);
     Route::get('/plants/{id}/advice', function (Request $r, $id, CarePlanner $planner) {
         $plant = Plant::whereHas('space', fn ($q) => $q->where('user_id', $r->user()->id))->findOrFail($id);
 

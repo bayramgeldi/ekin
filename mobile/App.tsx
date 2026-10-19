@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -49,6 +50,23 @@ const icons: Record<string, string> = {
   monstera: "🪴",
   aloe: "🌵",
 };
+// Native alert on phones, window.confirm on the web companion.
+function confirmDelete(title: string, message: string): Promise<boolean> {
+  if (Platform.OS === "web") return Promise.resolve(window.confirm(`${title}
+
+${message}`));
+  return new Promise((resolve) =>
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+        { text: "Delete", style: "destructive", onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    ),
+  );
+}
 const REMINDER_HOURS = [7, 8, 9, 10, 12, 18, 20];
 const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -142,6 +160,7 @@ export default function App() {
     [notice, setNotice] = useState(""),
     [form, setForm] = useState<"space" | "plant" | null>(null);
   const [events, setEvents] = useState<UserEvent[]>([]);
+  const [editing, setEditing] = useState<{ type: "plant" | "space"; id: number } | null>(null);
   const [authView, setAuthView] = useState<"onboarding" | "signin">("onboarding"),
     [reminderOffer, setReminderOffer] = useState(""),
     [email, setEmail] = useState(""),
@@ -224,6 +243,10 @@ export default function App() {
       setBusy(false);
     }
   }
+  // Closing the form always leaves edit mode, however it was closed.
+  useEffect(() => {
+    if (!form) setEditing(null);
+  }, [form]);
   useEffect(() => {
     restoreToken()
       .then(async (token) => {
@@ -337,11 +360,11 @@ export default function App() {
         throw new Error(
           "Enter valid latitude and longitude, or use your location.",
         );
-      if (kind === "plot" && polygon.length < 3)
+      if (kind === "plot" && polygon.length < 3 && !editing)
         throw new Error(
           "Tap at least three points on the map to outline your plot.",
         );
-      await api("/spaces", {
+      const body = {
         name: spaceName,
         kind,
         exposure,
@@ -351,8 +374,11 @@ export default function App() {
         longitude: coordsBlank ? null : Number(lon),
         timezone,
         volume_litres: kind === "pot" ? Number(volume) : null,
-        polygon: kind === "plot" ? polygon : null,
-      });
+        // When editing, an untouched map keeps the saved outline.
+        ...(kind === "plot" ? (polygon.length >= 3 || !editing ? { polygon } : {}) : { polygon: null }),
+      };
+      if (editing?.type === "space") await api(`/spaces/${editing.id}`, body, "PATCH");
+      else await api("/spaces", body);
       await load();
       setSpaceName("");
       setPolygon([]);
@@ -361,16 +387,60 @@ export default function App() {
   }
   async function createPlant() {
     await run(async () => {
-      await api("/plants", {
+      const body = {
         name: plantName,
         species,
         space_id: Number(spaceId),
         planted_at: planted,
         notes,
-      });
+      };
+      if (editing?.type === "plant") await api(`/plants/${editing.id}`, body, "PATCH");
+      else await api("/plants", body);
       await load();
       setPlantName("");
       setNotes("");
+      setForm(null);
+    });
+  }
+  function openEditPlant(plant: Plant & { space: Space }) {
+    setEditing({ type: "plant", id: plant.id });
+    setPlantName(plant.name);
+    setSpecies(plant.species);
+    setSpaceId(String(plant.space.id));
+    setPlanted(plant.planted_at.slice(0, 10));
+    setNotes(plant.notes || "");
+    setPlantingContext("");
+    setPlantingConfirmed(true);
+    setForm("plant");
+  }
+  function openEditSpace(space: Space) {
+    setEditing({ type: "space", id: space.id });
+    setSpaceName(space.name);
+    setKind(space.kind);
+    setExposure(space.exposure);
+    setIndoors(space.indoors);
+    setDrainage(space.drainage);
+    setVolume(space.volume_litres != null ? String(space.volume_litres) : "10");
+    setLat(space.latitude != null ? String(space.latitude) : "");
+    setLon(space.longitude != null ? String(space.longitude) : "");
+    setTimezone(space.timezone);
+    setPolygon([]);
+    setForm("space");
+  }
+  async function deleteEditing() {
+    if (!editing) return;
+    const isSpace = editing.type === "space";
+    const name = isSpace ? spaceName : plantName;
+    const confirmed = await confirmDelete(
+      isSpace ? "Delete growing space?" : "Delete plant?",
+      isSpace
+        ? `“${name}” and every plant and care record in it will be removed. This cannot be undone.`
+        : `“${name}” and its care history will be removed. This cannot be undone.`,
+    );
+    if (!confirmed) return;
+    await run(async () => {
+      await api(`/${isSpace ? "spaces" : "plants"}/${editing.id}`, undefined, "DELETE");
+      await load();
       setForm(null);
     });
   }
@@ -541,7 +611,9 @@ export default function App() {
           <View style={s.card}>
             <View style={s.row}>
               <Text style={s.sectionTitle}>
-                {form === "space" ? "A place to grow" : "Meet your new plant"}
+                {form === "space"
+                  ? editing ? "Edit growing space" : "A place to grow"
+                  : editing ? "Edit plant" : "Meet your new plant"}
               </Text>
               <Button secondary title="Close" onPress={() => setForm(null)} />
             </View>
@@ -637,9 +709,17 @@ export default function App() {
                 )}
                 <Button
                   disabled={busy || !spaceName.trim()}
-                  title="Save growing space"
+                  title={editing ? "Save changes" : "Save growing space"}
                   onPress={createSpace}
                 />
+                {editing?.type === "space" && (
+                  <>
+                    <Text style={s.small}>
+                      Changing light, size, drainage or location replans this space’s open soil checks. To redraw a plot, tap new corners on the map; leave it untouched to keep the saved outline.
+                    </Text>
+                    <Button secondary disabled={busy} title="Delete this space" onPress={deleteEditing} />
+                  </>
+                )}
               </>
             ) : (
               <>
@@ -681,9 +761,17 @@ export default function App() {
                 <Text style={s.small}>{catalogue[species]?.tip}</Text>
                 <Button
                   disabled={busy || !plantName.trim() || !plantingConfirmed}
-                  title="Add plant & plan care"
+                  title={editing ? "Save changes" : "Add plant & plan care"}
                   onPress={createPlant}
                 />
+                {editing?.type === "plant" && (
+                  <>
+                    <Text style={s.small}>
+                      Changing the plant type or growing space replans its next soil check.
+                    </Text>
+                    <Button secondary disabled={busy} title="Delete this plant" onPress={deleteEditing} />
+                  </>
+                )}
               </>
             )}
           </View>
@@ -781,6 +869,7 @@ export default function App() {
                             setPage("helper");
                           }}
                         />
+                        <Button secondary title="Edit or delete" onPress={() => openEditPlant(plant)} />
                         <PlantEvents plantId={plant.id} />
                       </View>
                     ))}
@@ -905,7 +994,10 @@ export default function App() {
                         : ""}{" "}
                       · {space.drainage ? "Good drainage" : "Check drainage"}
                     </Text>
-                    <Button secondary title="Suggest plants" onPress={() => openSuggestions(String(space.id))} />
+                    <View style={s.wrap}>
+                      <Button secondary title="Suggest plants" onPress={() => openSuggestions(String(space.id))} />
+                      <Button secondary title="Edit" onPress={() => openEditSpace(space)} />
+                    </View>
                   </View>
                 ))}
               </>
