@@ -111,13 +111,34 @@ class GardenTest extends TestCase
         CareTask::whereKey($first)->update(['due_at' => $due]);
         $this->withToken($token)->postJson('/api/tasks/'.$first.'/complete')->assertOk();
         $next = CareTask::whereNull('completed_at')->firstOrFail();
-        $this->assertTrue($next->due_at->equalTo($due->copy()->addDays(2)), 'completing early keeps the rhythm');
+        $expected = $due->copy()->addDays(2)->setTimezone('America/New_York')->setTime(9, 0);
+        $this->assertTrue($next->due_at->equalTo($expected), 'completing early keeps the rhythm, at the preferred local hour');
 
         CareTask::whereKey($next->id)->update(['due_at' => now()->subDays(10)]);
         $this->withToken($token)->postJson('/api/tasks/'.$next->id.'/complete')->assertOk();
         $late = CareTask::whereNull('completed_at')->firstOrFail();
         $this->assertTrue($late->due_at->isFuture());
-        $this->assertEqualsWithDelta(now()->addDays(2)->timestamp, $late->due_at->timestamp, 5, 'a long-overdue check restarts from now');
+        $this->assertSame(9, $late->due_at->setTimezone('America/New_York')->hour);
+        $this->assertTrue($late->due_at->between(now()->addDays(2)->subDay(), now()->addDays(2)->addDay()), 'a long-overdue check restarts from now');
+    }
+
+    public function test_soil_checks_use_the_preferred_local_hour_across_dst_and_follow_changes(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2027-03-01 12:00:00', 'UTC'));
+        $token = $this->account('hour@example.com');
+        $this->assertSame(9, $this->withToken($token)->getJson('/api/garden')->json('user.reminder_hour'));
+        $space = $this->space($token, ['indoors' => true, 'volume_litres' => 10, 'timezone' => 'America/New_York']);
+        $plant = $this->withToken($token)->postJson('/api/plants', ['space_id' => $space, 'name' => 'Aloe', 'species' => 'aloe', 'planted_at' => now()->toDateString()])->assertCreated()->json();
+        $due = CareTask::findOrFail($plant['tasks'][0]['id'])->due_at->setTimezone('America/New_York');
+        $this->assertSame('2027-03-15 09:00', $due->format('Y-m-d H:i'), '14 days later crosses the 14 March DST change but stays at 9 am local');
+
+        $this->withToken($token)->patchJson('/api/me', ['reminder_hour' => 18])->assertOk()->assertJsonPath('reminder_hour', 18);
+        $moved = CareTask::findOrFail($plant['tasks'][0]['id'])->due_at->setTimezone('America/New_York');
+        $this->assertSame('2027-03-15 18:00', $moved->format('Y-m-d H:i'));
+        $this->withToken($token)->patchJson('/api/me', ['reminder_hour' => 24])->assertUnprocessable();
+        $this->withToken($token)->patchJson('/api/me', [])->assertUnprocessable();
+        $this->flushHeaders();
+        $this->patchJson('/api/me', ['reminder_hour' => 8])->assertUnauthorized();
     }
 
     private function account(string $email): string

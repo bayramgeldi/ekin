@@ -13,6 +13,11 @@ class Space extends Model
         return ['polygon' => 'array', 'indoors' => 'boolean', 'drainage' => 'boolean', 'latitude' => 'float', 'longitude' => 'float'];
     }
 
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function plants()
     {
         return $this->hasMany(Plant::class);

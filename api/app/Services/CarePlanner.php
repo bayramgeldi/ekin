@@ -81,6 +81,18 @@ class CarePlanner
         if (! $due || $due->lte(now())) {
             $due = CarbonImmutable::now()->addDays($care['interval_days']);
         }
-        $plant->tasks()->create(['kind' => 'moisture_check', 'instruction' => $care['instruction'], 'due_at' => $due]);
+        $plant->tasks()->create(['kind' => 'moisture_check', 'instruction' => $care['instruction'], 'due_at' => $this->atReminderHour($due, $plant->space)]);
+    }
+
+    /** Move a due time to the user's preferred local hour in the space's timezone, always into the future (DST-safe). */
+    public function atReminderHour(\DateTimeInterface $due, $space): CarbonImmutable
+    {
+        $hour = (int) ($space->user->reminder_hour ?? 9);
+        $local = CarbonImmutable::instance($due)->setTimezone($space->timezone)->setTime($hour, 0);
+        while ($local->lte(now())) {
+            $local = $local->addDay();
+        }
+
+        return $local->utc();
     }
 }

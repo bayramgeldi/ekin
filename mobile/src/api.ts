@@ -44,7 +44,7 @@ export type UserEvent = {
   species: string;
   space_name: string;
 };
-export type Garden = { user: { name: string; email: string; google_linked?: boolean }; spaces: Space[] };
+export type Garden = { user: { name: string; email: string; google_linked?: boolean; reminder_hour?: number }; spaces: Space[] };
 export type Catalogue = Record<
   string,
   { label: string; days: number; tip: string }

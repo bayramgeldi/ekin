@@ -53,6 +53,18 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
 
         return response()->noContent();
     });
+    Route::patch('/me', function (Request $r, CarePlanner $planner) {
+        $v = $r->validate(['reminder_hour' => 'required|integer|between:0,23']);
+        $user = $r->user();
+        DB::transaction(function () use ($user, $v, $planner) {
+            $user->forceFill(['reminder_hour' => $v['reminder_hour']])->save();
+            // Open soil checks keep their day but move to the new local hour.
+            CareTask::whereNull('completed_at')->whereHas('plant.space', fn ($q) => $q->where('user_id', $user->id))->with('plant.space.user')->get()
+                ->each(fn ($task) => $task->update(['due_at' => $planner->atReminderHour($task->due_at, $task->plant->space)]));
+        });
+
+        return $user->fresh();
+    });
     Route::get('/catalogue', fn () => config('garden.species'));
     Route::get('/garden', function (Request $r) {
         return ['user' => $r->user(), 'spaces' => Space::where('user_id', $r->user()->id)->with('plants.tasks')->get()];

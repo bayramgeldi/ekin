@@ -3,10 +3,10 @@ import * as Notifications from "expo-notifications";
 import { Garden, UserEvent } from "./api";
 
 const MAX_SCHEDULED = 60;
-// Maintenance and weather events have a date but no time of day; remind at 9 am on this device.
-export const eventReminderTime = (date: string): Date => {
+// Maintenance and weather events have a date but no time of day; remind at the user's preferred hour on this device.
+export const eventReminderTime = (date: string, hour = 9): Date => {
   const [year, month, day] = date.split("-").map(Number);
-  return new Date(year, month - 1, day, 9, 0, 0);
+  return new Date(year, month - 1, day, hour, 0, 0);
 };
 
 export async function syncReminders(garden: Garden, events: UserEvent[] = []): Promise<string> {
@@ -36,7 +36,7 @@ export async function syncReminders(garden: Garden, events: UserEvent[] = []): P
   const upkeep = events
     .filter((e) => e.type !== "watering")
     .map((e) => ({
-      at: eventReminderTime(e.date),
+      at: eventReminderTime(e.date, garden.user.reminder_hour ?? 9),
       title: `${e.plant_name}: ${e.title}`,
       body: e.advice,
     }));

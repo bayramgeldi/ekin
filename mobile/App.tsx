@@ -49,6 +49,8 @@ const icons: Record<string, string> = {
   monstera: "🪴",
   aloe: "🌵",
 };
+const REMINDER_HOURS = [7, 8, 9, 10, 12, 18, 20];
+const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
 const today = () => new Date().toISOString().slice(0, 10);
 function Button({
   title,
@@ -306,6 +308,13 @@ export default function App() {
     Number.isFinite(Number(lon)) &&
     Math.abs(Number(lat)) <= 90 &&
     Math.abs(Number(lon)) <= 180;
+  async function changeReminderHour(hour: number) {
+    await run(async () => {
+      await api("/me", { reminder_hour: hour }, "PATCH");
+      await load();
+      setNotice(`Reminders will arrive at ${hourLabel(hour)}.`);
+    });
+  }
   // Marking an event done or snoozing it changes the schedule, so reload events and refresh phone reminders.
   async function markEventDone(event: UserEvent) {
     await run(async () => {
@@ -793,6 +802,12 @@ export default function App() {
                     })
                   }
                 />
+                <Text style={s.label}>Reminder time</Text>
+                <Choices
+                  values={REMINDER_HOURS.map(hourLabel)}
+                  value={hourLabel(garden.user.reminder_hour ?? 9)}
+                  onChange={(v) => changeReminderHour(parseInt(v, 10))}
+                />
                 <Text style={s.small}>
                   Reminders are scheduled on this device. Refresh them after
                   changing care on another device. Up to 60 upcoming checks are
@@ -808,7 +823,7 @@ export default function App() {
                     <Text style={s.sectionTitle}>Maintenance and weather</Text>
                     <Text style={s.small}>
                       Coming up in the next two weeks. Each one is also a phone
-                      reminder at 9 am on its day.
+                      reminder at {hourLabel(garden.user.reminder_hour ?? 9)} on its day.
                     </Text>
                     <EventReminders events={upkeep} disabled={busy} onDone={markEventDone} onSnooze={snoozeEvent} />
                     <Text style={s.sectionTitle}>Soil checks</Text>
