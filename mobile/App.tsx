@@ -24,6 +24,8 @@ import {
 } from "./src/api";
 import { syncReminders } from "./src/notifications";
 import PlotMap from "./src/PlotMap";
+import { googleIdToken, signOutGoogle } from "./src/googleAuth";
+import { googleConfigurationProblem } from "./src/firebaseAuth";
 import PlantSuggestions, { dateInZone } from "./src/PlantSuggestions";
 
 type Page = "garden" | "care" | "spaces" | "helper" | "suggestions";
@@ -227,6 +229,18 @@ export default function App() {
       setPassword("");
     });
   }
+  async function authenticateGoogle(link = false) {
+    await run(async () => {
+      const idToken = await googleIdToken();
+      if (link) {
+        await api("/auth/firebase/link", { id_token: idToken });
+        await load(); setNotice("Google account linked. You can use Google to sign in next time.");
+      } else {
+        const data = await api<{ token: string }>("/auth/firebase", { id_token: idToken });
+        await saveToken(data.token); await load(); setPassword("");
+      }
+    });
+  }
   async function locate() {
     await run(async () => {
       const permission = await Location.requestForegroundPermissionsAsync();
@@ -296,6 +310,7 @@ export default function App() {
     await run(async () => {
       await api("/logout", {}, "POST");
       await saveToken(null);
+      await signOutGoogle().catch(() => {});
       if (Platform.OS !== "web")
         await Notifications.cancelAllScheduledNotificationsAsync();
       setGarden(null);
@@ -341,6 +356,8 @@ export default function App() {
             <Text style={s.sectionTitle}>
               {register ? "Start your garden" : "Welcome back"}
             </Text>
+            <Button secondary title="Continue with Google" disabled={busy || !!googleConfigurationProblem()} onPress={() => authenticateGoogle()} />
+            {!!googleConfigurationProblem() && <Text style={s.small}>{googleConfigurationProblem()}</Text>}
             {register && (
               <Field label="Your name" value={name} onChange={setName} />
             )}
@@ -483,7 +500,7 @@ export default function App() {
                 <Text style={s.small}>
                   Your coordinates are stored with this space and sent to
                   Open-Meteo for outdoor forecasts. Map tiles load from
-                  OpenStreetMap when drawing a plot.
+                  Google Maps when drawing a plot.
                 </Text>
                 <Field
                   label="Latitude"
@@ -593,6 +610,7 @@ export default function App() {
                       : "From your first windowsill pot to a thriving kitchen garden."}
                   </Text>
                   <View style={s.wrap}>
+                    {!garden.user.google_linked && <Button secondary title="Link Google account" disabled={busy || !!googleConfigurationProblem()} onPress={() => authenticateGoogle(true)} />}
                     <Button title="+ Add a plant" onPress={openPlant} />
                     <Button secondary title="What can I grow?" onPress={() => openSuggestions()} />
                     <Button

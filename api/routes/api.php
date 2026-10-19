@@ -32,7 +32,10 @@ Route::post('/login', function (Request $r) use ($issueToken) {
     return $issueToken($user);
 })->middleware('throttle:6,1,auth');
 
+Route::post('/auth/firebase', [\App\Http\Controllers\FirebaseLoginController::class, 'login'])->middleware('throttle:6,1,firebase');
+
 Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
+    Route::post('/auth/firebase/link', [\App\Http\Controllers\FirebaseLoginController::class, 'link'])->middleware('throttle:6,1,firebase-link');
     Route::post('/logout', function (Request $r) {
         DB::table('api_tokens')->where('hash', hash('sha256', $r->bearerToken()))->delete();
 

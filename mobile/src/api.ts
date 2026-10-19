@@ -30,7 +30,7 @@ export type Space = {
   polygon?: number[][];
   plants: Plant[];
 };
-export type Garden = { user: { name: string; email: string }; spaces: Space[] };
+export type Garden = { user: { name: string; email: string; google_linked?: boolean }; spaces: Space[] };
 export type Catalogue = Record<
   string,
   { label: string; days: number; tip: string }

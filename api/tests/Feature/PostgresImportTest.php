@@ -21,6 +21,10 @@ class PostgresImportTest extends TestCase
         config(['database.connections.import_source' => ['driver' => 'sqlite', 'database' => $path, 'prefix' => '', 'foreign_key_constraints' => true]]);
         try {
             Artisan::call('migrate', ['--database' => 'import_source', '--force' => true]);
+            \Illuminate\Support\Facades\Schema::connection('import_source')->table('users', function (\Illuminate\Database\Schema\Blueprint $table) {
+                $table->dropUnique(['firebase_uid']);
+                $table->dropColumn('firebase_uid');
+            });
             $source = DB::connection('import_source');
             $password = Hash::make('migration-test-password');
             $source->table('users')->insert(['id' => 42, 'name' => 'Importer test', 'email' => 'import@example.com', 'password' => $password]);

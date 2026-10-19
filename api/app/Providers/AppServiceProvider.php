@@ -11,7 +11,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(\Kreait\Firebase\Contract\Auth::class, function () {
+            $factory = (new \Kreait\Firebase\Factory)->withProjectId(config("firebase.project_id"));
+            if ($credentials = config("firebase.credentials")) { $factory = $factory->withServiceAccount($credentials); }
+            return $factory->createAuth();
+        });
     }
 
     /**

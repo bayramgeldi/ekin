@@ -29,9 +29,17 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
+    protected $appends = ['google_linked'];
+
+    public function getGoogleLinkedAttribute(): bool
+    {
+        return $this->firebase_uid !== null;
+    }
+
     protected $hidden = [
         'password',
         'remember_token',
+        'firebase_uid',
     ];
 
     /**

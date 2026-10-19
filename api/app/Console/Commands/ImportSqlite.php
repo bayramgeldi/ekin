@@ -46,10 +46,13 @@ class ImportSqlite extends Command
                     $columns = Schema::getColumns($table);
                     $expected = array_column($columns, 'name');
                     $actual = array_column($source->query('PRAGMA table_info("'.$table.'")')->fetchAll(PDO::FETCH_ASSOC), 'name');
-                    if (array_diff($expected, $actual) || array_diff($actual, $expected)) {
+                    $missing = array_values(array_diff($expected, $actual));
+                    $nullable = array_column(array_filter($columns, fn ($c) => $c['nullable']), 'name');
+                    if (array_diff($missing, $nullable) || array_diff($actual, $expected)) {
                         throw new \RuntimeException('Column mismatch for '.$table.'.');
                     }
                     $rows = $source->query('SELECT * FROM "'.$table.'"')->fetchAll(PDO::FETCH_ASSOC);
+                    $rows = array_map(fn ($row) => $row + array_fill_keys($missing, null), $rows);
                     foreach (array_chunk($rows, 200) as $chunk) {
                         // PDO string bindings otherwise use PHP's shorter
                         // default float representation and can lose precision.

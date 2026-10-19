@@ -108,8 +108,10 @@ For existing SQLite installations, stop the old API and back up `/data/garden.sq
 - Care supports 18 edible crops and two ornamental plants with recurring moisture checks. Other care categories and configurable intervals are planned. Plant/space editing and deletion are not yet in the client.
 - Care uses three-day forecasts; crop suggestions additionally use ten years of historical seasonal weather, not future climate modelling. Forecast refresh happens on requests, not continuously in the background.
 - Phone notifications are local, require permission, and are refreshed when the garden loads or care changes. Up to 60 future checks are scheduled; the app must be reopened to extend the schedule. No server push or web notifications yet. Native delivery still needs testing on physical devices.
-- Plot drawing uses bundled Leaflet and requires network access to OpenStreetMap tiles. Outlines are approximate; there is no area calculation or self-intersection check. Native map behavior still needs device testing.
+- Plot drawing uses Google Maps and requires configured platform keys and network access. Outlines are approximate; there is no area calculation or self-intersection check. Native map behavior still needs device testing.
 - Native credentials use SecureStore; web credentials stay in memory and require sign-in after a reload. Tokens expire after 30 days. There is no offline synchronization yet.
-- Open-Meteo supplies weather. Review provider licensing/limits for commercial deployment and replace the public OpenStreetMap tile source with a production-appropriate provider as usage grows.
+- Open-Meteo supplies weather. Review weather and Google Maps licensing and quotas for commercial deployment.
 
 See [verification notes](docs/VERIFICATION.md) for what was checked in this workspace.
+
+Google login and Maps setup: [Firebase and Google configuration](docs/FIREBASE_GOOGLE.md).
