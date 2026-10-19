@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+.env
+.env.*
+!.env.example
+vendor/
+*.sqlite
+*.sqlite-*
+__pycache__/
+*.pyc
+.DS_Store
