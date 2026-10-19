@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API tests (SQLite and PostgreSQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    services:
+      postgres-test:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: ekin_test
+          POSTGRES_USER: ekin_test
+          POSTGRES_PASSWORD: ekin-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ekin_test -d ekin_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, dom, xml, curl, pdo_sqlite, pdo_pgsql
+          tools: composer:v2
+          coverage: none
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Tests on in-memory SQLite
+        run: php artisan test
+      - name: Make the PostgreSQL test service reachable under its Compose name
+        run: echo "127.0.0.1 postgres-test" | sudo tee -a /etc/hosts
+      - name: Tests on PostgreSQL
+        run: php artisan test
+        env:
+          EKIN_TEST_POSTGRES: "1"
+
+  mobile:
+    name: Mobile typecheck, logic tests and exports
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Dependencies match the Expo SDK
+        run: npx expo install --check
+      - name: Reminder planning logic
+        run: npm run test:reminders
+      - name: Export web, iOS and Android bundles
+        run: |
+          npx expo export --platform web --output-dir "$RUNNER_TEMP/web"
+          npx expo export --platform ios --output-dir "$RUNNER_TEMP/ios"
+          npx expo export --platform android --output-dir "$RUNNER_TEMP/android"

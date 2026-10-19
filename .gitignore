@@ -17,3 +17,6 @@ mobile/google-services.json
 mobile/GoogleService-Info.plist
 firebase-adminsdk.json
 api/database/*.dump
+
+# Database backups
+backups/
