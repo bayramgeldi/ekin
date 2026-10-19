@@ -10,7 +10,8 @@
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
     "export:web": "expo export --platform web",
-    "test:suggestions": "node tests/plant-suggestions.cjs"
+    "test:suggestions": "node tests/plant-suggestions.cjs",
+    "test:reminders": "node tests/reminder-plan.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.17",
