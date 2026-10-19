@@ -146,7 +146,10 @@ class GardenTest extends TestCase
         Http::fake();
         $token = $this->account('coords@example.com');
         $base = ['name' => 'Windowsill', 'kind' => 'pot', 'exposure' => 'sun', 'indoors' => true, 'drainage' => true, 'timezone' => 'Europe/Istanbul', 'volume_litres' => 10];
-        $id = $this->withToken($token)->postJson('/api/spaces', $base)->assertCreated()->assertJsonPath('latitude', null)->json('id');
+        $created = $this->withToken($token)->postJson('/api/spaces', $base)->assertCreated();
+        $this->assertArrayHasKey('latitude', $created->json(), 'optional coordinates are returned as null, not omitted');
+        $this->assertNull($created->json('latitude'));
+        $id = $created->json('id');
         $plant = $this->withToken($token)->postJson('/api/plants', ['space_id' => $id, 'name' => 'Basil', 'species' => 'basil', 'planted_at' => now()->toDateString()])->assertCreated()->json('id');
         $this->withToken($token)->getJson('/api/plants/'.$plant.'/events')->assertOk();
         $this->withToken($token)->getJson('/api/plants/'.$plant.'/advice')->assertOk()->assertJsonPath('weather.status', 'indoors');

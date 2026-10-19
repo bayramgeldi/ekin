@@ -41,7 +41,8 @@ class SpaceController extends Controller
         $space->user_id = $r->user()->id;
         $space->save();
 
-        return response()->json($space, 201);
+        // Return the stored row so optional columns (such as coordinates) are present as null rather than missing.
+        return response()->json($space->fresh(), 201);
     }
 
     public function update(Request $r, $id, CarePlanner $planner)
