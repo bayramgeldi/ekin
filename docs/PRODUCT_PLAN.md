@@ -1,13 +1,13 @@
-# Growmate product plan
+# Ekin product plan
 
-Growmate helps home growers and hobbyists keep plants healthy in pots and small plots. The first release should make three decisions easy: what to check today, how the growing environment affects that check, and what observation to make when a plant looks unhappy.
+Ekin helps home growers and hobbyists keep plants healthy in pots and small plots. The first release should make three decisions easy: what to check today, how the growing environment affects that check, and what observation to make when a plant looks unhappy.
 
 ## First-release decisions
 
 - Audience: home growers and hobbyists, confirmed during planning.
 - Clients: Expo / React Native for iOS, Android, and a shared web companion.
 - API: Laravel 12, PHP 8.4, containerized with Docker Compose.
-- Storage: SQLite in a durable Docker volume for this single-instance MVP; PostgreSQL before collaborative or larger deployments.
+- Storage: PostgreSQL 17 in a durable Docker volume; the legacy SQLite snapshot is retained for recovery.
 - Region: not selected yet. Ask for coordinates and timezone rather than assuming a country. A small starter catalogue is editable in server configuration.
 - Location consent: foreground lookup only, with manual coordinate entry available.
 - Reminders: prompts to check plants. Watering remains conditional on soil and plant observations.
@@ -20,7 +20,7 @@ Growmate helps home growers and hobbyists keep plants healthy in pots and small 
 4. Add basil, tomato, rosemary, lettuce, strawberry, monstera, or aloe, with a planting date and notes.
 5. Generate a first moisture check from the plant baseline; small pots and forecast heat shorten the check interval. Forecast frost, rainfall, shade, and poor drainage produce guidance. Indoor spaces skip outdoor weather.
 6. See pending care in chronological order. Completing a check records it and generates one next check; repeated completion requests do not create duplicate checks.
-7. Request contextual AI advice. With no provider key or a failed provider request, show explicitly labelled baseline rules.
+7. Request contextual AI advice. With LM Studio unavailable or a failed inference request, show explicitly labelled baseline rules.
 8. Opt into local notifications on a phone; web users use the checklist.
 
 ## Core flows
@@ -61,7 +61,7 @@ Weather is fetched on plant creation, task completion, and helper/advice request
 
 ## Architecture for the next release
 
-Keep the Laravel API and Expo client. Replace route closures with controllers and form requests as features grow, use Sanctum for managed device tokens, move to PostgreSQL (PostGIS when geographic queries are needed), and add Redis queues with a scheduler and a push-delivery service. Deploy with a production PHP runtime and HTTPS; the included `artisan serve` container is for development.
+Keep the Laravel API and Expo client. Replace route closures with controllers and form requests as features grow, use Sanctum for managed device tokens, add PostGIS when geographic queries are needed, and add Redis queues with a scheduler and a push-delivery service. Deploy with a production PHP runtime and HTTPS; the included `artisan serve` container is for development.
 
 Location is stored at space level because a grower can have a home windowsill and a separate allotment. Plant care history belongs to a plant. AI responses are advisory and cannot directly alter schedules. An explicit user action should apply any future AI-generated plan.
 

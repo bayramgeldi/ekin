@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "growmate/api",
+    "name": "ekin/api",
     "type": "project",
-    "description": "Growmate plant care API",
+    "description": "Ekin plant care API",
     "keywords": [
         "laravel",
         "framework"

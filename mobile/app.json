@@ -1,12 +1,17 @@
 {
   "expo": {
-    "name": "Growmate",
-    "slug": "growmate",
+    "name": "Ekin",
+    "slug": "ekin",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.growmate.app" },
-    "android": { "package": "com.growmate.app" },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ekin.app"
+    },
+    "android": {
+      "package": "com.ekin.app"
+    },
     "plugins": [
       "expo-secure-store",
       [
@@ -15,8 +20,11 @@
           "locationWhenInUsePermission": "Use your location to plan plant care for your local weather."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-status-bar"
     ],
-    "web": { "bundler": "metro" }
+    "web": {
+      "bundler": "metro"
+    }
   }
 }

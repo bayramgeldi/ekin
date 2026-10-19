@@ -1,8 +1,8 @@
-# Growmate
+# Ekin
 
 A first working slice of a plant-care app for home growers: pots, map-drawn plots, a plant catalogue, forecast-aware soil-check tasks, an optional AI helper, and phone reminders.
 
-**Stack:** Laravel 12 / PHP 8.4 API in Docker, SQLite persistent storage, Expo SDK 58 / React Native mobile and web client. Start with [the product plan](docs/PRODUCT_PLAN.md) for scope, architecture, climate design, and the next releases.
+**Stack:** Laravel 12 / PHP 8.4 API in Docker, PostgreSQL persistent storage, Expo SDK 57 / React Native mobile and web client. Start with [the product plan](docs/PRODUCT_PLAN.md) for scope, architecture, climate design, and the next releases.
 
 ## Run with Docker
 
@@ -14,7 +14,7 @@ From this folder:
 docker compose up --build
 ```
 
-The API runs at `http://localhost:8000/api`; health check: `http://localhost:8000/up`. On first startup it creates the database, runs migrations, and generates an app key. The database and key persist in `garden-data`. Do not remove this volume if you want to keep your garden.
+The API runs at `http://localhost:8000/api`; health check: `http://localhost:8000/up`. PostgreSQL starts as a private Docker service; the API waits for database readiness, runs migrations, and generates an app key. PostgreSQL records persist in `postgres-data`; the app key and any legacy SQLite snapshot remain in `garden-data`. Do not remove these volumes. PostgreSQL does not expose a host port. Local-only credentials can be overridden with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in a root `.env` file.
 
 In another terminal:
 
@@ -33,26 +33,41 @@ Set `EXPO_PUBLIC_API_URL` in `mobile/.env` to an address the device can reach:
 
 Restart Expo after changing this value. Use `npm run web` for the web companion. If Expo uses a different web port, add that origin to `CORS_ALLOWED_ORIGINS` and recreate the API container.
 
-## Optional AI helper
+## What can I grow?
 
-Set `OPENAI_API_KEY` in a root `.env` file (beside `compose.yaml`), then recreate the container. `OPENAI_MODEL` defaults to `gpt-4.1-mini` and can be changed to an available compatible chat-completions model.
+Choose a saved space and a planting date from today through the next 12 months. Ekin screens 18 edible crops using growing requirements and historical seasonal weather, grouped Easy, Moderate, Hard. Monstera and aloe remain available for ordinary garden care.
 
-```sh
-docker compose up -d --force-recreate
-```
+Outdoor suggestions use Open-Meteo ERA5 daily data for the previous ten complete years, cached as monthly summaries for 30 days. These are historical patterns, not predictions or formal climate normals. Today's three-day forecast is applied only when it overlaps planting. Indoor matches assume ordinary temperatures and adequate stated light. Missing climate data produces explicitly provisional matches.
 
-The key stays on the server. Questions, plant notes, environmental conditions, and forecast data are sent to OpenAI when AI is enabled. Exact coordinates and account details are excluded. Without AI, the helper returns labelled care rules; it cannot meaningfully answer arbitrary questions in that mode.
+Local LM Studio provides bounded, structured starting advice; deterministic rules retain control of suitability and difficulty. If AI fails, growing-rule advice stays available. Selecting a future suggestion prefills the planting form but does not schedule anything: confirm the actual planting date before saving.
+
+Profiles use extension guidance with conservative screening bands. Container volumes assume compact varieties, not guaranteed yields or plant counts. See [profile sources and assumptions](docs/PLANT_SUGGESTIONS.md).
+
+## Local AI helper
+
+The helper uses LM Studio on your computer with the chat model `qwen3.5-9b`. Start LM Studio's local server on port 1234 and load that model.
+
+The API sends requests to the OpenAI-compatible `/v1/chat/completions` endpoint. No cloud provider is used. Questions, plant notes, environmental conditions, and forecast data are processed locally; exact coordinates and account details are excluded. If LM Studio is unavailable or returns an invalid answer, the helper displays labelled baseline care rules.
+
+Configure these optional variables in a root `.env` file beside `compose.yaml`:
+
+- `AI_BASE_URL`: Docker defaults to `http://host.docker.internal:1234/v1`; without Docker use `http://127.0.0.1:1234/v1` in `api/.env`.
+- `AI_MODEL`: defaults to `qwen3.5-9b`; use the identifier shown by LM Studio.
+- `AI_API_KEY`: optional; leave empty unless your local server requires authentication.
+
+Recreate the API container after changing configuration with `docker compose up -d --build`. Requests allow up to 4096 output tokens, including model reasoning, and inference can take up to 90 seconds; the client waits up to 100 seconds for helper requests. The phone connects to the Laravel API, which connects to LM Studio.
 
 ## Run API without Docker
 
-Install PHP 8.4, Composer 2, and PHP extensions including SQLite/PDO, mbstring, DOM/XML, tokenizer, ctype, fileinfo, and curl.
+Install PHP 8.4, Composer 2, and PHP extensions including PostgreSQL/PDO (and SQLite/PDO for legacy imports and fast unit tests), mbstring, DOM/XML, tokenizer, ctype, fileinfo, and curl.
 
 ```sh
 cd api
 composer install
 cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
+
+# Create a local PostgreSQL database and set DB_* in api/.env before migrating.
 php artisan migrate
 php artisan serve --host=0.0.0.0 --port=8000
 ```
@@ -60,7 +75,7 @@ php artisan serve --host=0.0.0.0 --port=8000
 For managed environments using a session certificate authority, the Dockerfile accepts an optional `proxy_ca` build secret. Preserve the platform proxy and provide its CA to the build:
 
 ```sh
-docker build --secret id=proxy_ca,src="$CODEX_PROXY_CERT" -t growmate-api ./api
+docker build --secret id=proxy_ca,src="$CODEX_PROXY_CERT" -t ekin-api ./api
 ```
 
 Runtime HTTPS in such environments also needs the platform's CA mounted and configured for PHP/cURL. This is environment-specific; ordinary Docker hosts use their normal certificate roots.
@@ -74,14 +89,24 @@ npm run typecheck
 npm run export:web
 ```
 
-Without Docker, run `php artisan test` in `api`. The tests use an in-memory SQLite database. Dependency lockfiles are included for PHP and JavaScript.
+Fast API tests use in-memory SQLite. PostgreSQL integration tests run against a separate disposable service:
+
+```sh
+docker compose --profile test up -d --wait postgres-test
+docker compose exec -e EKIN_TEST_POSTGRES=1 api php artisan test
+docker compose --profile test stop postgres-test
+```
+
+The test bootstrap overrides all database credentials, and the guard refuses application databases. PostgreSQL test storage uses tmpfs, not the application volume. No UI tests are run. Dependency lockfiles are included for PHP and JavaScript.
+
+For existing SQLite installations, stop the old API and back up `/data/garden.sqlite` before cutover. Build the new image, start PostgreSQL, then run `docker compose run --rm --no-deps api php artisan ekin:import-sqlite /data/garden.sqlite` before starting the API. The importer requires an empty migrated PostgreSQL database, verifies every record, resets ID sequences, and leaves the source unchanged. See [migration details](docs/POSTGRESQL.md).
 
 ## Current limits
 
 - This is an MVP for local development. The Docker image uses the PHP development server; production hosting, TLS, account recovery, email verification, account deletion, and operational monitoring are not implemented.
 - The JavaScript dependency audit reports unresolved transitive advisories, including high-severity findings. See the verification notes for details; dependency review remains a production-release gate.
-- Care supports seven starter plants and recurring moisture checks. Other care categories and configurable intervals are planned. Plant/space editing and deletion are not yet in the client.
-- Weather uses three-day forecasts, not long-term climate modelling. Forecast refresh happens on care-related requests, not continuously in the background.
+- Care supports 18 edible crops and two ornamental plants with recurring moisture checks. Other care categories and configurable intervals are planned. Plant/space editing and deletion are not yet in the client.
+- Care uses three-day forecasts; crop suggestions additionally use ten years of historical seasonal weather, not future climate modelling. Forecast refresh happens on requests, not continuously in the background.
 - Phone notifications are local, require permission, and are refreshed when the garden loads or care changes. Up to 60 future checks are scheduled; the app must be reopened to extend the schedule. No server push or web notifications yet. Native delivery still needs testing on physical devices.
 - Plot drawing uses bundled Leaflet and requires network access to OpenStreetMap tiles. Outlines are approximate; there is no area calculation or self-intersection check. Native map behavior still needs device testing.
 - Native credentials use SecureStore; web credentials stay in memory and require sign-in after a reload. Tokens expire after 30 days. There is no offline synchronization yet.

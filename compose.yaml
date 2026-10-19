@@ -4,23 +4,60 @@ services:
     ports:
       - "8000:8000"
     environment:
+      APP_NAME: Ekin
       APP_ENV: local
       APP_DEBUG: "false"
       APP_URL: http://localhost:8000
-      DB_CONNECTION: sqlite
-      DB_DATABASE: /data/garden.sqlite
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-ekin}
+      DB_USERNAME: ${POSTGRES_USER:-ekin}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-ekin-local-development}
       CACHE_STORE: file
       SESSION_DRIVER: file
       LOG_CHANNEL: stderr
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://localhost:19006}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      AI_BASE_URL: ${AI_BASE_URL:-http://host.docker.internal:1234/v1}
+      AI_MODEL: ${AI_MODEL:-qwen3.5-9b}
+      AI_API_KEY: ${AI_API_KEY:-}
     volumes:
       - garden-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://localhost:8000/up') === false ? 1 : 0);"]
       interval: 15s
       timeout: 5s
       retries: 5
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ekin}
+      POSTGRES_USER: ${POSTGRES_USER:-ekin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ekin-local-development}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  postgres-test:
+    image: postgres:17-bookworm
+    profiles: [test]
+    environment:
+      POSTGRES_DB: ekin_test
+      POSTGRES_USER: ekin_test
+      POSTGRES_PASSWORD: ekin-test-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ekin_test -d ekin_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
 volumes:
   garden-data:
+  postgres-data:

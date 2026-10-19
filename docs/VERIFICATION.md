@@ -33,3 +33,31 @@ Updating from the initial Expo SDK 54 selection to SDK 58 reduced the reported J
 - `uuid <11.1.1`: buffer bounds validation, GHSA-w5hq-g745-h8pq.
 
 The registry's current `braces` and `node-forge` releases were 3.0.3 and 1.4.0 at the time of the check. The automated suggested fixes included incompatible Expo/React Native downgrades; those were not applied. Keep the development servers private, track upstream fixes, review exposure, and resolve or explicitly assess these advisories before a production release. No clean JavaScript security audit is claimed.
+
+## Ekin and local LM Studio verification
+
+The Ekin rebrand retains SDK 57 and changes native identifiers to com.ekin.app. API regression tests pass (10 tests, 122 assertions), as do TypeScript, Expo dependency validation, and iOS/web bundle exports. A mocked SecureStore check verifies legacy-token migration, current-token precedence, failed-write preservation, and logout cleanup; migration has not been verified on a physical device.
+
+An authenticated helper smoke check returned mode ai from local qwen3.5-9b. Qwen used the original 500-token budget entirely for reasoning, so requests now allow 4096 tokens while preserving the 90-second inference deadline. Only final message content is displayed. Re-run the live check with: `docker compose exec -T -e DB_DATABASE=:memory: -e CACHE_STORE=array -e SESSION_DRIVER=array api php tests/local-ai-smoke.php`. The smoke check refuses any database other than :memory:.
+
+During validation, Docker environment values overrode the original PHPUnit configuration and the first test run reset the local application database. No recoverable records or backup were found. The current file was preserved as api/database/recovery-snapshot.sqlite (ignored by Git). The test bootstrap now overrides both environment stores, and TestCase refuses non-isolated database/cache settings before migrations.
+
+## Plant suggestions verification
+
+The guarded in-memory API suite passes 19 tests (191 assertions), including seasonal and hemisphere logic, year boundaries, frost/heat, container constraints, indoor isolation, provisional climate, complete archive validation and caching, forecast overlap, strict AI schema validation, ownership and separate rate limits. The mobile component test passes timezone date, request context, nine-card limit, Show more, selection handoff, stale-result rejection and absence of planting side effects. TypeScript, Expo dependency alignment and iOS/web exports pass.
+
+Live LM Studio produced structured mode ai suggestions with qwen3.5-9b. A synthetic Istanbul lookup retrieved all twelve monthly summaries for 2016–2025. Structured requests use reasoning_effort none and compact prompts because the loaded model context is 4096 tokens.
+
+An explicitly approved disposable browser account and sunny indoor space were created. The browser showed Easy and Moderate results, and choosing a future recommendation prefilled the correct species/space with today's actual-date field. Save remained disabled until confirmation, and editing the date cleared confirmation. No plant was added in that walkthrough. Screenshots are in docs/previews/. Physical-device UI testing remains outstanding.
+
+Before deployment, the SQLite file was backed up to api/database/before-suggestions.sqlite (ignored by Git). The application account/space records remained present after the rebuilt API's isolated tests.
+
+## PostgreSQL cutover
+
+The runtime database is PostgreSQL 17.11, reached through the private postgres Compose service with no published database port. The current SQLite source was frozen by stopping the API and exported consistently using VACUUM INTO, then copied to api/database/before-postgres-migration.sqlite (ignored by Git). The app key remains in garden-data; PostgreSQL records persist separately in postgres-data.
+
+The importer verified every normalized record across all twelve application tables, preserving 2 users, 2 spaces, 2 plants, 3 care tasks and 5 API tokens. It preserves password hashes and timestamps and resets sequence values. A first attempt rolled back on coordinate precision differences; floating-point columns and 17-digit transfer strings now preserve SQLite's actual values. Care instructions were widened to text because PostgreSQL correctly enforced the old 255-character limit. The source snapshot was not modified.
+
+Twenty backend tests pass against a separate tmpfs PostgreSQL test service (203 assertions), including the real import, full coordinate precision, JSON/booleans, token hashes, ID sequences and overwrite refusal. The default fast suite retains isolated SQLite. TestCase rejects the application's database before schema changes. Backend health returned HTTP 200 after cutover.
+
+User instruction from this point forward: do not automatically run UI, browser, component-interaction or device tests. None were run for the PostgreSQL migration.

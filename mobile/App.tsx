@@ -24,13 +24,15 @@ import {
 } from "./src/api";
 import { syncReminders } from "./src/notifications";
 import PlotMap from "./src/PlotMap";
+import PlantSuggestions, { dateInZone } from "./src/PlantSuggestions";
 
-type Page = "garden" | "care" | "spaces" | "helper";
+type Page = "garden" | "care" | "spaces" | "helper" | "suggestions";
 const labels: Record<Page, string> = {
   garden: "My garden",
   care: "Care checklist",
   spaces: "Growing spaces",
   helper: "Plant helper",
+  suggestions: "What can I grow?",
 };
 const icons: Record<string, string> = {
   basil: "🌿",
@@ -152,6 +154,10 @@ export default function App() {
     [spaceId, setSpaceId] = useState(""),
     [planted, setPlanted] = useState(today()),
     [notes, setNotes] = useState("");
+  const [suggestSpace, setSuggestSpace] = useState("");
+  const [plantingContext, setPlantingContext] = useState("");
+  const [plantingConfirmed, setPlantingConfirmed] = useState(true);
+  function openSuggestions(id = "") { setSuggestSpace(id); setPage("suggestions"); setForm(null); }
   const [selectedPlant, setSelectedPlant] = useState(""),
     [question, setQuestion] = useState(""),
     [answer, setAnswer] = useState(""),
@@ -298,6 +304,8 @@ export default function App() {
     });
   }
   function openPlant() {
+    setPlantingContext("");
+    setPlantingConfirmed(true);
     if (!garden?.spaces.length) {
       setForm("space");
       setNotice("Create a growing space before adding your first plant.");
@@ -318,7 +326,7 @@ export default function App() {
       <View style={s.root}>
         <StatusBar style="dark" />
         <ScrollView contentContainerStyle={s.auth}>
-          <Text style={s.brand}>✳ growmate</Text>
+          <Text style={s.brand}>✳ Ekin</Text>
           <View style={s.authHero}>
             <Text style={{ fontSize: 68 }}>🌱</Text>
             <Text style={s.heroTitle}>
@@ -371,7 +379,7 @@ export default function App() {
           </View>
           <Text style={s.small}>
             Location is optional. Coordinates can be entered manually. Weather
-            comes from Open-Meteo; AI advice requires a configured provider.
+            comes from Open-Meteo; AI advice uses LM Studio running on your computer.
           </Text>
         </ScrollView>
       </View>
@@ -380,7 +388,7 @@ export default function App() {
     <View style={s.root}>
       <StatusBar style="dark" />
       <View style={s.topbar}>
-        <Text style={s.brand}>✳ growmate</Text>
+        <Text style={s.brand}>✳ Ekin</Text>
         <Pressable onPress={signOut} disabled={busy}>
           <Text style={s.muted}>Sign out</Text>
         </Pressable>
@@ -551,7 +559,7 @@ export default function App() {
                 <Field
                   label="Planted on (YYYY-MM-DD)"
                   value={planted}
-                  onChange={setPlanted}
+                  onChange={(value) => { setPlanted(value); if (plantingContext) setPlantingConfirmed(false); }}
                 />
                 <Field
                   label="Notes"
@@ -559,9 +567,10 @@ export default function App() {
                   value={notes}
                   onChange={setNotes}
                 />
+                {!!plantingContext && <View><Text style={s.notice}>{plantingContext}</Text><View style={s.row}><Text>I planted this on the date shown above</Text><Switch accessibilityLabel="Confirm actual planting date" value={plantingConfirmed} onValueChange={setPlantingConfirmed} /></View></View>}
                 <Text style={s.small}>{catalogue[species]?.tip}</Text>
                 <Button
-                  disabled={busy || !plantName.trim()}
+                  disabled={busy || !plantName.trim() || !plantingConfirmed}
                   title="Add plant & plan care"
                   onPress={createPlant}
                 />
@@ -585,6 +594,7 @@ export default function App() {
                   </Text>
                   <View style={s.wrap}>
                     <Button title="+ Add a plant" onPress={openPlant} />
+                    <Button secondary title="What can I grow?" onPress={() => openSuggestions()} />
                     <Button
                       secondary
                       title="+ Add a growing space"
@@ -758,10 +768,17 @@ export default function App() {
                         : ""}{" "}
                       · {space.drainage ? "Good drainage" : "Check drainage"}
                     </Text>
+                    <Button secondary title="Suggest plants" onPress={() => openSuggestions(String(space.id))} />
                   </View>
                 ))}
               </>
             )}
+            {page === "suggestions" && <PlantSuggestions key={suggestSpace} spaces={garden.spaces} initialSpace={suggestSpace} onCreate={() => setForm("space")} onChoose={(item, space, intendedDate) => {
+              setSpaceId(String(space.id)); setSpecies(item.species); setPlantName(item.label);
+              setPlanted(dateInZone(space.timezone)); setNotes(""); setPlantingConfirmed(false);
+              setPlantingContext(intendedDate > dateInZone(space.timezone) ? "Suggested for " + intendedDate + ". This is a future plan. Confirm the date you actually planted before adding it; care starts when you save." : "Confirm the actual planting date before starting care.");
+              setForm("plant");
+            }} />}
             {page === "helper" && (
               <>
                 <Text style={s.heroTitle}>Grow your know-how.</Text>
@@ -797,9 +814,10 @@ export default function App() {
                       onChange={setQuestion}
                     />
                     <Text style={s.small}>
-                      When AI is configured, your question, plant notes, space
-                      conditions, and forecast are sent to the provider. Exact
-                      coordinates and account details are excluded.
+                      Your question, plant notes, space conditions, and forecast
+                      are processed by LM Studio on your computer. Keep LM Studio
+                      running with a chat model loaded. Exact coordinates and
+                      account details are excluded.
                     </Text>
                     <Button
                       title="Ask my plant helper"
@@ -833,7 +851,7 @@ export default function App() {
                       <View style={s.advice}>
                         <Text style={s.eyebrow}>
                           {answerMode === "ai"
-                            ? "AI PLANT HELPER"
+                            ? "EKIN AI · LOCAL LM STUDIO"
                             : "BASELINE CARE RULES · AI UNAVAILABLE"}
                         </Text>
                         <Text style={s.body}>{answer}</Text>

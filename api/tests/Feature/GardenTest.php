@@ -13,7 +13,7 @@ class GardenTest extends TestCase
 
     public function test_regular_garden_requests_do_not_consume_the_helper_limit(): void
     {
-        config(['garden.openai_key' => null]);
+        config(['garden.ai_base_url' => null]);
         $token = $this->account('limits@example.com');
         $id = $this->space($token);
         $plant = $this->withToken($token)->postJson('/api/plants', ['space_id' => $id, 'name' => 'Basil', 'species' => 'basil', 'planted_at' => now()->toDateString()])->assertCreated()->json('id');
@@ -52,6 +52,53 @@ class GardenTest extends TestCase
         $id = $this->space($token, ['indoors' => false]);
         $plant = $this->withToken($token)->postJson('/api/plants', ['space_id' => $id, 'name' => 'Basil', 'species' => 'basil', 'planted_at' => now()->toDateString()])->assertCreated()->json('id');
         $this->withToken($token)->getJson('/api/plants/'.$plant.'/advice')->assertOk()->assertJsonPath('weather.status', 'unavailable');
+    }
+
+
+    public function test_local_helper_accepts_keyless_and_authenticated_inference(): void
+    {
+        config(['garden.ai_base_url' => 'http://lm-studio.test/v1/', 'garden.ai_model' => 'qwen3.5-9b', 'garden.ai_key' => null]);
+        Http::preventStrayRequests();
+        Http::fake(['lm-studio.test/*' => Http::response(['choices' => [['message' => ['content' => 'Check the soil before watering.']]]])]);
+        $token = $this->account('local@example.com');
+        $space = $this->space($token);
+        $plant = $this->withToken($token)->postJson('/api/plants', ['space_id' => $space, 'name' => 'Basil', 'species' => 'basil', 'planted_at' => now()->toDateString(), 'notes' => 'Yellow leaves'])->assertCreated()->json('id');
+        $this->withToken($token)->postJson('/api/helper', ['plant_id' => $plant, 'question' => 'What should I check?'])->assertOk()->assertJsonPath('mode', 'ai')->assertJsonPath('answer', 'Check the soil before watering.');
+        Http::assertSent(function ($request) {
+            $context = json_decode($request['messages'][1]['content'], true);
+            return $request->url() === 'http://lm-studio.test/v1/chat/completions'
+                && ! $request->hasHeader('Authorization') && $request['model'] === 'qwen3.5-9b'
+                && $request['max_tokens'] === 4096 && $context['plant']['notes'] === 'Yellow leaves'
+                && ! isset($context['space']['latitude']) && ! isset($context['user']);
+        });
+        config(['garden.ai_key' => 'local-secret']);
+        $this->withToken($token)->postJson('/api/helper', ['plant_id' => $plant, 'question' => 'Help'])->assertOk()->assertJsonPath('mode', 'ai');
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer local-secret'));
+        $other = $this->account('local-other@example.com');
+        $this->withToken($other)->postJson('/api/helper', ['plant_id' => $plant, 'question' => 'Help'])->assertNotFound();
+        Http::assertSentCount(2);
+    }
+
+    public function test_local_helper_failures_return_labelled_care_rules(): void
+    {
+        config(['garden.ai_base_url' => 'http://lm-studio.test/v1', 'garden.ai_model' => 'qwen3.5-9b', 'garden.ai_key' => null]);
+        Http::preventStrayRequests();
+        $token = $this->account('failures@example.com');
+        $space = $this->space($token);
+        $plant = $this->withToken($token)->postJson('/api/plants', ['space_id' => $space, 'name' => 'Basil', 'species' => 'basil', 'planted_at' => now()->toDateString()])->assertCreated()->json('id');
+        $responses = [
+            Http::response([], 503), Http::response('invalid-json'), Http::response(['choices' => []]),
+            Http::response(['choices' => [['message' => ['content' => '  ']]]]),
+            Http::response(['choices' => [['message' => ['content' => ['invalid']]]]]),
+        ];
+        foreach ($responses as $response) {
+            Http::fake(['lm-studio.test/*' => $response]);
+            $this->withToken($token)->postJson('/api/helper', ['plant_id' => $plant, 'question' => 'Help'])->assertOk()->assertJsonPath('mode', 'care_rules')->assertJsonStructure(['answer', 'care']);
+        }
+        foreach (['Connection refused', 'cURL error 28: Operation timed out'] as $message) {
+            Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException($message));
+            $this->withToken($token)->postJson('/api/helper', ['plant_id' => $plant, 'question' => 'Help'])->assertOk()->assertJsonPath('mode', 'care_rules');
+        }
     }
 
     private function account(string $email): string
@@ -113,7 +160,7 @@ class GardenTest extends TestCase
     public function test_weather_failure_and_ai_absence_produce_explicit_fallbacks(): void
     {
         Http::fake(['api.open-meteo.com/*' => Http::response([], 503)]);
-        config(['garden.openai_key' => null]);
+        config(['garden.ai_base_url' => null]);
         $token = $this->account('a@example.com');
         $id = $this->space($token, ['indoors' => false]);
         $plant = $this->withToken($token)->postJson('/api/plants', ['space_id' => $id, 'name' => 'Basil', 'species' => 'basil', 'planted_at' => now()->toDateString()])->assertCreated()->json('id');

@@ -35,23 +35,51 @@ export type Catalogue = Record<
   string,
   { label: string; days: number; tip: string }
 >;
+export type PlantSuggestion = {
+  species: string; label: string; difficulty: "easy" | "moderate" | "hard";
+  difficulty_reason: string; suitability: "good_fit" | "conditional_fit";
+  planting_method: string; harvest_days: number[]; min_volume_litres: number;
+  light: string[]; growing_months: number[]; warnings: string[]; advice: string; sources: string[];
+};
+export type SuggestionResult = {
+  space_id: number; planting_date: string; mode: "ai" | "rules";
+  climate: { status: string; note: string; reference_years?: number[]; fetched_at?: string;
+    months?: Record<string, { mean_c: number; low_p10_c: number; high_p90_c: number; frost_frequency: number; mean_monthly_rain_mm: number }> };
+  forecast: { status: string; days?: { date: string; min_c: number; max_c: number; rain_mm: number }[] };
+  suggestions: PlantSuggestion[]; warnings: string[];
+  excluded: { species: string; label: string; reasons: string[] }[];
+};
 const base = (
   process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000/api"
 ).replace(/\/$/, "");
 let token: string | null = null;
 // Web sessions stay in memory; native tokens use the operating system's secure storage.
+async function restoreNativeToken() {
+  const current = await SecureStore.getItemAsync("ekin-token");
+  const legacy = await SecureStore.getItemAsync("growmate-token");
+  if (current) {
+    if (legacy) await SecureStore.deleteItemAsync("growmate-token");
+    return current;
+  }
+  if (legacy) {
+    await SecureStore.setItemAsync("ekin-token", legacy);
+    await SecureStore.deleteItemAsync("growmate-token");
+  }
+  return legacy;
+}
 export async function restoreToken() {
   token =
     Platform.OS === "web"
       ? null
-      : await SecureStore.getItemAsync("growmate-token");
+      : await restoreNativeToken();
   return token;
 }
 export async function saveToken(value: string | null) {
   token = value;
   if (Platform.OS !== "web") {
-    if (value) await SecureStore.setItemAsync("growmate-token", value);
-    else await SecureStore.deleteItemAsync("growmate-token");
+    if (value) await SecureStore.setItemAsync("ekin-token", value);
+    else await SecureStore.deleteItemAsync("ekin-token");
+    await SecureStore.deleteItemAsync("growmate-token");
   }
 }
 export async function api<T>(
@@ -60,7 +88,7 @@ export async function api<T>(
   method?: string,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45000);
+  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions"].includes(path) ? 100000 : 45000);
   try {
     const response = await fetch(base + path, {
       method: method || (body ? "POST" : "GET"),
