@@ -89,3 +89,16 @@ Endpoints: `GET /api/events` (all of a user's plants, rules only), `GET /api/pla
 Checked on 20 October 2026: the in-memory API suite passes 33 tests with 1 skipped (358 assertions), including new tests for rule events, forecast events, AI validation and caching, fallbacks, ownership, rate limits and the all-plants list. `npm run typecheck` passes and Expo web, iOS and Android exports compile. The new routes answer 401 without a token on the running API. No UI, browser or device tests were run, so notification delivery, permission prompts and the screens are unverified.
 
 Known limits: events have no done state, so maintenance reminders follow their fixed schedule and cannot be marked complete; overdue one-off tasks drop out after 7 days; notification text uses the rule advice, not AI advice; maintenance guidance is general and not specific to a variety or region.
+
+## Roadmap work verification (overnight run)
+
+Work done on branch `overnight/roadmap`, checked on 20 October 2026: preferred reminder hour and DST-safe scheduling, next soil check from the previous due date, event done and snooze, optional indoor coordinates, plant and space editing and deletion, sign out everywhere, data export, account deletion (password or Google, plus Firebase cleanup), code-based password reset, token pruning, a trimmed `/garden`, controllers with declarative routes, request-timing logs for outside services, backup scripts and a CI workflow.
+
+Results: the API suite passes 52 tests with 1 skipped on in-memory SQLite (593 assertions) and all 53 on PostgreSQL (605 assertions), including the legacy-SQLite importer. `npm run typecheck`, `npm run test:reminders` (reminder planning logic) and `npx expo install --check` pass, and Expo web, iOS and Android exports compile.
+
+Live end-to-end checks against the running Docker stack used disposable accounts that deleted themselves. They covered registration, an indoor space without coordinates, a plant with its first check, all-plants events, marking an event done, the reminder hour, editing a plant, data export, refused and accepted account deletion, and the full password reset including reading the code from the API log. Row counts before and after matched exactly (3 users, 4 spaces, 4 plants, 5 tasks, 6 tokens). `scripts/backup-db.sh` and `scripts/verify-backup.sh` were run against the live database: the backup restored into a temporary database with matching row counts, and the restore script's safety guards were checked without running a restore.
+
+Problems found and fixed while verifying: the coordinate migration briefly reset the latitude and longitude columns from double to decimal precision (the live columns were converted back); the legacy-SQLite importer rejected snapshots missing a column with a default; and `POST /spaces` omitted `latitude` for indoor spaces instead of returning null. A throwaway account left behind by a crashed check was removed by hand and the smoke scripts now always clean up.
+
+Not verified: any screen or interaction in the app (no UI, browser or device tests were run), notification delivery, Google sign-in and Maps, the shell scripts on another operating system, the CI workflow on GitHub, and sending real reset emails.
+
