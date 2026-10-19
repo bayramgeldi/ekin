@@ -96,7 +96,10 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
   const [name, setName] = useState(""), [email, setEmail] = useState(""), [password, setPassword] = useState("");
   const generation = useRef(0);
 
-  const coordsOk = validCoords(d.latitude, d.longitude);
+  const coordsBlank = d.latitude.trim() === "" && d.longitude.trim() === "";
+  // Indoor pots only need a timezone; outdoor spaces and plots need coordinates for climate and the map.
+  const coordsOptional = d.indoors && d.kind === "pot";
+  const coordsOk = validCoords(d.latitude, d.longitude) || (coordsOptional && coordsBlank);
   const volumeOk = d.kind !== "pot" || (Number.isFinite(Number(d.volume)) && Number(d.volume) >= 0.1);
   const spaceName = d.name.trim() || `${d.indoors ? "Indoor" : "Outdoor"} ${d.kind}`;
   const canRegister = name.trim() !== "" && /.+@.+\..+/.test(email) && password.length >= 10;
@@ -125,7 +128,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
       const data = await api<SuggestionResult>("/plant-suggestions/preview", {
         kind: d.kind, exposure: d.exposure, indoors: d.indoors, drainage: d.drainage,
         volume_litres: d.kind === "pot" ? Number(d.volume) : null,
-        latitude: Number(d.latitude), longitude: Number(d.longitude), timezone: d.timezone.trim(),
+        latitude: coordsBlank ? null : Number(d.latitude), longitude: coordsBlank ? null : Number(d.longitude), timezone: d.timezone.trim(),
       });
       if (ticket === generation.current) setResult(data);
     } catch (e) {
@@ -146,7 +149,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
   function next() {
     setLocalError("");
     if (step === 3) {
-      if (!coordsOk) return setLocalError("Enter valid coordinates, or use your location.");
+      if (!coordsOk) return setLocalError(coordsOptional ? "Enter both latitude and longitude, or clear them to skip." : "Enter valid coordinates, or use your location.");
       if (d.kind === "plot" && d.polygon.length < 3) return setLocalError("Tap at least three points on the map to outline your plot.");
     }
     setStep(step + 1);
@@ -218,7 +221,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
           <Text style={o.title}>Where in the world?</Text>
           <Text style={o.body}>
             {d.indoors
-              ? "Used for your local date and timezone. An approximate location is fine."
+              ? "Optional for indoor pots. Ekin only needs your timezone, so you can skip coordinates entirely."
               : "Used to check your local climate and forecast. Coordinates are sent to Open-Meteo to look up weather, and saved with your space only if you create an account."}
           </Text>
           <Primary title={locating ? "Finding you…" : "Use my current location"} disabled={locating} onPress={locate} />
@@ -233,7 +236,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
               <Text style={o.small}>The outline is approximate. Use Clear outline on the map to start again.</Text>
             </View>
           )}
-          <Primary title="See what I can grow" disabled={!coordsOk || !d.timezone.trim()} onPress={next} />
+          <Primary title={coordsOptional && coordsBlank ? "Skip location and continue" : "See what I can grow"} disabled={!coordsOk || !d.timezone.trim()} onPress={next} />
         </View>
       )}
 

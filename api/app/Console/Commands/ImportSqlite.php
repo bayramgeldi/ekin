@@ -48,11 +48,15 @@ class ImportSqlite extends Command
                     $actual = array_column($source->query('PRAGMA table_info("'.$table.'")')->fetchAll(PDO::FETCH_ASSOC), 'name');
                     $missing = array_values(array_diff($expected, $actual));
                     $nullable = array_column(array_filter($columns, fn ($c) => $c['nullable']), 'name');
-                    if (array_diff($missing, $nullable) || array_diff($actual, $expected)) {
+                    // Columns added after the legacy snapshot was taken are fine when they are nullable or have a database default.
+                    $defaulted = array_column(array_filter($columns, fn ($c) => ! $c['nullable'] && $c['default'] !== null), 'name');
+                    if (array_diff($missing, $nullable, $defaulted) || array_diff($actual, $expected)) {
                         throw new \RuntimeException('Column mismatch for '.$table.'.');
                     }
+                    $omitted = array_values(array_intersect($missing, $defaulted));
+                    $compared = array_values(array_filter($columns, fn ($c) => ! in_array($c['name'], $omitted, true)));
                     $rows = $source->query('SELECT * FROM "'.$table.'"')->fetchAll(PDO::FETCH_ASSOC);
-                    $rows = array_map(fn ($row) => $row + array_fill_keys($missing, null), $rows);
+                    $rows = array_map(fn ($row) => $row + array_fill_keys(array_diff($missing, $omitted), null), $rows);
                     foreach (array_chunk($rows, 200) as $chunk) {
                         // PDO string bindings otherwise use PHP's shorter
                         // default float representation and can lose precision.
@@ -60,7 +64,7 @@ class ImportSqlite extends Command
                         DB::table($table)->insert($prepared);
                     }
                     $copied = DB::table($table)->get()->map(fn ($r) => (array) $r)->all();
-                    if (count($rows) !== count($copied) || $this->digest($rows, $columns) !== $this->digest($copied, $columns)) {
+                    if (count($rows) !== count($copied) || $this->digest($rows, $compared) !== $this->digest($copied, $compared)) {
                         throw new \RuntimeException('Record verification failed for '.$table.'.');
                     }
                     foreach ($columns as $column) {

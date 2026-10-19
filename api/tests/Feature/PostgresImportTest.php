@@ -25,6 +25,9 @@ class PostgresImportTest extends TestCase
                 $table->dropUnique(['firebase_uid']);
                 $table->dropColumn('firebase_uid');
             });
+            // Rebuild the legacy source: later additions did not exist in the original SQLite database.
+            \Illuminate\Support\Facades\Schema::connection('import_source')->dropIfExists('event_actions');
+            \Illuminate\Support\Facades\Schema::connection('import_source')->table('users', fn (\Illuminate\Database\Schema\Blueprint $table) => $table->dropColumn('reminder_hour'));
             $source = DB::connection('import_source');
             $password = Hash::make('migration-test-password');
             $source->table('users')->insert(['id' => 42, 'name' => 'Importer test', 'email' => 'import@example.com', 'password' => $password]);

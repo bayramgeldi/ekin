@@ -141,6 +141,27 @@ class GardenTest extends TestCase
         $this->patchJson('/api/me', ['reminder_hour' => 8])->assertUnauthorized();
     }
 
+    public function test_coordinates_are_optional_only_for_indoor_pots(): void
+    {
+        Http::fake();
+        $token = $this->account('coords@example.com');
+        $base = ['name' => 'Windowsill', 'kind' => 'pot', 'exposure' => 'sun', 'indoors' => true, 'drainage' => true, 'timezone' => 'Europe/Istanbul', 'volume_litres' => 10];
+        $id = $this->withToken($token)->postJson('/api/spaces', $base)->assertCreated()->assertJsonPath('latitude', null)->json('id');
+        $plant = $this->withToken($token)->postJson('/api/plants', ['space_id' => $id, 'name' => 'Basil', 'species' => 'basil', 'planted_at' => now()->toDateString()])->assertCreated()->json('id');
+        $this->withToken($token)->getJson('/api/plants/'.$plant.'/events')->assertOk();
+        $this->withToken($token)->getJson('/api/plants/'.$plant.'/advice')->assertOk()->assertJsonPath('weather.status', 'indoors');
+        Http::assertNothingSent();
+
+        $this->withToken($token)->postJson('/api/spaces', array_merge($base, ['indoors' => false]))->assertUnprocessable()->assertJsonValidationErrors(['latitude', 'longitude']);
+        $this->withToken($token)->postJson('/api/spaces', array_merge($base, ['kind' => 'plot', 'polygon' => [[1, 1], [1, 2], [2, 2]]]))->assertUnprocessable()->assertJsonValidationErrors('latitude');
+        $this->withToken($token)->postJson('/api/spaces', array_merge($base, ['latitude' => 41]))->assertUnprocessable()->assertJsonValidationErrors('longitude');
+        $this->withToken($token)->postJson('/api/spaces', array_merge($base, ['indoors' => false, 'latitude' => 41, 'longitude' => 29]))->assertCreated();
+
+        $preview = ['kind' => 'pot', 'exposure' => 'sun', 'indoors' => true, 'drainage' => true, 'volume_litres' => 10, 'timezone' => 'Europe/Istanbul'];
+        $this->postJson('/api/plant-suggestions/preview', $preview)->assertOk();
+        $this->postJson('/api/plant-suggestions/preview', array_merge($preview, ['indoors' => false]))->assertUnprocessable();
+    }
+
     private function account(string $email): string
     {
         return $this->postJson('/api/register', ['name' => 'Grower', 'email' => $email, 'password' => 'a-long-password'])->assertCreated()->json('token');

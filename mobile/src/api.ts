@@ -21,8 +21,8 @@ export type Space = {
   name: string;
   kind: "pot" | "plot";
   exposure: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   timezone: string;
   indoors: boolean;
   drainage: boolean;

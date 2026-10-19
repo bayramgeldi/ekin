@@ -256,8 +256,8 @@ export default function App() {
           exposure: draft.exposure,
           indoors: draft.indoors,
           drainage: draft.drainage,
-          latitude: Number(draft.latitude),
-          longitude: Number(draft.longitude),
+          latitude: draft.latitude.trim() ? Number(draft.latitude) : null,
+          longitude: draft.longitude.trim() ? Number(draft.longitude) : null,
           timezone: draft.timezone.trim(),
           volume_litres: draft.kind === "pot" ? Number(draft.volume) : null,
           polygon: draft.kind === "plot" ? draft.polygon : null,
@@ -328,9 +328,12 @@ export default function App() {
       await load();
     });
   }
+  // Indoor pots only need a timezone; outdoor spaces and plots need coordinates for weather and the map.
+  const coordsRequired = !indoors || kind === "plot";
+  const coordsBlank = lat.trim() === "" && lon.trim() === "";
   async function createSpace() {
     await run(async () => {
-      if (!validCoords)
+      if (!(coordsBlank && !coordsRequired) && !validCoords)
         throw new Error(
           "Enter valid latitude and longitude, or use your location.",
         );
@@ -344,8 +347,8 @@ export default function App() {
         exposure,
         indoors,
         drainage,
-        latitude: Number(lat),
-        longitude: Number(lon),
+        latitude: coordsBlank ? null : Number(lat),
+        longitude: coordsBlank ? null : Number(lon),
         timezone,
         volume_litres: kind === "pot" ? Number(volume) : null,
         polygon: kind === "plot" ? polygon : null,
@@ -890,8 +893,10 @@ export default function App() {
                       {space.volume_litres ? ` · ${space.volume_litres} L` : ""}
                     </Text>
                     <Text style={s.muted}>
-                      {space.latitude.toFixed(4)}, {space.longitude.toFixed(4)}{" "}
-                      · {space.timezone}
+                      {space.latitude != null && space.longitude != null
+                        ? `${space.latitude.toFixed(4)}, ${space.longitude.toFixed(4)} · `
+                        : ""}
+                      {space.timezone}
                     </Text>
                     <Text style={s.small}>
                       {space.plants.length} plants

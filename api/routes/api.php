@@ -38,7 +38,8 @@ Route::post('/auth/firebase', [\App\Http\Controllers\FirebaseLoginController::cl
 Route::post('/plant-suggestions/preview', function (Request $r, \App\Services\PlantSuggestions $suggestions) {
     $v = $r->validate([
         'kind' => ['required', Rule::in(['pot', 'plot'])], 'exposure' => ['required', Rule::in(['sun', 'partial', 'shade'])],
-        'latitude' => 'required|numeric|between:-90,90', 'longitude' => 'required|numeric|between:-180,180',
+        'latitude' => [Rule::requiredIf(fn () => ! $r->boolean('indoors') || $r->input('kind') === 'plot'), 'required_with:longitude', 'nullable', 'numeric', 'between:-90,90'],
+        'longitude' => [Rule::requiredIf(fn () => ! $r->boolean('indoors') || $r->input('kind') === 'plot'), 'required_with:latitude', 'nullable', 'numeric', 'between:-180,180'],
         'timezone' => 'required|timezone', 'indoors' => 'required|boolean', 'drainage' => 'required|boolean',
         'volume_litres' => 'nullable|numeric|min:0.1|max:10000',
     ]);
@@ -73,7 +74,8 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
         $v = $r->validate([
             'name' => 'required|string|max:100', 'kind' => ['required', Rule::in(['pot', 'plot'])],
             'exposure' => ['required', Rule::in(['sun', 'partial', 'shade'])],
-            'latitude' => 'required|numeric|between:-90,90', 'longitude' => 'required|numeric|between:-180,180',
+            'latitude' => [Rule::requiredIf(fn () => ! $r->boolean('indoors') || $r->input('kind') === 'plot'), 'required_with:longitude', 'nullable', 'numeric', 'between:-90,90'],
+        'longitude' => [Rule::requiredIf(fn () => ! $r->boolean('indoors') || $r->input('kind') === 'plot'), 'required_with:latitude', 'nullable', 'numeric', 'between:-180,180'],
             'timezone' => 'required|timezone', 'indoors' => 'required|boolean', 'drainage' => 'required|boolean',
             'volume_litres' => 'nullable|numeric|min:0.1|max:10000',
             'polygon' => 'required_if:kind,plot|nullable|array|min:3|max:100',
