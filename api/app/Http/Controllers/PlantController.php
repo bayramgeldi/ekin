@@ -15,7 +15,7 @@ class PlantController extends Controller
 {
     private function owned(Request $r, $id): Plant
     {
-        return Plant::whereHas('space', fn ($q) => $q->where('user_id', $r->user()->id))->with('space.user')->findOrFail($id);
+        return Plant::ownedBy($r->user())->with('space.user')->findOrFail($id);
     }
 
     private function assertNotFuture(string $date, Space $space): void

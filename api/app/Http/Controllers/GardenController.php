@@ -7,6 +7,11 @@ use Illuminate\Http\Request;
 
 class GardenController extends Controller
 {
+    public function catalogue()
+    {
+        return config('garden.species');
+    }
+
     /** Open soil checks plus the last month of completed ones; older history stays in the database. */
     public function show(Request $r)
     {
