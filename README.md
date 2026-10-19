@@ -86,8 +86,11 @@ Runtime HTTPS in such environments also needs the platform's CA mounted and conf
 docker compose exec api php artisan test
 cd mobile
 npm run typecheck
+npm run test:reminders
 npm run export:web
 ```
+
+Continuous integration (`.github/workflows/ci.yml`) runs the same checks on GitHub. For backups, restores and other running notes see [operations](docs/OPERATIONS.md).
 
 `compose.override.yaml` (loaded automatically) mounts the API source into the container, so PHP edits take effect immediately with no rebuild and `docker compose exec api php artisan test` always runs your current code. Rebuild with `docker compose up -d --build api` only after changing `composer.json`, `composer.lock` or the Dockerfile.
 
@@ -105,15 +108,15 @@ For existing SQLite installations, stop the old API and back up `/data/garden.sq
 
 ## Current limits
 
-- This is an MVP for local development. The Docker image uses the PHP development server; production hosting, TLS, account recovery, email verification, account deletion, and operational monitoring are not implemented.
+- This is an MVP for local development. The Docker image uses the PHP development server; production hosting, TLS, email verification, and error monitoring are not implemented. Password reset emails go to the API log until a mail provider is configured.
 - The JavaScript dependency audit reports unresolved transitive advisories, including high-severity findings. See the verification notes for details; dependency review remains a production-release gate.
-- Care supports 18 edible crops and two ornamental plants with recurring moisture checks. Other care categories and configurable intervals are planned. Plant/space editing and deletion are not yet in the client.
+- Care supports 18 edible crops and two ornamental plants with recurring moisture checks. Plants and spaces can be edited and deleted; care intervals are not yet configurable per plant.
 - Care uses three-day forecasts; crop suggestions additionally use ten years of historical seasonal weather, not future climate modelling. Forecast refresh happens on requests, not continuously in the background.
-- Phone notifications are local, require permission, and are refreshed when the garden loads or care changes. Up to 60 future checks are scheduled; the app must be reopened to extend the schedule. No server push or web notifications yet. Native delivery still needs testing on physical devices.
+- Each plant shows upcoming care events (soil checks, maintenance, frost, heat and heavy rain) with optional AI-written advice. Events can be marked done or snoozed, and they appear as in-app reminders and as phone notifications at your chosen hour. Phone notifications are local, require permission, and are refreshed when the garden loads or care changes. Up to 60 future reminders are scheduled; the app must be reopened to extend the schedule. No server push or web notifications yet. Native delivery still needs testing on physical devices.
 - Plot drawing uses Google Maps and requires configured platform keys and network access. Outlines are approximate; there is no area calculation or self-intersection check. Native map behavior still needs device testing.
 - Native credentials use SecureStore; web credentials stay in memory and require sign-in after a reload. Tokens expire after 30 days. There is no offline synchronization yet.
 - Open-Meteo supplies weather. Review weather and Google Maps licensing and quotas for commercial deployment.
 
-See [verification notes](docs/VERIFICATION.md) for what was checked in this workspace.
+See [verification notes](docs/VERIFICATION.md) for what was checked in this workspace, and the [roadmap](docs/ROADMAP.md) for what is planned next.
 
 Google login and Maps setup: [Firebase and Google configuration](docs/FIREBASE_GOOGLE.md).
