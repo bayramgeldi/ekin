@@ -124,7 +124,17 @@ class AccountTest extends TestCase
         });
         $this->withToken($token)->deleteJson('/api/account', ['id_token' => 'other'])->assertForbidden();
         $this->assertDatabaseCount('users', 1);
+        $this->mock(\Kreait\Firebase\Contract\Auth::class)->shouldReceive('deleteUser')->once()->with('uid-1');
         $this->withToken($token)->deleteJson('/api/account', ['id_token' => 'good'])->assertNoContent();
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_account_deletion_succeeds_even_if_firebase_cleanup_fails(): void
+    {
+        $token = $this->register('fb@example.com');
+        User::firstOrFail()->forceFill(['firebase_uid' => 'uid-9'])->save();
+        $this->mock(\Kreait\Firebase\Contract\Auth::class)->shouldReceive('deleteUser')->once()->andThrow(new \RuntimeException('firebase unreachable'));
+        $this->withToken($token)->deleteJson('/api/account', ['password' => 'a-long-password'])->assertNoContent();
         $this->assertDatabaseCount('users', 0);
     }
 

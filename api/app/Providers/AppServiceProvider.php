@@ -26,6 +26,13 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\RateLimiter::for('plant-suggestions', function (\Illuminate\Http\Request $request) {
             return \Illuminate\Cache\RateLimiting\Limit::perMinute(5)->by('suggestions:'.hash('sha256', $request->bearerToken() ?? $request->ip()));
         });
+        // Timing and status of calls to outside services (weather, local AI, Firebase). Host and path only: never the
+        // query string, which can contain coordinates, and never request or response bodies.
+        $target = fn ($request) => ['host' => $request->toPsrRequest()->getUri()->getHost(), 'path' => $request->toPsrRequest()->getUri()->getPath(), 'method' => $request->method()];
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Http\Client\Events\ResponseReceived::class, fn ($event) => \Illuminate\Support\Facades\Log::info('http.client', $target($event->request) + [
+            'status' => $event->response->status(), 'ms' => round(($event->response->transferStats?->getTransferTime() ?? 0) * 1000),
+        ]));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Http\Client\Events\ConnectionFailed::class, fn ($event) => \Illuminate\Support\Facades\Log::warning('http.client.failed', $target($event->request)));
         \Illuminate\Support\Facades\RateLimiter::for('plant-suggestions-preview', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(8)->by('suggestions-preview:'.$request->ip()));
     }
 }
