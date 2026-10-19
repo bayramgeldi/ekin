@@ -34,6 +34,18 @@ Route::post('/login', function (Request $r) use ($issueToken) {
 
 Route::post('/auth/firebase', [\App\Http\Controllers\FirebaseLoginController::class, 'login'])->middleware('throttle:6,1,firebase');
 
+// Anonymous onboarding preview: space attributes are evaluated in memory and never stored. Rules only (no AI), planting date is always today.
+Route::post('/plant-suggestions/preview', function (Request $r, \App\Services\PlantSuggestions $suggestions) {
+    $v = $r->validate([
+        'kind' => ['required', Rule::in(['pot', 'plot'])], 'exposure' => ['required', Rule::in(['sun', 'partial', 'shade'])],
+        'latitude' => 'required|numeric|between:-90,90', 'longitude' => 'required|numeric|between:-180,180',
+        'timezone' => 'required|timezone', 'indoors' => 'required|boolean', 'drainage' => 'required|boolean',
+        'volume_litres' => 'nullable|numeric|min:0.1|max:10000',
+    ]);
+    $space = new Space($v + ['name' => 'Preview']);
+
+    return $suggestions->suggest($space, \Carbon\CarbonImmutable::today($space->timezone), false);
+})->middleware('throttle:plant-suggestions-preview');
 Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::post('/auth/firebase/link', [\App\Http\Controllers\FirebaseLoginController::class, 'link'])->middleware('throttle:6,1,firebase-link');
     Route::post('/logout', function (Request $r) {

@@ -192,4 +192,22 @@ class PlantSuggestionsTest extends TestCase
         $this->assertSame('indoors', $service->context($this->space(['indoors' => true]), CarbonImmutable::today())['climate']['status']);
         Http::assertNothingSent();
     }
+
+    public function test_anonymous_preview_is_rules_only_stores_nothing_and_is_limited(): void
+    {
+        config(['garden.ai_base_url' => 'http://lm-studio.test/v1', 'garden.ai_model' => 'm']);
+        Http::fake(['lm-studio.test/*' => Http::response(['choices' => [['message' => ['content' => 'x']]]])]);
+        $body = ['kind' => 'pot', 'exposure' => 'sun', 'indoors' => true, 'drainage' => true, 'volume_litres' => 6, 'latitude' => 41, 'longitude' => 29, 'timezone' => 'Europe/Istanbul'];
+        $this->postJson('/api/plant-suggestions/preview', $body)->assertOk()
+            ->assertJsonPath('mode', 'rules')->assertJsonPath('planting_date', CarbonImmutable::today('Europe/Istanbul')->toDateString())
+            ->assertJsonStructure(['suggestions' => [['species', 'label', 'difficulty', 'suitability', 'advice']], 'warnings']);
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('spaces', 0);
+        $this->postJson('/api/plant-suggestions/preview', ['kind' => 'pot'])->assertUnprocessable();
+        $this->postJson('/api/plant-suggestions/preview', array_replace($body, ['timezone' => 'Nowhere/Land']))->assertUnprocessable()->assertJsonValidationErrors('timezone');
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/plant-suggestions/preview', $body)->assertOk();
+        }
+        $this->postJson('/api/plant-suggestions/preview', $body)->assertTooManyRequests();
+    }
 }

@@ -27,6 +27,7 @@ import PlotMap from "./src/PlotMap";
 import { googleIdToken, signOutGoogle } from "./src/googleAuth";
 import { googleConfigurationProblem } from "./src/firebaseAuth";
 import PlantSuggestions, { dateInZone } from "./src/PlantSuggestions";
+import Onboarding, { OnboardingAuth, SpaceDraft } from "./src/Onboarding";
 
 type Page = "garden" | "care" | "spaces" | "helper" | "suggestions";
 const labels: Record<Page, string> = {
@@ -135,8 +136,8 @@ export default function App() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [form, setForm] = useState<"space" | "plant" | null>(null);
-  const [register, setRegister] = useState(true),
-    [name, setName] = useState(""),
+  const [authView, setAuthView] = useState<"onboarding" | "signin">("onboarding"),
+    [reminderOffer, setReminderOffer] = useState(""),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState("");
   const [spaceName, setSpaceName] = useState(""),
@@ -220,13 +221,44 @@ export default function App() {
   }, []);
   async function authenticate() {
     await run(async () => {
-      const data = await api<{ token: string }>(
-        register ? "/register" : "/login",
-        register ? { name, email, password } : { email, password },
-      );
+      const data = await api<{ token: string }>("/login", { email, password });
       await saveToken(data.token);
       await load();
       setPassword("");
+    });
+  }
+  // Onboarding runs before an account exists: create the account, then the space and first plant it described.
+  async function finishOnboarding(draft: SpaceDraft, auth: OnboardingAuth) {
+    await run(async () => {
+      const session =
+        auth.type === "google"
+          ? await api<{ token: string }>("/auth/firebase", { id_token: await googleIdToken() })
+          : await api<{ token: string }>("/register", { name: auth.name, email: auth.email, password: auth.password });
+      await saveToken(session.token);
+      let planted = "";
+      try {
+        const space = await api<Space>("/spaces", {
+          name: draft.name,
+          kind: draft.kind,
+          exposure: draft.exposure,
+          indoors: draft.indoors,
+          drainage: draft.drainage,
+          latitude: Number(draft.latitude),
+          longitude: Number(draft.longitude),
+          timezone: draft.timezone.trim(),
+          volume_litres: draft.kind === "pot" ? Number(draft.volume) : null,
+          polygon: draft.kind === "plot" ? draft.polygon : null,
+        });
+        if (draft.species) {
+          await api("/plants", { name: draft.plantName, species: draft.species, space_id: space.id, planted_at: today(), notes: "" });
+          planted = draft.plantName;
+        }
+      } catch (e) {
+        await load();
+        throw new Error(`Your account is ready, but we couldn’t finish setting up your garden (${e instanceof Error ? e.message : "unknown error"}). You can add it below.`);
+      }
+      await load();
+      if (planted && Platform.OS !== "web") setReminderOffer(planted);
     });
   }
   async function authenticateGoogle(link = false) {
@@ -314,6 +346,8 @@ export default function App() {
       if (Platform.OS !== "web")
         await Notifications.cancelAllScheduledNotificationsAsync();
       setGarden(null);
+      setAuthView("signin");
+      setReminderOffer("");
       setAnswer("");
       setQuestion("");
     });
@@ -336,6 +370,19 @@ export default function App() {
         <Text style={s.muted}>Opening your garden…</Text>
       </View>
     );
+  if (!garden && authView === "onboarding")
+    return (
+      <View style={s.root}>
+        <StatusBar style="dark" />
+        <Onboarding
+          busy={busy}
+          error={error}
+          googleProblem={googleConfigurationProblem()}
+          onSignInInstead={() => { setError(""); setAuthView("signin"); }}
+          onFinish={finishOnboarding}
+        />
+      </View>
+    );
   if (!garden)
     return (
       <View style={s.root}>
@@ -353,18 +400,12 @@ export default function App() {
             </Text>
           </View>
           <View style={s.card}>
-            <Text style={s.sectionTitle}>
-              {register ? "Start your garden" : "Welcome back"}
-            </Text>
+            <Text style={s.sectionTitle}>Welcome back</Text>
             <Button secondary title="Continue with Google" disabled={busy || !!googleConfigurationProblem()} onPress={() => authenticateGoogle()} />
             {!!googleConfigurationProblem() && <Text style={s.small}>{googleConfigurationProblem()}</Text>}
-            {register && (
-              <Field label="Your name" value={name} onChange={setName} />
-            )}
             <Field label="Email" value={email} onChange={setEmail} />
             <Field
               label="Password"
-              placeholder={register ? "At least 10 characters" : ""}
               value={password}
               onChange={setPassword}
               secure
@@ -376,20 +417,14 @@ export default function App() {
             )}
             <Button
               disabled={busy}
-              title={
-                busy ? "Connecting…" : register ? "Create my garden" : "Sign in"
-              }
+              title={busy ? "Connecting…" : "Sign in"}
               onPress={authenticate}
             />
             <Button
               secondary
-              title={
-                register
-                  ? "Already growing with us? Sign in"
-                  : "Create an account"
-              }
+              title="New to Ekin? Get started"
               onPress={() => {
-                setRegister(!register);
+                setAuthView("onboarding");
                 setError("");
               }}
             />
@@ -443,6 +478,27 @@ export default function App() {
           </Text>
         )}
         {!!notice && <Text style={s.notice}>{notice}</Text>}
+        {!!reminderOffer && (
+          <View style={s.card}>
+            <Text style={s.sectionTitle}>Want a nudge for {reminderOffer}?</Text>
+            <Text style={s.muted}>
+              Ekin can send a phone reminder when it’s time for each soil check. Reminders are scheduled on this device only.
+            </Text>
+            <View style={s.wrap}>
+              <Button
+                title="Turn on reminders"
+                disabled={busy}
+                onPress={() =>
+                  run(async () => {
+                    setReminderOffer("");
+                    if (garden) setNotice(await syncReminders(garden));
+                  })
+                }
+              />
+              <Button secondary title="Not now" onPress={() => setReminderOffer("")} />
+            </View>
+          </View>
+        )}
         {busy && <ActivityIndicator color="#31523d" />}
         {form ? (
           <View style={s.card}>

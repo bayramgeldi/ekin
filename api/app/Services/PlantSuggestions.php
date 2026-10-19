@@ -9,7 +9,7 @@ class PlantSuggestions
 {
     public function __construct(private SeasonalClimate $climate, private LocalAi $ai) {}
 
-    public function suggest(Space $space, CarbonImmutable $date): array
+    public function suggest(Space $space, CarbonImmutable $date, bool $withAi = true): array
     {
         $context = $this->climate->context($space, $date);
         $items = []; $excluded = [];
@@ -25,7 +25,7 @@ class PlantSuggestions
         usort($items, fn ($a, $b) => [$difficulty[$a['difficulty']], $a['suitability'] === 'good_fit' ? 0 : 1, $a['label']]
             <=> [$difficulty[$b['difficulty']], $b['suitability'] === 'good_fit' ? 0 : 1, $b['label']]);
         $mode = 'rules';
-        if ($items) {
+        if ($items && $withAi) {
             $schema = ['type' => 'object', 'properties' => ['explanations' => ['type' => 'array', 'minItems' => count($items), 'maxItems' => count($items), 'items' => [
                 'type' => 'object', 'properties' => ['species' => ['type' => 'string', 'enum' => array_column($items, 'species')], 'advice' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 400]],
                 'required' => ['species', 'advice'], 'additionalProperties' => false,

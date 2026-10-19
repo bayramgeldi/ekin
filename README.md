@@ -89,6 +89,8 @@ npm run typecheck
 npm run export:web
 ```
 
+`compose.override.yaml` (loaded automatically) mounts the API source into the container, so PHP edits take effect immediately with no rebuild and `docker compose exec api php artisan test` always runs your current code. Rebuild with `docker compose up -d --build api` only after changing `composer.json`, `composer.lock` or the Dockerfile.
+
 Fast API tests use in-memory SQLite. PostgreSQL integration tests run against a separate disposable service:
 
 ```sh

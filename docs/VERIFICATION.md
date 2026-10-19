@@ -61,3 +61,21 @@ The importer verified every normalized record across all twelve application tabl
 Twenty backend tests pass against a separate tmpfs PostgreSQL test service (203 assertions), including the real import, full coordinate precision, JSON/booleans, token hashes, ID sequences and overwrite refusal. The default fast suite retains isolated SQLite. TestCase rejects the application's database before schema changes. Backend health returned HTTP 200 after cutover.
 
 User instruction from this point forward: do not automatically run UI, browser, component-interaction or device tests. None were run for the PostgreSQL migration.
+
+## Firebase Google login and Maps verification
+
+Checked on 20 October 2026 after rebuilding the API image. The fast in-memory suite passes 25 tests with 1 skipped (the PostgreSQL import test); the guarded PostgreSQL suite against the disposable `postgres-test` service passes 26 tests (237 assertions), including verified-Google-identity, revoked/expired/disabled-token, explicit-linking and account-isolation cases. `npm run typecheck` and `npx expo install --check` pass, and Expo web, iOS and Android exports compile (written to a scratch directory, not `mobile/dist`).
+
+An earlier run failed two Firebase verifier tests only because the running API image predated the test-fixture fix; rebuild with `docker compose build api` before testing after pulling changes. No UI, browser or device tests were run.
+
+Not verified: a real Google sign-in against the configured Firebase project, Google Maps rendering with restricted keys, and native Google Sign-In on iOS/Android development builds.
+
+## Onboarding redesign verification
+
+New users now start in a value-first wizard (`mobile/src/Onboarding.tsx`): setting, light and drainage, location (with an in-context location prompt), a live "what can I grow?" preview, then account creation. The account, growing space and first plant are created together only at the last step; a reminder opt-in is offered afterwards on native builds. Returning users use "I already have an account".
+
+The preview uses a new unauthenticated `POST /plant-suggestions/preview`. It evaluates the submitted space in memory (nothing stored), always plans for today in the supplied timezone, skips the AI step (rules only) and is limited to 8 requests per minute per IP.
+
+Checked on 20 October 2026: the in-memory API suite passes 26 tests with 1 skipped (248 assertions), including a new test for the preview endpoint (no token, rules mode, nothing sent to the AI endpoint, nothing stored, validation, rate limit). `npm run typecheck` passes and Expo web, iOS and Android exports compile. No UI, browser or device tests were run, so the screens themselves, the native location prompt, the plot map inside the wizard and the reminder opt-in are unverified.
+
+Known limits: wizard answers are held in memory only, so closing the app mid-flow restarts it; indoor spaces still need approximate coordinates because the spaces API requires them; users who sign in with Google from the sign-in screen skip onboarding and land on the empty dashboard.
