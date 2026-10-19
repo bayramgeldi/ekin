@@ -67,7 +67,12 @@ class AccountTest extends TestCase
         $this->postJson('/api/login', ['email' => 'acct@example.com', 'password' => 'a-long-password'])->assertOk();
         $this->assertDatabaseMissing('api_tokens', ['hash' => hash('sha256', 'expired-one')]);
         DB::table('api_tokens')->insert(['user_id' => $user->id, 'hash' => hash('sha256', 'expired-two'), 'expires_at' => now()->subDay(), 'created_at' => now(), 'updated_at' => now()]);
+        [, $plant] = $this->garden($token);
+        EventAction::create(['plant_id' => $plant, 'event_key' => 'm-old', 'event_date' => now()->subDays(61)->toDateString(), 'action' => 'done']);
+        EventAction::create(['plant_id' => $plant, 'event_key' => 'm-new', 'event_date' => now()->subDays(10)->toDateString(), 'action' => 'done']);
         $this->artisan('ekin:prune-tokens')->assertSuccessful();
+        $this->assertDatabaseMissing('event_actions', ['event_key' => 'm-old']);
+        $this->assertDatabaseHas('event_actions', ['event_key' => 'm-new']);
         $this->assertDatabaseMissing('api_tokens', ['hash' => hash('sha256', 'expired-two')]);
         $this->assertDatabaseHas('api_tokens', ['hash' => hash('sha256', $token)]);
     }
