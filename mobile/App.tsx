@@ -21,13 +21,16 @@ import {
   restoreToken,
   saveToken,
   Space,
+  UserEvent,
 } from "./src/api";
 import { syncReminders } from "./src/notifications";
 import PlotMap from "./src/PlotMap";
 import { googleIdToken, signOutGoogle } from "./src/googleAuth";
 import { googleConfigurationProblem } from "./src/firebaseAuth";
 import PlantSuggestions, { dateInZone } from "./src/PlantSuggestions";
-import Onboarding, { OnboardingAuth, SpaceDraft } from "./src/Onboarding";
+import PlantEvents from "./src/PlantEvents";
+import EventReminders, { localDateKey } from "./src/EventReminders";
+import Onboarding,{ OnboardingAuth, SpaceDraft } from "./src/Onboarding";
 
 type Page = "garden" | "care" | "spaces" | "helper" | "suggestions";
 const labels: Record<Page, string> = {
@@ -136,6 +139,7 @@ export default function App() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [form, setForm] = useState<"space" | "plant" | null>(null);
+  const [events, setEvents] = useState<UserEvent[]>([]);
   const [authView, setAuthView] = useState<"onboarding" | "signin">("onboarding"),
     [reminderOffer, setReminderOffer] = useState(""),
     [email, setEmail] = useState(""),
@@ -177,20 +181,27 @@ export default function App() {
     )
     .sort((a, b) => Date.parse(a.task.due_at) - Date.parse(b.task.due_at));
   const due = tasks.filter((x) => Date.parse(x.task.due_at) <= Date.now());
+  // Soil checks are already listed from care tasks, so reminders here cover maintenance and weather.
+  const upkeep = events.filter((e) => e.type !== "watering");
+  const todayKey = localDateKey();
+  const upkeepNow = upkeep.filter((e) => e.overdue || e.date <= todayKey);
 
   async function load() {
-    const [g, c] = await Promise.all([
+    const [g, c, ev] = await Promise.all([
       api<Garden>("/garden"),
       api<Catalogue>("/catalogue"),
+      // Upcoming maintenance and weather events are optional extras; the garden still loads without them.
+      api<{ events: UserEvent[] }>("/events").then((r) => r.events).catch(() => [] as UserEvent[]),
     ]);
     setGarden(g);
     setCatalogue(c);
+    setEvents(ev);
     try {
       if (
         Platform.OS !== "web" &&
         (await Notifications.getPermissionsAsync()).granted
       )
-        setNotice(await syncReminders(g));
+        setNotice(await syncReminders(g, ev));
     } catch {
       setNotice(
         "Your garden is saved. Phone reminders could not be refreshed; try enabling them again from the care checklist.",
@@ -346,6 +357,7 @@ export default function App() {
       if (Platform.OS !== "web")
         await Notifications.cancelAllScheduledNotificationsAsync();
       setGarden(null);
+      setEvents([]);
       setAuthView("signin");
       setReminderOffer("");
       setAnswer("");
@@ -491,7 +503,7 @@ export default function App() {
                 onPress={() =>
                   run(async () => {
                     setReminderOffer("");
-                    if (garden) setNotice(await syncReminders(garden));
+                    if (garden) setNotice(await syncReminders(garden, events));
                   })
                 }
               />
@@ -676,6 +688,12 @@ export default function App() {
                     />
                   </View>
                 </View>
+                {!!upkeepNow.length && (
+                  <View style={s.card}>
+                    <Text style={s.sectionTitle}>Today’s reminders</Text>
+                    <EventReminders events={upkeepNow} />
+                  </View>
+                )}
                 <View style={s.stats}>
                   {[
                     [plants.length, "plants growing"],
@@ -738,6 +756,7 @@ export default function App() {
                             setPage("helper");
                           }}
                         />
+                        <PlantEvents plantId={plant.id} />
                       </View>
                     ))}
                   </View>
@@ -757,7 +776,7 @@ export default function App() {
                   title="Enable / refresh phone reminders"
                   onPress={() =>
                     run(async () => {
-                      setNotice(await syncReminders(garden));
+                      setNotice(await syncReminders(garden, events));
                     })
                   }
                 />
@@ -766,10 +785,21 @@ export default function App() {
                   changing care on another device. Up to 60 upcoming checks are
                   scheduled; overdue checks stay in this list.
                 </Text>
-                {!tasks.length && (
+                {!tasks.length && !upkeep.length && (
                   <Text style={s.empty}>
                     Add a plant to get your first care reminder.
                   </Text>
+                )}
+                {!!upkeep.length && (
+                  <>
+                    <Text style={s.sectionTitle}>Maintenance and weather</Text>
+                    <Text style={s.small}>
+                      Coming up in the next two weeks. Each one is also a phone
+                      reminder at 9 am on its day.
+                    </Text>
+                    <EventReminders events={upkeep} />
+                    <Text style={s.sectionTitle}>Soil checks</Text>
+                  </>
                 )}
                 {tasks.map(({ task, plant }) => (
                   <View style={s.card} key={task.id}>

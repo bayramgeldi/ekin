@@ -30,7 +30,20 @@ export type Space = {
   polygon?: number[][];
   plants: Plant[];
 };
-export type Garden = { user: { name: string; email: string; google_linked?: boolean }; spaces: Space[] };
+export type UserEvent = {
+  id: string;
+  type: "watering" | "maintenance" | "weather";
+  title: string;
+  date: string;
+  due_at: string | null;
+  overdue: boolean;
+  advice: string;
+  plant_id: number;
+  plant_name: string;
+  species: string;
+  space_name: string;
+};
+export type Garden ={ user: { name: string; email: string; google_linked?: boolean }; spaces: Space[] };
 export type Catalogue = Record<
   string,
   { label: string; days: number; tip: string }
@@ -88,7 +101,7 @@ export async function api<T>(
   method?: string,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions"].includes(path) ? 100000 : 45000);
+  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions"].includes(path) || path.endsWith("/events/advice") ? 100000 : 45000);
   try {
     const response = await fetch(base + path, {
       method: method || (body ? "POST" : "GET"),

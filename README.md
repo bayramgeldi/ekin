@@ -2,7 +2,7 @@
 
 A first working slice of a plant-care app for home growers: pots, map-drawn plots, a plant catalogue, forecast-aware soil-check tasks, an optional AI helper, and phone reminders.
 
-**Stack:** Laravel 12 / PHP 8.4 API in Docker, PostgreSQL persistent storage, Expo SDK 57 / React Native mobile and web client. Start with [the product plan](docs/PRODUCT_PLAN.md) for scope, architecture, climate design, and the next releases.
+**Stack:** Laravel 12 / PHP 8.4 API in Docker, PostgreSQL persistent storage, Expo SDK 57 / React Native mobile and web client. Start with [the product plan](docs/PRODUCT_PLAN.md) for scope, architecture, climate design, and the next releases, and [the roadmap](docs/ROADMAP.md) for the current to-do list.
 
 ## Run with Docker
 

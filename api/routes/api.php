@@ -101,6 +101,22 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
 
         return $planner->recommendation($plant);
     });
+    // Rules-only upcoming events for every plant the user owns; the app turns these into in-app and phone reminders.
+    Route::get('/events', function (Request $r, \App\Services\PlantEvents $events) {
+        $plants = Plant::whereHas('space', fn ($q) => $q->where('user_id', $r->user()->id))->with('space')->get();
+        $all = $plants->flatMap(fn ($p) => array_map(
+            fn ($e) => $e + ['plant_id' => $p->id, 'plant_name' => $p->name, 'species' => $p->species, 'space_name' => $p->space->name],
+            $events->upcoming($p)['events']
+        ))->sortBy(fn ($e) => $e['date'].$e['plant_id'].$e['id'])->values();
+
+        return ['events' => $all];
+    });
+    Route::get('/plants/{id}/events', function (Request $r, $id, \App\Services\PlantEvents $events) {
+        return $events->upcoming(Plant::whereHas('space', fn ($q) => $q->where('user_id', $r->user()->id))->findOrFail($id));
+    });
+    Route::post('/plants/{id}/events/advice', function (Request $r, $id, \App\Services\PlantEvents $events) {
+        return $events->upcoming(Plant::whereHas('space', fn ($q) => $q->where('user_id', $r->user()->id))->findOrFail($id), true);
+    })->middleware('throttle:6,1,events-ai');
     Route::post('/tasks/{id}/complete', function (Request $r, $id, CarePlanner $planner) {
         return DB::transaction(function () use ($r, $id, $planner) {
             $task = CareTask::whereHas('plant.space', fn ($q) => $q->where('user_id', $r->user()->id))->lockForUpdate()->findOrFail($id);

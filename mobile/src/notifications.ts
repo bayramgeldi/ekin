@@ -1,8 +1,15 @@
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
-import { Garden } from "./api";
+import { Garden, UserEvent } from "./api";
 
-export async function syncReminders(garden: Garden): Promise<string> {
+const MAX_SCHEDULED = 60;
+// Maintenance and weather events have a date but no time of day; remind at 9 am on this device.
+export const eventReminderTime = (date: string): Date => {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(year, month - 1, day, 9, 0, 0);
+};
+
+export async function syncReminders(garden: Garden, events: UserEvent[] = []): Promise<string> {
   if (Platform.OS === "web")
     return "Phone reminders are available in the iOS and Android app. Your checklist is available here.";
   if (Platform.OS === "android")
@@ -14,25 +21,37 @@ export async function syncReminders(garden: Garden): Promise<string> {
   if (!permission.granted)
     return "Notifications are disabled. Your care checklist will still show upcoming checks.";
   await Notifications.cancelAllScheduledNotificationsAsync();
-  const tasks = garden.spaces.flatMap((s) =>
+  const checks = garden.spaces.flatMap((s) =>
     s.plants.flatMap((p) =>
       p.tasks
         .filter((t) => !t.completed_at)
-        .map((t) => ({ plant: p.name, task: t })),
+        .map((t) => ({
+          at: new Date(t.due_at),
+          title: `Time to check ${p.name}`,
+          body: t.instruction,
+        })),
     ),
   );
-  const upcoming = tasks
-    .filter((x) => new Date(x.task.due_at).getTime() > Date.now())
-    .sort((a, b) => Date.parse(a.task.due_at) - Date.parse(b.task.due_at))
-    .slice(0, 60);
-  for (const { plant, task } of upcoming)
+  // Soil checks already come from care tasks above, so watering events are not scheduled twice.
+  const upkeep = events
+    .filter((e) => e.type !== "watering")
+    .map((e) => ({
+      at: eventReminderTime(e.date),
+      title: `${e.plant_name}: ${e.title}`,
+      body: e.advice,
+    }));
+  const upcoming = [...checks, ...upkeep]
+    .filter((x) => x.at.getTime() > Date.now())
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, MAX_SCHEDULED);
+  for (const item of upcoming)
     await Notifications.scheduleNotificationAsync({
-      content: { title: `Time to check ${plant}`, body: task.instruction },
+      content: { title: item.title, body: item.body },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: new Date(task.due_at),
+        date: item.at,
         channelId: "plant-care",
       },
     });
-  return `${upcoming.length} upcoming reminders scheduled on this phone. Open the app after completing care to schedule the next check.`;
+  return `${upcoming.length} upcoming reminders scheduled on this phone (soil checks, maintenance and weather alerts). Open the app after completing care to schedule the next ones.`;
 }
