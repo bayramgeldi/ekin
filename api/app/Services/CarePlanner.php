@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Plant;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -69,9 +70,17 @@ class CarePlanner
         return ['interval_days' => $days, 'instruction' => implode(' ', $notes), 'weather' => $weather];
     }
 
-    public function schedule(Plant $plant): void
+    /**
+     * Create the next soil check. When a previous check is completed, the next one follows its due date so completing
+     * early or a little late keeps the rhythm; if that date has already passed, count from now instead.
+     */
+    public function schedule(Plant $plant, ?\DateTimeInterface $previousDue = null): void
     {
         $care = $this->recommendation($plant);
-        $plant->tasks()->create(['kind' => 'moisture_check', 'instruction' => $care['instruction'], 'due_at' => now()->addDays($care['interval_days'])]);
+        $due = $previousDue ? CarbonImmutable::instance($previousDue)->addDays($care['interval_days']) : null;
+        if (! $due || $due->lte(now())) {
+            $due = CarbonImmutable::now()->addDays($care['interval_days']);
+        }
+        $plant->tasks()->create(['kind' => 'moisture_check', 'instruction' => $care['instruction'], 'due_at' => $due]);
     }
 }

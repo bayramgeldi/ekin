@@ -101,6 +101,25 @@ class GardenTest extends TestCase
         }
     }
 
+    public function test_next_check_follows_the_due_date_but_never_lands_in_the_past(): void
+    {
+        $token = $this->account('rhythm@example.com');
+        $space = $this->space($token, ['volume_litres' => 10]);
+        $plant = $this->withToken($token)->postJson('/api/plants', ['space_id' => $space, 'name' => 'Basil', 'species' => 'basil', 'planted_at' => now()->toDateString()])->assertCreated()->json();
+        $first = $plant['tasks'][0]['id'];
+        $due = now()->addDay()->startOfSecond();
+        CareTask::whereKey($first)->update(['due_at' => $due]);
+        $this->withToken($token)->postJson('/api/tasks/'.$first.'/complete')->assertOk();
+        $next = CareTask::whereNull('completed_at')->firstOrFail();
+        $this->assertTrue($next->due_at->equalTo($due->copy()->addDays(2)), 'completing early keeps the rhythm');
+
+        CareTask::whereKey($next->id)->update(['due_at' => now()->subDays(10)]);
+        $this->withToken($token)->postJson('/api/tasks/'.$next->id.'/complete')->assertOk();
+        $late = CareTask::whereNull('completed_at')->firstOrFail();
+        $this->assertTrue($late->due_at->isFuture());
+        $this->assertEqualsWithDelta(now()->addDays(2)->timestamp, $late->due_at->timestamp, 5, 'a long-overdue check restarts from now');
+    }
+
     private function account(string $email): string
     {
         return $this->postJson('/api/register', ['name' => 'Grower', 'email' => $email, 'password' => 'a-long-password'])->assertCreated()->json('token');

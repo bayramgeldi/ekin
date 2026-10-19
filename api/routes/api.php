@@ -122,7 +122,7 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
             $task = CareTask::whereHas('plant.space', fn ($q) => $q->where('user_id', $r->user()->id))->lockForUpdate()->findOrFail($id);
             if (! $task->completed_at) {
                 $task->update(['completed_at' => now()]);
-                $planner->schedule($task->plant);
+                $planner->schedule($task->plant, $task->due_at);
             }
 
             return $task->fresh();
