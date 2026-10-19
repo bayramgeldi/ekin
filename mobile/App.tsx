@@ -5,6 +5,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Switch,
   Text,
@@ -30,16 +31,19 @@ import { googleIdToken, signOutGoogle } from "./src/googleAuth";
 import { googleConfigurationProblem } from "./src/firebaseAuth";
 import PlantSuggestions, { dateInZone } from "./src/PlantSuggestions";
 import PlantEvents from "./src/PlantEvents";
+import Account from "./src/Account";
+import PasswordReset from "./src/PasswordReset";
 import EventReminders, { localDateKey } from "./src/EventReminders";
 import Onboarding,{ OnboardingAuth, SpaceDraft } from "./src/Onboarding";
 
-type Page = "garden" | "care" | "spaces" | "helper" | "suggestions";
+type Page = "garden" | "care" | "spaces" | "helper" | "suggestions" | "account";
 const labels: Record<Page, string> = {
   garden: "My garden",
   care: "Care checklist",
   spaces: "Growing spaces",
   helper: "Plant helper",
   suggestions: "What can I grow?",
+  account: "Account",
 };
 const icons: Record<string, string> = {
   basil: "🌿",
@@ -51,7 +55,7 @@ const icons: Record<string, string> = {
   aloe: "🌵",
 };
 // Native alert on phones, window.confirm on the web companion.
-function confirmDelete(title: string, message: string): Promise<boolean> {
+function confirmDelete(title: string, message: string, action = "Delete"): Promise<boolean> {
   if (Platform.OS === "web") return Promise.resolve(window.confirm(`${title}
 
 ${message}`));
@@ -61,7 +65,7 @@ ${message}`));
       message,
       [
         { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
-        { text: "Delete", style: "destructive", onPress: () => resolve(true) },
+        { text: action, style: "destructive", onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
     ),
@@ -160,6 +164,7 @@ export default function App() {
     [notice, setNotice] = useState(""),
     [form, setForm] = useState<"space" | "plant" | null>(null);
   const [events, setEvents] = useState<UserEvent[]>([]);
+  const [resetting, setResetting] = useState(false);
   const [editing, setEditing] = useState<{ type: "plant" | "space"; id: number } | null>(null);
   const [authView, setAuthView] = useState<"onboarding" | "signin">("onboarding"),
     [reminderOffer, setReminderOffer] = useState(""),
@@ -444,9 +449,10 @@ export default function App() {
       setForm(null);
     });
   }
-  async function signOut() {
+  // Ends this device's session. `request` tells the server first (sign out, sign out everywhere, delete account).
+  async function leave(request?: () => Promise<unknown>, message = "") {
     await run(async () => {
-      await api("/logout", {}, "POST");
+      if (request) await request();
       await saveToken(null);
       await signOutGoogle().catch(() => {});
       if (Platform.OS !== "web")
@@ -457,6 +463,43 @@ export default function App() {
       setReminderOffer("");
       setAnswer("");
       setQuestion("");
+      setPage("garden");
+      if (message) setNotice(message);
+    });
+  }
+  const signOut = () => leave(() => api("/logout", {}, "POST"));
+  async function signOutEverywhere() {
+    if (!(await confirmDelete("Sign out everywhere?", "Every device signed in to your account, including this one, will need to sign in again.", "Sign out"))) return;
+    await leave(() => api("/logout-everywhere", {}, "POST"));
+  }
+  async function deleteAccount(credential: { password: string } | { id_token: string }) {
+    if (!(await confirmDelete("Delete your account?", "Your account, spaces, plants and care history will be permanently removed. This cannot be undone."))) return;
+    await leave(() => api("/account", credential, "DELETE"), "Your account was deleted.");
+  }
+  async function deleteAccountWithGoogle() {
+    let idToken: string;
+    try {
+      idToken = await googleIdToken();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Google confirmation failed.");
+      return;
+    }
+    await deleteAccount({ id_token: idToken });
+  }
+  async function exportData() {
+    await run(async () => {
+      const text = JSON.stringify(await api<unknown>("/account/export"), null, 2);
+      if (Platform.OS === "web") {
+        const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "ekin-export.json";
+        link.click();
+        URL.revokeObjectURL(url);
+      } else {
+        await Share.share({ title: "Ekin data export", message: text });
+      }
+      setNotice("Your data export is ready.");
     });
   }
   function openPlant() {
@@ -508,6 +551,15 @@ export default function App() {
           </View>
           <View style={s.card}>
             <Text style={s.sectionTitle}>Welcome back</Text>
+            {!!notice && <Text style={s.notice}>{notice}</Text>}
+            {resetting ? (
+              <PasswordReset
+                initialEmail={email}
+                onCancel={() => setResetting(false)}
+                onDone={(message) => { setResetting(false); setPassword(""); setError(""); setNotice(message); }}
+              />
+            ) : (
+            <>
             <Button secondary title="Continue with Google" disabled={busy || !!googleConfigurationProblem()} onPress={() => authenticateGoogle()} />
             {!!googleConfigurationProblem() && <Text style={s.small}>{googleConfigurationProblem()}</Text>}
             <Field label="Email" value={email} onChange={setEmail} />
@@ -527,6 +579,7 @@ export default function App() {
               title={busy ? "Connecting…" : "Sign in"}
               onPress={authenticate}
             />
+            <Button secondary title="Forgot your password?" onPress={() => { setResetting(true); setError(""); setNotice(""); }} />
             <Button
               secondary
               title="New to Ekin? Get started"
@@ -535,6 +588,8 @@ export default function App() {
                 setError("");
               }}
             />
+            </>
+            )}
           </View>
           <Text style={s.small}>
             Location is optional. Coordinates can be entered manually. Weather
@@ -1001,6 +1056,18 @@ export default function App() {
                   </View>
                 ))}
               </>
+            )}
+            {page === "account" && (
+              <Account
+                user={garden.user}
+                busy={busy}
+                googleProblem={googleConfigurationProblem()}
+                onLinkGoogle={() => authenticateGoogle(true)}
+                onSignOutEverywhere={signOutEverywhere}
+                onExport={exportData}
+                onDeleteWithPassword={(password) => deleteAccount({ password })}
+                onDeleteWithGoogle={deleteAccountWithGoogle}
+              />
             )}
             {page === "suggestions" && <PlantSuggestions key={suggestSpace} spaces={garden.spaces} initialSpace={suggestSpace} onCreate={() => setForm("space")} onChoose={(item, space, intendedDate) => {
               setSpaceId(String(space.id)); setSpecies(item.species); setPlantName(item.label);
