@@ -23,9 +23,7 @@ class FirebaseLoginController
                 $user = User::create(['name' => $identity['name'], 'email' => $identity['email'], 'password' => Str::random(64)]);
                 $user->forceFill(['firebase_uid' => $identity['uid'], 'email_verified_at' => now()])->save();
             }
-            $token = Str::random(64);
-            DB::table('api_tokens')->insert(['user_id' => $user->id, 'hash' => hash('sha256', $token), 'expires_at' => now()->addDays(30), 'created_at' => now(), 'updated_at' => now()]);
-            return ['token' => $token, 'user' => $user];
+            return ['token' => app(\App\Services\ApiTokens::class)->issue($user), 'user' => $user];
         });
     }
 

@@ -13,12 +13,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-$issueToken = function (User $user) {
-    $token = Str::random(64);
-    DB::table('api_tokens')->insert(['user_id' => $user->id, 'hash' => hash('sha256', $token), 'expires_at' => now()->addDays(30), 'created_at' => now(), 'updated_at' => now()]);
-
-    return ['token' => $token, 'user' => $user];
-};
+$issueToken = fn (User $user) => ['token' => app(\App\Services\ApiTokens::class)->issue($user), 'user' => $user];
 Route::post('/register', function (Request $r) use ($issueToken) {
     $v = $r->validate(['name' => 'required|string|max:100', 'email' => 'required|email|max:255|unique:users', 'password' => 'required|string|min:10|max:200']);
 
@@ -33,6 +28,8 @@ Route::post('/login', function (Request $r) use ($issueToken) {
 })->middleware('throttle:6,1,auth');
 
 Route::post('/auth/firebase', [\App\Http\Controllers\FirebaseLoginController::class, 'login'])->middleware('throttle:6,1,firebase');
+Route::post('/password/forgot', [\App\Http\Controllers\PasswordResetController::class, 'request'])->middleware('throttle:3,1,password-forgot');
+Route::post('/password/reset', [\App\Http\Controllers\PasswordResetController::class, 'reset'])->middleware('throttle:6,1,password-reset');
 
 // Anonymous onboarding preview: space attributes are evaluated in memory and never stored. Rules only (no AI), planting date is always today.
 Route::post('/plant-suggestions/preview', function (Request $r, \App\Services\PlantSuggestions $suggestions) {
@@ -44,27 +41,13 @@ Route::post('/plant-suggestions/preview', function (Request $r, \App\Services\Pl
 })->middleware('throttle:plant-suggestions-preview');
 Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::post('/auth/firebase/link', [\App\Http\Controllers\FirebaseLoginController::class, 'link'])->middleware('throttle:6,1,firebase-link');
-    Route::post('/logout', function (Request $r) {
-        DB::table('api_tokens')->where('hash', hash('sha256', $r->bearerToken()))->delete();
-
-        return response()->noContent();
-    });
-    Route::patch('/me', function (Request $r, CarePlanner $planner) {
-        $v = $r->validate(['reminder_hour' => 'required|integer|between:0,23']);
-        $user = $r->user();
-        DB::transaction(function () use ($user, $v, $planner) {
-            $user->forceFill(['reminder_hour' => $v['reminder_hour']])->save();
-            // Open soil checks keep their day but move to the new local hour.
-            CareTask::whereNull('completed_at')->whereHas('plant.space', fn ($q) => $q->where('user_id', $user->id))->with('plant.space.user')->get()
-                ->each(fn ($task) => $task->update(['due_at' => $planner->atReminderHour($task->due_at, $task->plant->space)]));
-        });
-
-        return $user->fresh();
-    });
+    Route::post('/logout', [\App\Http\Controllers\AccountController::class, 'logout']);
+    Route::post('/logout-everywhere', [\App\Http\Controllers\AccountController::class, 'logoutEverywhere']);
+    Route::patch('/me', [\App\Http\Controllers\AccountController::class, 'update']);
+    Route::get('/account/export', [\App\Http\Controllers\AccountController::class, 'export']);
+    Route::delete('/account', [\App\Http\Controllers\AccountController::class, 'destroy'])->middleware('throttle:5,1,account-delete');
     Route::get('/catalogue', fn () => config('garden.species'));
-    Route::get('/garden', function (Request $r) {
-        return ['user' => $r->user(), 'spaces' => Space::where('user_id', $r->user()->id)->with('plants.tasks')->get()];
-    });
+    Route::get('/garden', [\App\Http\Controllers\GardenController::class, 'show']);
     Route::post('/spaces', [\App\Http\Controllers\SpaceController::class, 'store']);
     Route::patch('/spaces/{id}', [\App\Http\Controllers\SpaceController::class, 'update']);
     Route::delete('/spaces/{id}', [\App\Http\Controllers\SpaceController::class, 'destroy']);
