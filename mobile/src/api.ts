@@ -7,6 +7,7 @@ export type Task = {
   instruction: string;
   due_at: string;
   completed_at: string | null;
+  observation?: "dry" | "damp" | "wet" | null;
 };
 export type Plant = {
   id: number;
@@ -14,6 +15,7 @@ export type Plant = {
   species: string;
   planted_at: string;
   notes?: string;
+  interval_adjust?: number;
   tasks: Task[];
 };
 export type Space = {
@@ -28,6 +30,9 @@ export type Space = {
   drainage: boolean;
   volume_litres?: number;
   polygon?: number[][];
+  /** Whether the signed-in user owns this space or was invited into it. */
+  role?: "owner" | "member";
+  owner_name?: string;
   plants: Plant[];
 };
 export type UserEvent = {
@@ -44,11 +49,101 @@ export type UserEvent = {
   species: string;
   space_name: string;
 };
-export type Garden = { user: { name: string; email: string; google_linked?: boolean; reminder_hour?: number }; spaces: Space[] };
+export type PlantWithSpace = Plant & { space: Space };
+export type User = {
+  id?: number;
+  name: string;
+  email: string;
+  google_linked?: boolean;
+  email_verified?: boolean;
+  reminder_hour?: number;
+  weekly_digest?: boolean;
+  planting_reminders?: boolean;
+};
+export type Garden = { user: User; spaces: Space[] };
 export type Catalogue = Record<
   string,
-  { label: string; days: number; tip: string }
+  { label: string; days: number; tip: string; companions?: { good: string[]; avoid: string[] } }
 >;
+export type ScheduleFactor = { label: string; days: number; change: number | null };
+export type Recommendation = {
+  interval_days: number;
+  instruction: string;
+  factors: ScheduleFactor[];
+  weather: { status: string; note?: string };
+};
+export type JournalItem = {
+  id: string;
+  type: "planted" | "check" | "note" | "harvest";
+  date: string;
+  body: string;
+  by: string | null;
+  deletable: boolean;
+};
+export type SymptomOptions = {
+  area: Record<string, string>;
+  symptom: Record<string, { label: string; area: string }>;
+  soil: Record<string, string>;
+  watering: Record<string, string>;
+  light: Record<string, string>;
+  recent_change: Record<string, string>;
+  onset: Record<string, string>;
+  pests_seen: Record<string, string>;
+};
+export type SymptomAnswers = {
+  symptom: string;
+  soil?: string;
+  watering?: string;
+  light?: string;
+  recent_change?: string;
+  onset?: string;
+  pests_seen?: string;
+};
+export type SymptomCause = {
+  id: string;
+  label: string;
+  likelihood: "high" | "medium" | "low";
+  because: string[];
+  checks: string[];
+  actions: string[];
+};
+export type SymptomResult = {
+  symptom: string;
+  causes: SymptomCause[];
+  enough_information: boolean;
+  disclaimer: string;
+  mode: "rules" | "ai";
+  summary: string;
+};
+export type CalendarMonth = {
+  month: number;
+  year: number;
+  label: string;
+  current: boolean;
+  crops: { species: string; label: string; difficulty: "easy" | "moderate" | "hard"; suitability: "good_fit" | "conditional_fit"; harvest_days: number[]; warning: string | null }[];
+};
+export type CalendarResult = {
+  space_id: number;
+  space_name: string;
+  climate: { status: string; note: string | null };
+  months: CalendarMonth[];
+};
+export type Digest = {
+  period: { from: string; to: string; until: string };
+  plants: number;
+  stats: { checks_done: number; harvests: number; overdue: number; upkeep_coming: number };
+  risks: { plant: string; title: string; date: string }[];
+  upcoming: { plant: string; title: string; date: string }[];
+  summary: string;
+  mode: "rules" | "ai";
+};
+export type Members = {
+  space_id: number;
+  role: "owner" | "member";
+  owner: { id: number; name: string };
+  members: { id: number; name: string }[];
+  invites: { code: string; expires_at: string }[];
+};
 export type PlantSuggestion = {
   species: string; label: string; difficulty: "easy" | "moderate" | "hard";
   difficulty_reason: string; suitability: "good_fit" | "conditional_fit";
@@ -63,6 +158,9 @@ export type SuggestionResult = {
   suggestions: PlantSuggestion[]; warnings: string[];
   excluded: { species: string; label: string; reasons: string[] }[];
 };
+/** The message shown when the server cannot be reached at all (offline, wrong address or the server is down). */
+export const NETWORK_ERROR = "Cannot reach the garden API. Check the server and EXPO_PUBLIC_API_URL.";
+export const isNetworkError = (e: unknown) => e instanceof Error && e.message === NETWORK_ERROR;
 const base = (
   process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000/api"
 ).replace(/\/$/, "");
@@ -102,7 +200,7 @@ export async function api<T>(
   method?: string,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions"].includes(path) || path.endsWith("/events/advice") ? 100000 : 45000);
+  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions", "/digest/summary"].includes(path) || path.endsWith("/events/advice") || path.endsWith("/symptoms/explain") ? 100000 : 45000);
   try {
     const response = await fetch(base + path, {
       method: method || (body ? "POST" : "GET"),
@@ -131,7 +229,7 @@ export async function api<T>(
         e.message === "Network request failed")
     )
       throw new Error(
-        "Cannot reach the garden API. Check the server and EXPO_PUBLIC_API_URL.",
+        NETWORK_ERROR,
       );
     throw e;
   } finally {

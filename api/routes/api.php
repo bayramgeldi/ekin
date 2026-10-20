@@ -3,12 +3,18 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CareController;
+use App\Http\Controllers\DigestController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FirebaseLoginController;
 use App\Http\Controllers\GardenController;
+use App\Http\Controllers\JournalController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PlantController;
+use App\Http\Controllers\PushTokenController;
+use App\Http\Controllers\SharingController;
 use App\Http\Controllers\SpaceController;
+use App\Http\Controllers\SymptomController;
 use App\Http\Controllers\SuggestionController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +36,8 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::patch('/me', [AccountController::class, 'update']);
     Route::get('/account/export', [AccountController::class, 'export']);
     Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1,account-delete');
+    Route::post('/email/verification', [EmailVerificationController::class, 'send'])->middleware('throttle:3,1,email-verify-send');
+    Route::post('/email/verify', [EmailVerificationController::class, 'confirm'])->middleware('throttle:6,1,email-verify');
 
     // Garden
     Route::get('/catalogue', [GardenController::class, 'catalogue']);
@@ -37,9 +45,12 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::post('/spaces', [SpaceController::class, 'store']);
     Route::patch('/spaces/{id}', [SpaceController::class, 'update']);
     Route::delete('/spaces/{id}', [SpaceController::class, 'destroy']);
+    Route::post('/spaces/{id}/restore', [SpaceController::class, 'restore']);
+    Route::get('/spaces/{id}/calendar', [SuggestionController::class, 'calendar'])->middleware('throttle:20,1,calendar');
     Route::post('/plants', [PlantController::class, 'store']);
     Route::patch('/plants/{id}', [PlantController::class, 'update']);
     Route::delete('/plants/{id}', [PlantController::class, 'destroy']);
+    Route::post('/plants/{id}/restore', [PlantController::class, 'restore']);
 
     // Care, upcoming events and reminders
     Route::get('/plants/{id}/advice', [CareController::class, 'advice']);
@@ -49,6 +60,32 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::post('/plants/{id}/events/advice', [EventController::class, 'advice'])->middleware('throttle:6,1,events-ai');
     Route::post('/plants/{id}/events/{eventId}/done', [EventController::class, 'done']);
     Route::post('/plants/{id}/events/{eventId}/snooze', [EventController::class, 'snooze']);
+
+    // Sharing a space with another person
+    Route::get('/spaces/{id}/members', [SharingController::class, 'members']);
+    Route::post('/spaces/{id}/invites', [SharingController::class, 'invite'])->middleware('throttle:10,1,invite');
+    Route::delete('/spaces/{id}/invites/{code}', [SharingController::class, 'revoke']);
+    Route::delete('/spaces/{id}/members/{userId}', [SharingController::class, 'removeMember']);
+    Route::post('/invites/redeem', [SharingController::class, 'redeem'])->middleware('throttle:10,1,redeem');
+
+    // Journal and harvest log
+    Route::get('/plants/{id}/journal', [JournalController::class, 'index']);
+    Route::post('/plants/{id}/journal', [JournalController::class, 'store']);
+    Route::delete('/journal/{id}', [JournalController::class, 'destroy']);
+
+    // Push notifications
+    Route::post('/push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:10,1,push-token');
+    Route::delete('/push-tokens', [PushTokenController::class, 'destroy']);
+
+    // Weekly digest and notification preferences
+    Route::get('/digest', [DigestController::class, 'show']);
+    Route::post('/digest/summary', [DigestController::class, 'summary'])->middleware('throttle:4,1,digest-ai');
+    Route::patch('/me/preferences', [DigestController::class, 'preferences']);
+
+    // Guided symptom helper
+    Route::get('/symptoms/options', [SymptomController::class, 'options']);
+    Route::post('/plants/{id}/symptoms', [SymptomController::class, 'check']);
+    Route::post('/plants/{id}/symptoms/explain', [SymptomController::class, 'explain'])->middleware('throttle:6,1,symptoms-ai');
 
     // AI-assisted
     Route::post('/plant-suggestions', [SuggestionController::class, 'store'])->middleware('throttle:plant-suggestions');

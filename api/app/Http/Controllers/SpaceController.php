@@ -67,6 +67,14 @@ class SpaceController extends Controller
         return $space->fresh();
     }
 
+    public function restore(Request $r, $id)
+    {
+        $space = Space::onlyTrashed()->where('user_id', $r->user()->id)->findOrFail($id);
+        $space->restore();
+
+        return $space->fresh();
+    }
+
     public function destroy(Request $r, $id)
     {
         Space::where('user_id', $r->user()->id)->findOrFail($id)->delete();

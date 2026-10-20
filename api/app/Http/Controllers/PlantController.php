@@ -15,7 +15,7 @@ class PlantController extends Controller
 {
     private function owned(Request $r, $id): Plant
     {
-        return Plant::ownedBy($r->user())->with('space.user')->findOrFail($id);
+        return Plant::accessibleBy($r->user())->with('space.user')->findOrFail($id);
     }
 
     private function assertNotFuture(string $date, Space $space): void
@@ -30,7 +30,7 @@ class PlantController extends Controller
         $v = $r->validate(['space_id' => 'required|integer', 'name' => 'required|string|max:100',
             'species' => ['required', Rule::in(array_keys(config('garden.species')))],
             'planted_at' => 'required|date_format:Y-m-d', 'notes' => 'nullable|string|max:2000']);
-        $space = Space::where('user_id', $r->user()->id)->findOrFail($v['space_id']);
+        $space = Space::accessibleBy($r->user())->findOrFail($v['space_id']);
         $this->assertNotFuture($v['planted_at'], $space);
         unset($v['space_id']);
         $plant = DB::transaction(function () use ($space, $v, $planner) {
@@ -49,7 +49,7 @@ class PlantController extends Controller
         $v = $r->validate(['space_id' => 'sometimes|integer', 'name' => 'sometimes|required|string|max:100',
             'species' => ['sometimes', Rule::in(array_keys(config('garden.species')))],
             'planted_at' => 'sometimes|date_format:Y-m-d', 'notes' => 'sometimes|nullable|string|max:2000']);
-        $space = isset($v['space_id']) ? Space::where('user_id', $r->user()->id)->findOrFail($v['space_id']) : $plant->space;
+        $space = isset($v['space_id']) ? Space::accessibleBy($r->user())->findOrFail($v['space_id']) : $plant->space;
         $this->assertNotFuture($v['planted_at'] ?? substr((string) $plant->planted_at, 0, 10), $space);
         unset($v['space_id']);
         DB::transaction(function () use ($plant, $space, $v, $planner) {
@@ -65,10 +65,19 @@ class PlantController extends Controller
         return $plant->fresh('tasks');
     }
 
+    /** Plants are soft deleted so the app can offer Undo; `ekin:prune-tokens` removes them for good after 30 days. */
     public function destroy(Request $r, $id)
     {
         $this->owned($r, $id)->delete();
 
         return response()->noContent();
+    }
+
+    public function restore(Request $r, $id)
+    {
+        $plant = Plant::onlyTrashed()->accessibleBy($r->user())->findOrFail($id);
+        $plant->restore();
+
+        return $plant->fresh('tasks');
     }
 }

@@ -13,16 +13,23 @@ class CareController extends Controller
 {
     public function advice(Request $r, $id, CarePlanner $planner)
     {
-        return $planner->recommendation(Plant::ownedBy($r->user())->findOrFail($id));
+        return $planner->recommendation(Plant::accessibleBy($r->user())->findOrFail($id));
     }
 
+    /** Complete a soil check. The optional `soil` observation (dry, damp or wet) teaches the plant's schedule. */
     public function complete(Request $r, $id, CarePlanner $planner)
     {
-        return DB::transaction(function () use ($r, $id, $planner) {
-            $task = CareTask::whereHas('plant.space', fn ($q) => $q->where('user_id', $r->user()->id))->lockForUpdate()->findOrFail($id);
+        $v = $r->validate(['soil' => 'nullable|in:dry,damp,wet']);
+
+        return DB::transaction(function () use ($r, $id, $planner, $v) {
+            $task = CareTask::whereHas('plant', fn ($p) => $p->accessibleBy($r->user()))->lockForUpdate()->findOrFail($id);
             if (! $task->completed_at) {
-                $task->update(['completed_at' => now()]);
-                $planner->schedule($task->plant, $task->due_at);
+                $task->update(['completed_at' => now(), 'observation' => $v['soil'] ?? null, 'completed_by' => $r->user()->id]);
+                $plant = $task->plant()->with('space.user')->first();
+                if (! empty($v['soil'])) {
+                    $planner->learn($plant, $v['soil']);
+                }
+                $planner->schedule($plant->fresh('space.user'), $task->due_at);
             }
 
             return $task->fresh();
@@ -32,7 +39,7 @@ class CareController extends Controller
     public function helper(Request $r, CarePlanner $planner, LocalAi $ai)
     {
         $v = $r->validate(['plant_id' => 'required|integer', 'question' => 'required|string|max:1500']);
-        $plant = Plant::ownedBy($r->user())->findOrFail($v['plant_id']);
+        $plant = Plant::accessibleBy($r->user())->findOrFail($v['plant_id']);
         $care = $planner->recommendation($plant);
         $fallback = ['mode' => 'care_rules', 'answer' => $care['instruction'].' This is a baseline care suggestion, not a diagnosis. Describe soil moisture, light, and recent changes to narrow down the cause.', 'care' => $care];
         $answer = $ai->complete([

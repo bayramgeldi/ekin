@@ -83,23 +83,61 @@ class EditingTest extends TestCase
         $this->patchJson('/api/plants/'.$plant['id'], ['name' => 'x'])->assertUnauthorized();
     }
 
-    public function test_deleting_a_plant_or_space_removes_its_tasks_and_event_actions(): void
+    public function test_deleting_is_undoable_for_30_days_then_removes_everything(): void
     {
         $token = $this->account();
         $space = $this->space($token);
         $plant = $this->plant($token, $space);
         EventAction::create(['plant_id' => $plant['id'], 'event_key' => 'm-1', 'event_date' => now()->toDateString(), 'action' => 'done']);
+
         $this->withToken($token)->deleteJson('/api/plants/'.$plant['id'])->assertNoContent();
-        $this->assertDatabaseCount('plants', 0);
+        $this->assertSame(0, Plant::count(), 'a deleted plant disappears from normal queries');
+        $this->assertSame(1, Plant::onlyTrashed()->count(), 'but is kept so it can be restored');
+        $this->withToken($token)->getJson('/api/garden')->assertJsonCount(0, 'spaces.0.plants');
+        $this->assertSame([], $this->withToken($token)->getJson('/api/events')->json('events'));
+        $this->withToken($token)->deleteJson('/api/plants/'.$plant['id'])->assertNotFound();
+        $this->withToken($token)->getJson('/api/plants/'.$plant['id'].'/events')->assertNotFound();
+
+        $this->withToken($token)->postJson('/api/plants/'.$plant['id'].'/restore')->assertOk()->assertJsonPath('name', 'Basil');
+        $this->assertSame(1, Plant::count());
+        $this->withToken($token)->getJson('/api/garden')->assertJsonCount(1, 'spaces.0.plants');
+        $this->withToken($token)->getJson('/api/plants/'.$plant['id'].'/events')->assertOk();
+        $this->assertDatabaseCount('care_tasks', 1);
+        $this->assertDatabaseCount('event_actions', 1);
+
+        $this->withToken($token)->deleteJson('/api/spaces/'.$space)->assertNoContent();
+        $this->withToken($token)->getJson('/api/garden')->assertJsonCount(0, 'spaces');
+        $this->withToken($token)->getJson('/api/plants/'.$plant['id'].'/events')->assertNotFound();
+        $this->withToken($token)->postJson('/api/spaces/'.$space.'/restore')->assertOk();
+        $this->withToken($token)->getJson('/api/garden')->assertJsonCount(1, 'spaces')->assertJsonCount(1, 'spaces.0.plants');
+
+        // After 30 days the housekeeping command removes deleted items for good, with their tasks and event actions.
+        $this->withToken($token)->deleteJson('/api/plants/'.$plant['id'])->assertNoContent();
+        Plant::onlyTrashed()->update(['deleted_at' => now()->subDays(31)]);
+        $this->artisan('ekin:prune-tokens')->assertSuccessful();
+        $this->assertSame(0, Plant::withTrashed()->count());
         $this->assertDatabaseCount('care_tasks', 0);
         $this->assertDatabaseCount('event_actions', 0);
-        $this->withToken($token)->deleteJson('/api/plants/'.$plant['id'])->assertNotFound();
+        $this->withToken($token)->postJson('/api/plants/'.$plant['id'].'/restore')->assertNotFound();
 
-        $this->plant($token, $space);
         $this->withToken($token)->deleteJson('/api/spaces/'.$space)->assertNoContent();
-        $this->assertDatabaseCount('spaces', 0);
-        $this->assertDatabaseCount('plants', 0);
-        $this->assertDatabaseCount('care_tasks', 0);
+        Space::onlyTrashed()->update(['deleted_at' => now()->subDays(31)]);
+        $this->artisan('ekin:prune-tokens')->assertSuccessful();
+        $this->assertSame(0, Space::withTrashed()->count());
+    }
+
+    public function test_only_the_right_people_can_undo_a_delete(): void
+    {
+        $token = $this->account();
+        $space = $this->space($token);
+        $plant = $this->plant($token, $space);
+        $this->withToken($token)->deleteJson('/api/plants/'.$plant['id'])->assertNoContent();
+        $this->withToken($token)->deleteJson('/api/spaces/'.$space)->assertNoContent();
+        $other = $this->account('other@example.com');
+        $this->withToken($other)->postJson('/api/plants/'.$plant['id'].'/restore')->assertNotFound();
+        $this->withToken($other)->postJson('/api/spaces/'.$space.'/restore')->assertNotFound();
+        $this->flushHeaders();
+        $this->postJson('/api/spaces/'.$space.'/restore')->assertUnauthorized();
     }
 
     public function test_space_edits_validate_the_whole_space_and_replan_care_when_conditions_change(): void

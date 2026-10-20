@@ -9,3 +9,5 @@ Artisan::command('inspire', function () {
 
 // Housekeeping; runs when a scheduler is running (`php artisan schedule:work`) and is also invoked lazily on login.
 Illuminate\Support\Facades\Schedule::command('ekin:prune-tokens')->daily();
+// Push notifications for due checks, today's events, the weekly digest and the monthly planting note.
+Illuminate\Support\Facades\Schedule::command('ekin:send-reminders')->everyFiveMinutes()->withoutOverlapping();

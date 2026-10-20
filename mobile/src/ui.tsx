@@ -1,5 +1,6 @@
 import React from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
@@ -143,6 +144,58 @@ export function ListRow({ icon, title, subtitle, meta, onPress }: { icon: string
   );
 }
 
+/** Two or three options in a rounded track, like the segmented controls in native apps. */
+export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string }[]; value: K; onChange: (key: K) => void }) {
+  return (
+    <View style={styles.segmented} accessibilityRole="tablist">
+      {options.map((option) => (
+        <Pressable
+          key={option.key}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: value === option.key }}
+          onPress={() => { tap(); onChange(option.key); }}
+          style={[styles.segment, value === option.key && styles.segmentOn]}
+        >
+          <Text style={[styles.segmentText, value === option.key && { color: colors.ink }]}>{option.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** A softly pulsing placeholder shown while content loads, so screens never sit blank. */
+export function Skeleton({ height = 16, width = "100%", radius = 8 }: { height?: number; width?: number | `${number}%`; radius?: number }) {
+  const opacity = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opacity]);
+  return <Animated.View style={{ height, width, borderRadius: radius, backgroundColor: "#e3e9d8", opacity }} />;
+}
+
+/** Several skeleton rows, for lists that are still loading. */
+export function SkeletonRows({ count = 3 }: { count?: number }) {
+  return (
+    <View style={{ gap: 12 }} accessibilityLabel="Loading">
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+          <Skeleton width={48} height={48} radius={14} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <Skeleton height={14} width="60%" />
+            <Skeleton height={12} width="85%" />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Rounded group of rows separated by hairlines, like an iOS inset list. */
 export function Group({ children }: { children: React.ReactNode }) {
   const items = React.Children.toArray(children);
@@ -175,6 +228,10 @@ const styles = StyleSheet.create({
   sheetSide: { fontSize: 16, color: colors.green },
   sheetAction: { fontWeight: "700" },
   sheetBody: { padding: 20, paddingBottom: 60, gap: 14 },
+  segmented: { flexDirection: "row", backgroundColor: "#e4e9db", borderRadius: 12, padding: 3 },
+  segment: { flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderRadius: 10 },
+  segmentOn: { backgroundColor: "#fff", shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segmentText: { fontSize: 14, fontWeight: "600", color: colors.muted },
   group: { backgroundColor: colors.card, borderRadius: 18, overflow: "hidden" },
   separated: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#e1e6d7" },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 68 },

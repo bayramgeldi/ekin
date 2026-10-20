@@ -13,7 +13,7 @@ class EventController extends Controller
     /** Rules-only upcoming events for every plant the user owns; the app turns these into in-app and phone reminders. */
     public function index(Request $r, PlantEvents $events)
     {
-        $all = Plant::ownedBy($r->user())->with('space')->get()->flatMap(fn ($p) => array_map(
+        $all = Plant::accessibleBy($r->user())->with('space')->get()->flatMap(fn ($p) => array_map(
             fn ($e) => $e + ['plant_id' => $p->id, 'plant_name' => $p->name, 'species' => $p->species, 'space_name' => $p->space->name],
             $events->upcoming($p)['events']
         ))->sortBy(fn ($e) => $e['date'].$e['plant_id'].$e['id'])->values();
@@ -23,13 +23,13 @@ class EventController extends Controller
 
     public function show(Request $r, $id, PlantEvents $events)
     {
-        return $events->upcoming(Plant::ownedBy($r->user())->findOrFail($id));
+        return $events->upcoming(Plant::accessibleBy($r->user())->findOrFail($id));
     }
 
     /** Same events with advice rewritten by the local AI (validated, cached, and rate limited by the route). */
     public function advice(Request $r, $id, PlantEvents $events)
     {
-        return $events->upcoming(Plant::ownedBy($r->user())->findOrFail($id), true);
+        return $events->upcoming(Plant::accessibleBy($r->user())->findOrFail($id), true);
     }
 
     public function done(Request $r, $id, string $eventId)
@@ -45,7 +45,7 @@ class EventController extends Controller
     /** Soil checks are completed through /tasks/{id}/complete, so only maintenance and weather events accept actions. */
     private function record(Request $r, $id, string $eventId, string $action)
     {
-        $plant = Plant::ownedBy($r->user())->with('space')->findOrFail($id);
+        $plant = Plant::accessibleBy($r->user())->with('space')->findOrFail($id);
         abort_if($eventId === 'moisture' || ! preg_match('/^[a-z0-9-]{1,64}$/', $eventId), 404);
         $v = $r->validate(['date' => 'required|date_format:Y-m-d'] + ($action === 'snoozed' ? ['days' => 'required|integer|between:1,7'] : []));
         $until = $action === 'snoozed' ? CarbonImmutable::today($plant->space->timezone)->addDays($v['days'])->toDateString() : null;

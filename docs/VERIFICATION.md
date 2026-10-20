@@ -108,3 +108,18 @@ The signed-in app now follows mobile conventions instead of a web page layout: a
 
 Checked: `npm run typecheck`, `npx expo install --check`, the reminder logic test, and Expo web, iOS and Android exports all pass. Not checked: how any screen actually looks or behaves. No UI, browser or device tests were run, so spacing, the sheets on a real phone and the Android appearance are unverified and likely need a pass of adjustments after a look on the device. `npm run test:suggestions` loads the suggestions screen and was not run.
 
+## Adaptive care, journal, sharing, push and more
+
+Checked on 20 October 2026. New in this round: soil feedback that adapts each plant's check interval (with a "Why this schedule?" explanation), a plant journal and harvest log, companion-planting hints, household sharing with invitation codes, undo for deletes (30 days), email verification, a twelve-month planting calendar, a guided symptom checker, a weekly digest, server push notifications with a scheduler service and actionable notification buttons, an offline snapshot, skeleton loading, an app icon and splash, and a restructured app (`App.tsx` went from over 1,000 lines to about 550, with screens in `mobile/src/screens`).
+
+Results:
+- **API:** 94 tests pass with 1 skipped on in-memory SQLite (1,262 assertions) and all 95 pass on PostgreSQL (1,274 assertions). New suites cover adaptive care, the journal, sharing (roles, single-use and expiring codes, removal and leaving), soft delete and purge, email verification, the calendar, the symptom checker (including AI fallback), the digest and every kind of push. The legacy-SQLite importer test now builds its source from the original migrations only.
+- **App:** `npm run typecheck`, `npx expo install --check` and the logic tests (`npm run test:reminders`, now also covering notification taps and the data attached to reminders) pass, and Expo web, iOS and Android exports compile with the new icon, storage and haptics packages. `docker compose config` validates with the new scheduler service.
+- **Live stack:** a backup was taken, the new migrations were applied to the live PostgreSQL database and the scheduler service started. Two disposable accounts then exercised soil feedback, the journal, the symptom checker, the calendar, the digest, sharing (join, complete a check as a member, blocked edit, single-use code, leave), delete and undo, push token registration, and email verification with the code read from the log. They deleted themselves and row counts matched before and after. While a real AI request ran for 3.3 seconds, the health check answered in about 0.04 seconds, confirming the extra server workers.
+
+A stronger test helper was needed along the way: stacked `Http::fake()` stubs are matched first-registered-first, so several older AI fallback tests had only ever exercised their first case. They now reset the fake for each case, and all pass.
+
+Not verified: any screen, sheet or interaction in the app, notification delivery and the Checked/Done/Snooze buttons, push delivery through Expo, the generated icon on a device (it was viewed as an image only), the offline banner, and CI on GitHub. No UI, browser or device tests were run. Push could only be exercised against a faked Expo endpoint; no real push was sent.
+
+Not built, with reasons: dark mode (every colour is hard-coded and needs a theme rewrite), Turkish translation (backend care text also needs translating and a native-speaker review), home-screen widgets and sensor integration (need native builds or hardware), and seed inventory.
+

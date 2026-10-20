@@ -16,6 +16,12 @@ New migrations are not applied automatically to a running container. Apply them 
 docker compose exec api php artisan migrate --force
 ```
 
+## Scheduler and push notifications
+
+The `scheduler` service runs `php artisan schedule:work`. Every five minutes it runs `ekin:send-reminders`, which sends push notifications through Expo's push service for: soil checks that have fallen due, maintenance and weather events on their day (at each person's reminder hour), a weekly summary on Sunday from 18:00 local time, and the monthly planting note on the 1st for people who turned it on. Each kind remembers what it already sent, checks are only announced within 12 hours of their due time, and devices Expo reports as gone are forgotten. It also runs the daily housekeeping (`ekin:prune-tokens`). Phones register their push token through `POST /api/push-tokens`; where push is not available the app schedules local reminders instead.
+
+If Expo enhanced push security is enabled on your Expo account, set `EXPO_ACCESS_TOKEN` in the root `.env`. To send now instead of waiting: `docker compose exec api php artisan ekin:send-reminders`.
+
 ## Backups
 
 Back up before every schema change and on a schedule. Backups are PostgreSQL custom-format dumps in `backups/` (ignored by Git).
@@ -37,16 +43,20 @@ docker compose up -d api
 
 The restore script refuses to run without `--yes` or while the API is running. Keep copies of backups off this computer, and store the app key (`garden-data` volume) alongside them if you use encrypted columns in future.
 
+## Sharing and undo
+
+Shared spaces use single-use invitation codes valid for 7 days, with at most five open at a time. Deleting a plant or space hides it for 30 days, during which the app can restore it; `ekin:prune-tokens` then removes it permanently with its checks and history. Deleting an owner's account removes their spaces for everyone they were shared with.
+
 ## Housekeeping
 
-Expired session tokens are removed whenever that user signs in, and `php artisan ekin:prune-tokens` removes all expired tokens, password-reset codes older than a day, and event actions more than 60 days old. The command is scheduled daily, but the Docker container does not run a scheduler. To run it automatically, start one with `docker compose exec -d api php artisan schedule:work`, or call the command from your host's scheduler.
+Expired session tokens are removed whenever that user signs in, and `php artisan ekin:prune-tokens` removes all expired tokens, password-reset and verification codes older than a day, event actions more than 60 days old, and plants and spaces deleted more than 30 days ago. The scheduler service runs it daily.
 
-## Password reset email
+## Password reset and email verification
 
-Forgot-password sends a six-digit code that stays valid for 30 minutes and locks after five wrong guesses. With the default `MAIL_MAILER=log` the code is written to the API log instead of being emailed:
+Forgot-password and email verification each send a six-digit code that stays valid for 30 minutes and locks after five wrong guesses. With the default `MAIL_MAILER=log` the code is written to the API log instead of being emailed:
 
 ```sh
-docker compose logs api | grep "reset code"
+docker compose logs api | grep -E "reset code|verification code"
 ```
 
 For real email, set `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` in the API container environment. Reset requests are limited to three a minute and always answer the same way, so they cannot be used to discover which emails have accounts.

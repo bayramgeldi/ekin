@@ -20,14 +20,13 @@ class PostgresImportTest extends TestCase
         $path = tempnam(sys_get_temp_dir(), 'ekin-import-');
         config(['database.connections.import_source' => ['driver' => 'sqlite', 'database' => $path, 'prefix' => '', 'foreign_key_constraints' => true]]);
         try {
-            Artisan::call('migrate', ['--database' => 'import_source', '--force' => true]);
-            \Illuminate\Support\Facades\Schema::connection('import_source')->table('users', function (\Illuminate\Database\Schema\Blueprint $table) {
-                $table->dropUnique(['firebase_uid']);
-                $table->dropColumn('firebase_uid');
-            });
-            // Rebuild the legacy source: later additions did not exist in the original SQLite database.
-            \Illuminate\Support\Facades\Schema::connection('import_source')->dropIfExists('event_actions');
-            \Illuminate\Support\Facades\Schema::connection('import_source')->table('users', fn (\Illuminate\Database\Schema\Blueprint $table) => $table->dropColumn('reminder_hour'));
+            // Build the legacy source from the original migrations only: the MVP's SQLite database predates every later table and column.
+            Artisan::call('migrate', ['--database' => 'import_source', '--force' => true, '--path' => [
+                'database/migrations/0001_01_01_000000_create_users_table.php',
+                'database/migrations/0001_01_01_000001_create_cache_table.php',
+                'database/migrations/0001_01_01_000002_create_jobs_table.php',
+                'database/migrations/2026_10_19_000001_create_garden_tables.php',
+            ]]);
             $source = DB::connection('import_source');
             $password = Hash::make('migration-test-password');
             $source->table('users')->insert(['id' => 42, 'name' => 'Importer test', 'email' => 'import@example.com', 'password' => $password]);

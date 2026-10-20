@@ -29,11 +29,21 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-    protected $appends = ['google_linked'];
+    protected $appends = ['google_linked', 'email_verified'];
 
     public function getGoogleLinkedAttribute(): bool
     {
         return $this->firebase_uid !== null;
+    }
+
+    public function getEmailVerifiedAttribute(): bool
+    {
+        return $this->email_verified_at !== null;
+    }
+
+    public function pushTokens()
+    {
+        return $this->hasMany(PushToken::class);
     }
 
     protected $hidden = [
@@ -51,6 +61,10 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'weekly_digest' => 'boolean',
+            'planting_reminders' => 'boolean',
+            'digest_sent_at' => 'datetime',
+            'reminder_hour' => 'integer',
             'password' => 'hashed',
         ];
     }

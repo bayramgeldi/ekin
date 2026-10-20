@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { SkeletonRows } from "./ui";
 import { api } from "./api";
 
 type PlantEvent = {
@@ -66,7 +67,7 @@ export default function PlantEvents({ plantId, defaultOpen = false }: { plantId:
       </Pressable>
       {open && (
         <View style={{ gap: 10 }}>
-          {loading && <ActivityIndicator color="#31523d" />}
+          {loading && <SkeletonRows count={2} />}
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
           {data && !data.events.length && <Text style={styles.small}>Nothing scheduled in the next two weeks.</Text>}
           {data?.events.map((event) => (

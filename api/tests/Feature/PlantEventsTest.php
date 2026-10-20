@@ -99,10 +99,10 @@ class PlantEventsTest extends TestCase
             json_encode(['events' => array_map(fn ($id) => ['id' => $id, 'advice' => str_repeat('a', 301)], $ids)]),
         ];
         foreach ($bad as $content) {
-            Http::fake(['lm-studio.test/*' => Http::response(['choices' => [['message' => ['content' => $content]]]])]);
+            Http::swap(new \Illuminate\Http\Client\Factory()); Http::preventStrayRequests(); Http::fake(['lm-studio.test/*' => Http::response(['choices' => [['message' => ['content' => $content]]]])]);
             $this->withToken($token)->postJson('/api/plants/'.$plant.'/events/advice')->assertOk()->assertJsonPath('mode', 'rules');
         }
-        Http::fake(['lm-studio.test/*' => Http::response([], 503)]);
+        Http::swap(new \Illuminate\Http\Client\Factory()); Http::preventStrayRequests(); Http::fake(['lm-studio.test/*' => Http::response([], 503)]);
         $this->withToken($token)->postJson('/api/plants/'.$plant.'/events/advice')->assertOk()->assertJsonPath('mode', 'rules');
     }
 

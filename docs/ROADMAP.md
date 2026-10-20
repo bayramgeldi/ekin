@@ -11,73 +11,80 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [x] Firebase Google sign-in and Google Maps plot drawing
 - [x] Value-first onboarding wizard with an anonymous suggestions preview
 - [x] Upcoming care events per plant (soil checks, maintenance, frost/heat/rain), with optional AI advice
-- [x] In-app reminders and phone notifications for every event
-- [x] Rebuild-free local development (`compose.override.yaml`)
-- [x] Mark events done or snooze them
-- [x] Preferred reminder hour; soil checks scheduled at that local hour in each space's timezone (DST-safe)
-- [x] Next soil check follows the previous due date and never lands in the past
-- [x] Indoor pots no longer need coordinates
-- [x] Edit and delete plants and spaces; care is replanned when species, space or conditions change
-- [x] Account page: sign out everywhere, download my data, delete my account (confirmed by password or Google, also removes the Firebase identity)
-- [x] Password reset with an emailed six-digit code (expiry, lockout, no account enumeration)
-- [x] Expired tokens pruned on login and by `ekin:prune-tokens`; `/garden` returns open and last-30-day tasks only
-- [x] Backup, verify and restore scripts; operations guide
-- [x] API restructured into controllers with declarative routes
-- [x] Logic tests for reminder planning; request-timing logs for outside services (no query strings or bodies)
-- [x] CI workflow written (API on SQLite and PostgreSQL, mobile typecheck, exports)
+- [x] In-app reminders and phone notifications for every event, with done and snooze
+- [x] Preferred reminder hour (DST-safe); next check follows the due date; optional indoor coordinates
+- [x] Edit and delete plants and spaces, with Undo for 30 days
+- [x] Account page: sign out everywhere, data export, deletion (also removes the Firebase identity), email verification, password reset
+- [x] Rebuild-free local development, backup/verify/restore scripts, CI workflow, request-timing logs, operations guide
+- [x] API in controllers with declarative routes; app split into screens, a context and small components
+- [x] Native-style interface: tab bar, sheets, pull-to-refresh, haptics, skeleton loading, app icon and splash
+- [x] **Care that learns:** soil feedback adapts each plant's interval, and "Why this schedule?" explains it
+- [x] **Actionable notifications:** Checked, Done and Snooze buttons on phone reminders
+- [x] **Server push:** Expo push delivery from a scheduler service for due checks, today's events, a Sunday summary and a monthly planting note, with a local fallback
+- [x] **Plant journal** with notes, an automatic timeline of checks and a harvest log
+- [x] **Planting calendar:** twelve months of what suits each space
+- [x] **Guided problem checker:** ranked possible causes from structured answers, with the AI only rewriting the summary
+- [x] **Weekly digest** on the garden screen and as a Sunday notification
+- [x] **Household sharing** with invitation codes, member roles and a "who checked" trail
+- [x] **Offline snapshot:** the last garden (without locations) is shown when the server cannot be reached
+- [x] Companion-planting hints; four dev-server workers so a slow AI call no longer blocks everyone
 
 ## Now: needs a person
 
-- [ ] **Verify on real devices (M).** Notification permission and delivery, native location prompt, the plot map inside the wizard, Google sign-in, Maps keys, the reminder opt-in, the Account page share sheet, and editing a plot. Nothing built in the last six features has been run on a phone or in a browser.
-- [ ] **Check the first CI run (S).** The workflow has never executed on GitHub. Push, watch the run, and fix whatever differs from the local Docker setup.
-- [ ] **Move the Firebase service-account file out of the project folder (S).** It is gitignored, but the key sits in the repository root. Store it outside the repo or in a secret manager, and rotate it if it was ever shared.
-- [ ] **Review privacy copy (S).** One clear page covering what leaves the device: Open-Meteo, Google Maps, Firebase, and the local AI endpoint. The Account page has a one-line summary only.
-- [ ] **Decide reset-email delivery (S).** Reset codes are written to the API log until a mail provider is configured (see operations).
+- [ ] **Verify on real devices (L).** Nothing in the app UI has been seen or run on a phone. Priorities: the new tab layout and sheets, notification permission and the Checked/Done/Snooze buttons, push registration, the guided checker flow, the calendar, sharing with a second phone, undo, the offline banner, Google sign-in, Maps, the plot map and the share sheet for export.
+- [ ] **Check the first CI run (S).** The workflow has never executed on GitHub.
+- [ ] **Swap in the hosted AI service.** `LocalAi` speaks the OpenAI-compatible chat API, so set `AI_BASE_URL`, `AI_MODEL` and `AI_API_KEY`. Check that the chosen model honours JSON-schema responses (every AI feature validates its output strictly and falls back to rule text), review timeouts and cost limits (the helper and suggestions allow up to 90 seconds and 4,096 output tokens), and update the privacy copy: plant notes, questions and environmental context will leave your computer.
+- [ ] **Move the Firebase service-account file out of the project folder (S).** It is gitignored but sits in the repository root; rotate it if it was ever shared.
+- [ ] **Review privacy copy (S).** One page covering what leaves the device: Open-Meteo, Google Maps, Firebase, Expo's push service and the AI endpoint.
+- [ ] **Configure email delivery (S).** Reset and verification codes go to the API log until a mail provider is set.
+- [ ] **Push credentials for real builds (M).** Expo Go works for development; store builds need Apple and Google push credentials in EAS.
+- [ ] **Horticulture review (M).** Maintenance schedules, companion hints and the symptom checker's causes and suggestions are general guidance.
 
-## Next: finish what just shipped
+## Next: finish what shipped
 
-- [ ] **Onboarding follow-ups (S).** Keep wizard answers if the app closes mid-flow; send new Google sign-ins from the sign-in screen through onboarding or a first-run checklist instead of an empty dashboard.
-- [ ] **Edit a plot outline properly (S).** Editing a plot shows a blank map; show the saved outline and let users adjust it, and let users move a space's pin on the map.
-- [ ] **Undo for deletes (S).** Deleting a plant or space is immediate and permanent after one confirmation. Consider a short undo window or soft delete.
-- [ ] **Use AI advice in notifications when it exists (S).** Notification text uses rule advice only; reuse the cached AI text when present.
-- [ ] **Email verification (M).** Reset exists; verifying addresses at sign-up does not, so a mistyped email cannot recover its account.
-- [ ] **Client tests for the new screens (M).** Onboarding, account and edit flows are only typechecked. Write interaction tests, to be run deliberately.
-- [ ] **Cheaper `/events` (S).** It builds events for every plant on each garden load. Cache the result per user for a few minutes, and avoid blocking the garden load on weather.
+- [ ] **Onboarding follow-ups (S).** Keep wizard answers if the app closes mid-flow; give new Google sign-ins a first-run checklist.
+- [ ] **Edit a plot outline properly (S).** Show the saved outline when editing and let users move the space's pin.
+- [ ] **AI advice in notifications (S).** Notifications use rule advice; reuse cached AI text when present.
+- [ ] **Event notifications for members (S).** Shared plants notify every member; consider per-person mute and quiet hours.
+- [ ] **Transfer or archive shared spaces (S).** Today only the owner can delete a space and deleting an owner's account removes it for members.
+- [ ] **Client interaction tests (M).** New screens are only typechecked and bundled; write interaction tests to run deliberately.
+- [ ] **Cheaper `/events` and digest (S).** Both compute events per plant on every request; cache per user for a few minutes.
+- [ ] **Offline changes (M).** The snapshot is read-only; queue completions and journal entries and replay them when back online.
 
 ## Next: reliability and operations
 
-- [ ] **Production runtime (M).** Replace `artisan serve` with php-fpm or FrankenPHP behind HTTPS. The dev server handles one request at a time, so a 60 to 90 second AI call stalls everyone.
-- [ ] **Move slow work off the request (M).** Queue AI explanations and climate fetches (Redis queue), return a job status, and let the app poll or receive a push.
-- [ ] **Server push notifications (L).** Local notifications are capped at 60 and only refresh when the app opens. Add device tokens, a scheduler and queued delivery, with retry monitoring. See "Sync and delivery" in the product plan.
-- [ ] **Run a scheduler in the stack (S).** `ekin:prune-tokens` is scheduled but nothing runs the scheduler in Docker.
+- [ ] **Production runtime (M).** Replace `artisan serve` with php-fpm or FrankenPHP behind HTTPS. Four worker processes remove the worst blocking in development but are not a production server.
+- [ ] **Queue slow work (M).** Move AI calls and climate fetches to a Redis queue with job status.
 - [ ] **Scheduled backups (S).** `scripts/backup-db.sh` exists; run it on a schedule and copy backups off the machine.
-- [ ] **Error tracking and metrics (M).** Outside-service calls are logged; add error reporting and dashboards.
+- [ ] **Error tracking and metrics (M).** Outside-service calls are logged; add error reporting and dashboards, including push delivery failures.
+- [ ] **Web push (M).** Notifications on the web companion.
 
 ## Next: product
 
-- [ ] **Configurable care (M).** Per-plant interval overrides, fertilising, repotting and pruning rules, manual tasks. Explain every suggested schedule.
-- [ ] **Observation journal (L).** Photos, soil notes, growth timeline, care history. Private by default; safe offline capture.
-- [ ] **Bigger, validated catalogue (L).** More species and variety-specific guidance, reviewed by a horticulture specialist, with sources shown. The maintenance schedule in `api/config/maintenance.php` is general guidance and needs the same review.
-- [ ] **Regional accuracy (M).** Hardiness zones, typical frost dates, soil temperature for sowing (current logic uses air temperature), and a check of Southern Hemisphere behaviour.
-- [ ] **Harvest tracking (M).** Record harvests and surface "ready to pick" from observations, not just estimated days.
-- [ ] **Localisation (M).** Translate the app and care text (Turkish is an obvious first candidate), with locale-aware dates and units.
-- [ ] **Feedback on advice (S).** A simple "was this useful?" on events and suggestions, to guide improvements. Avoid rewarding unnecessary watering.
+- [ ] **Configurable care (M).** Per-plant interval overrides, fertilising and repotting rules, manual tasks.
+- [ ] **Photo journal and image analysis (L).** Deferred: the loaded local model is text-only and the machine (RTX 5060, 8 GB VRAM) fits only a small vision model. Candidates: Qwen3.5 4B with its `mmproj` file, Gemma 3 4B, Qwen3-VL 4B or 8B; a hosted vision model is the other route. Needs image upload, storage and a text-only fallback.
+- [ ] **Bigger, validated catalogue (L).** More species and varieties, with sources shown.
+- [ ] **Regional accuracy (M).** Hardiness zones, typical frost dates, soil temperature for sowing (the logic uses air temperature), Southern Hemisphere checks.
+- [ ] **Harvest insights (S).** Charts and totals from the harvest log; "ready to pick" prompts.
+- [ ] **Feedback on advice (S).** A simple "was this useful?" on events, suggestions and symptom results.
+- [ ] **Dark mode (M).** Every colour is hard-coded; introduce a theme with light and dark palettes.
+- [ ] **Localisation (M).** Translate the app and the backend care text, with locale-aware dates and units; Turkish first, reviewed by a native speaker.
+- [ ] **Seed inventory and shopping list (M).**
 
 ## Later
 
-- [ ] **AI observation assistant (L).** Photo-based hypotheses with labelled confidence and no unsupported diagnosis.
-- [ ] **Offline sync (L).** Outbox with safe retries across devices.
-- [ ] **Small-grower workspace (L).** Beds, batches, succession planting, collaborators, role permissions, PostGIS plot analysis.
-- [ ] **Web push (M).** Notifications on the web companion.
+- [ ] **Offline sync (L).** Full multi-device sync.
+- [ ] **Small-grower workspace (L).** Beds, batches, succession planting, roles beyond owner and member, PostGIS plot analysis.
+- [ ] **Home-screen widgets (L).** Needs native builds.
+- [ ] **Soil-moisture sensor integration (L).** For example through Home Assistant.
 - [ ] **Map provider review (S).** Confirm Google Maps and Open-Meteo terms and quotas before a public launch.
 
 ## Engineering health
 
-- [ ] **Split `mobile/App.tsx` (M).** It is now about 1,400 lines. Move pages and forms into screens and components, and share form styles.
 - [ ] **Form requests and API resources (M).** Controllers hold validation inline; move to form requests and add resources for stable response shapes.
-- [ ] **JavaScript dependency advisories (M).** 22 findings (15 high) were reported through Expo and Metro. Track upstream fixes and reassess before any public release.
-- [ ] **Keep docs in step (S).** Reconcile Expo SDK version mentions across the README and verification notes, and trim the README's "Current limits" as items land.
+- [ ] **JavaScript dependency advisories (M).** 22 findings (15 high) were reported through Expo and Metro; reassess before any public release.
+- [ ] **Keep docs in step (S).** Reconcile Expo SDK version mentions across the README and verification notes.
 
 ## Release gates
 
-Before a public launch: real iOS and Android builds; notification delivery and denial; native maps; timezone and DST changes; forecast and AI outages; account recovery and deletion; database backups and restore; concurrent task completion; Google Maps, Open-Meteo and OpenStreetMap terms; and an explicit statement of catalogue and climate coverage. See "Release gates" in the product plan.
+Before a public launch: real iOS and Android builds; notification delivery, denial and push; native maps; timezone and DST changes; forecast and AI outages; account recovery, verification and deletion; database backups and restore; concurrent task completion; sharing and removal of members; Google Maps, Open-Meteo, Expo and AI-provider terms; and an explicit statement of catalogue and climate coverage. See "Release gates" in the product plan.

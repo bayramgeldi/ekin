@@ -162,6 +162,38 @@ class AccountTest extends TestCase
         $this->postJson('/api/password/reset', ['email' => 'reset@example.com', 'code' => $code, 'password' => 'another-long-password'])->assertUnprocessable();
     }
 
+    public function test_email_verification_with_an_emailed_code(): void
+    {
+        $token = $this->register('verify@example.com');
+        $this->assertFalse($this->withToken($token)->getJson('/api/garden')->json('user.email_verified'));
+        $this->withToken($token)->postJson('/api/email/verification')->assertStatus(202);
+        $code = $this->emailedCode();
+        $this->assertStringContainsString('verification code', Mail::mailer('array')->getSymfonyTransport()->messages()->last()->getOriginalMessage()->getTextBody());
+
+        $wrong = $code === '000000' ? '111111' : '000000';
+        $this->withToken($token)->postJson('/api/email/verify', ['code' => $wrong])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/email/verify', ['code' => 'abc'])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/email/verify', ['code' => $code])->assertOk()->assertJsonPath('email_verified', true);
+        $this->assertTrue($this->withToken($token)->getJson('/api/garden')->json('user.email_verified'));
+        $this->assertDatabaseMissing('email_verifications', ['email' => 'verify@example.com']);
+        $this->withToken($token)->postJson('/api/email/verification')->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/email/verify', ['code' => $code])->assertUnprocessable();
+    }
+
+    public function test_verification_codes_lock_after_wrong_guesses_and_expire(): void
+    {
+        $token = $this->register('lockv@example.com');
+        DB::table('email_verifications')->insert(['email' => 'lockv@example.com', 'token' => Hash::make('123456'), 'created_at' => now()]);
+        for ($i = 0; $i < 5; $i++) {
+            $this->withToken($token)->postJson('/api/email/verify', ['code' => '000001'])->assertUnprocessable();
+        }
+        $this->withToken($token)->postJson('/api/email/verify', ['code' => '123456'])->assertUnprocessable();
+        Cache::flush();
+        DB::table('email_verifications')->update(['created_at' => now()->subMinutes(31)]);
+        $this->withToken($token)->postJson('/api/email/verify', ['code' => '123456'])->assertUnprocessable();
+        $this->assertFalse($this->withToken($token)->getJson('/api/garden')->json('user.email_verified'));
+    }
+
     public function test_reset_codes_expire_lock_after_wrong_guesses_and_do_not_reveal_accounts(): void
     {
         $this->register('lock@example.com');

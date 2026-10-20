@@ -92,11 +92,11 @@ class GardenTest extends TestCase
             Http::response(['choices' => [['message' => ['content' => ['invalid']]]]]),
         ];
         foreach ($responses as $response) {
-            Http::fake(['lm-studio.test/*' => $response]);
+            Http::swap(new \Illuminate\Http\Client\Factory()); Http::preventStrayRequests(); Http::fake(['lm-studio.test/*' => $response]);
             $this->withToken($token)->postJson('/api/helper', ['plant_id' => $plant, 'question' => 'Help'])->assertOk()->assertJsonPath('mode', 'care_rules')->assertJsonStructure(['answer', 'care']);
         }
         foreach (['Connection refused', 'cURL error 28: Operation timed out'] as $message) {
-            Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException($message));
+            Http::swap(new \Illuminate\Http\Client\Factory()); Http::preventStrayRequests(); Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException($message));
             $this->withToken($token)->postJson('/api/helper', ['plant_id' => $plant, 'question' => 'Help'])->assertOk()->assertJsonPath('mode', 'care_rules');
         }
     }

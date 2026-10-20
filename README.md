@@ -43,6 +43,16 @@ Local LM Studio provides bounded, structured starting advice; deterministic rule
 
 Profiles use extension guidance with conservative screening bands. Container volumes assume compact varieties, not guaranteed yields or plant counts. See [profile sources and assumptions](docs/PLANT_SUGGESTIONS.md).
 
+## What the app does
+
+- **Garden:** pots and map-drawn plots, plants, upcoming care events with optional AI advice, a weekly summary, and a journal with a harvest log for every plant.
+- **Care that learns:** each soil check asks how the soil felt. Wet soil spaces checks out, repeated dry soil brings them closer, and "Why this schedule?" shows every factor behind the interval.
+- **Grow:** ideas for a chosen planting date, and a twelve-month planting calendar for each space, built from the space and ten years of local weather.
+- **Guided problem checker:** a few questions about what looks wrong produce ranked possible causes with the clues that matched, what to check first and low-risk things to try. The AI only rewrites the summary.
+- **Sharing:** invite someone to a growing space with a single-use code. Members can care for plants; only the owner can change or delete the space.
+- **Reminders:** in-app and phone notifications with Checked, Done and Snooze buttons, server push when the phone supports it, a Sunday weekly summary and an optional monthly "what to plant" note.
+- **Account:** sign out everywhere, data export, email verification, password reset, account deletion, and Undo for 30 days after deleting a plant or space.
+
 ## Local AI helper
 
 The helper uses LM Studio on your computer with the chat model `qwen3.5-9b`. Start LM Studio's local server on port 1234 and load that model.
@@ -108,13 +118,13 @@ For existing SQLite installations, stop the old API and back up `/data/garden.sq
 
 ## Current limits
 
-- This is an MVP for local development. The Docker image uses the PHP development server; production hosting, TLS, email verification, and error monitoring are not implemented. Password reset emails go to the API log until a mail provider is configured.
+- This is an MVP for local development. The Docker image uses the PHP development server with four worker processes; production hosting, TLS and error monitoring are not implemented. Password reset and verification emails go to the API log until a mail provider is configured. Dark mode and translations are not available.
 - The JavaScript dependency audit reports unresolved transitive advisories, including high-severity findings. See the verification notes for details; dependency review remains a production-release gate.
-- Care supports 18 edible crops and two ornamental plants with recurring moisture checks. Plants and spaces can be edited and deleted; care intervals are not yet configurable per plant.
+- Care supports 18 edible crops and two ornamental plants with recurring moisture checks. Plants and spaces can be edited and deleted (with Undo); care intervals adapt to soil feedback but cannot yet be set by hand. The maintenance schedule, companion-planting hints and symptom checker are general guidance and have not been reviewed by a horticulture specialist.
 - Care uses three-day forecasts; crop suggestions additionally use ten years of historical seasonal weather, not future climate modelling. Forecast refresh happens on requests, not continuously in the background.
-- Each plant shows upcoming care events (soil checks, maintenance, frost, heat and heavy rain) with optional AI-written advice. Events can be marked done or snoozed, and they appear as in-app reminders and as phone notifications at your chosen hour. Phone notifications are local, require permission, and are refreshed when the garden loads or care changes. Up to 60 future reminders are scheduled; the app must be reopened to extend the schedule. No server push or web notifications yet. Native delivery still needs testing on physical devices.
+- Each plant shows upcoming care events (soil checks, maintenance, frost, heat and heavy rain) with optional AI-written advice. Events can be marked done or snoozed, and they appear as in-app reminders and as phone notifications at your chosen hour. Phone reminders need permission. Where push is available they come from the server through Expo's push service (the Docker `scheduler` service sends them every five minutes); otherwise up to 60 are scheduled on the phone and refreshed whenever the app opens. There are no web notifications. Push is not available in Expo Go on Android, and none of the notification paths have been tested on a physical device.
 - Plot drawing uses Google Maps and requires configured platform keys and network access. Outlines are approximate; there is no area calculation or self-intersection check. Native map behavior still needs device testing.
-- Native credentials use SecureStore; web credentials stay in memory and require sign-in after a reload. Tokens expire after 30 days. There is no offline synchronization yet.
+- Native credentials use SecureStore; web credentials stay in memory and require sign-in after a reload. Tokens expire after 30 days. The app shows the last saved garden when offline, without locations, but changes cannot be made offline.
 - Open-Meteo supplies weather. Review weather and Google Maps licensing and quotas for commercial deployment.
 
 See [verification notes](docs/VERIFICATION.md) for what was checked in this workspace, and the [roadmap](docs/ROADMAP.md) for what is planned next.

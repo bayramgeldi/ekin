@@ -1,16 +1,20 @@
 # Local development: mount API source so code changes apply without rebuilding the image.
 # Compose loads this file automatically. vendor/, .env and storage stay inside the image.
 # Rebuild (docker compose up -d --build api) only after changing composer.json/composer.lock or the Dockerfile.
+x-api-source: &api-source
+  - ./api/app:/app/app
+  - ./api/bootstrap/app.php:/app/bootstrap/app.php
+  - ./api/bootstrap/providers.php:/app/bootstrap/providers.php
+  - ./api/config:/app/config
+  - ./api/database/migrations:/app/database/migrations
+  - ./api/database/seeders:/app/database/seeders
+  - ./api/database/factories:/app/database/factories
+  - ./api/routes:/app/routes
+  - ./api/tests:/app/tests
+  - ./api/phpunit.xml:/app/phpunit.xml
+
 services:
   api:
-    volumes:
-      - ./api/app:/app/app
-      - ./api/bootstrap/app.php:/app/bootstrap/app.php
-      - ./api/bootstrap/providers.php:/app/bootstrap/providers.php
-      - ./api/config:/app/config
-      - ./api/database/migrations:/app/database/migrations
-      - ./api/database/seeders:/app/database/seeders
-      - ./api/database/factories:/app/database/factories
-      - ./api/routes:/app/routes
-      - ./api/tests:/app/tests
-      - ./api/phpunit.xml:/app/phpunit.xml
+    volumes: *api-source
+  scheduler:
+    volumes: *api-source

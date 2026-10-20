@@ -5,12 +5,23 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#f6f7f0",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f6f7f0"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ekin.app"
     },
     "android": {
-      "package": "com.ekin.app"
+      "package": "com.ekin.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#35573d"
+      }
     },
     "plugins": [
       "expo-secure-store",
@@ -20,11 +31,17 @@
           "locationWhenInUsePermission": "Use your location to plan plant care for your local weather."
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "color": "#35573d"
+        }
+      ],
       "expo-status-bar"
     ],
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/icon.png"
     }
   }
 }
