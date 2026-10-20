@@ -69,7 +69,7 @@ class CareController extends Controller
 
         return Sse::response(function ($send) use ($ai, $messages, $care, $fallback) {
             $answer = $ai->stream($messages, fn ($piece) => $send(['type' => 'delta', 'text' => $piece]));
-            $send(['type' => 'done'] + (Sse::usable($answer) ? ['mode' => 'ai', 'answer' => $answer, 'care' => $care] : $fallback));
+            $send(['type' => 'done'] + (Sse::usable($answer) ? ['mode' => 'ai', 'answer' => $answer, 'care' => $care] : $fallback + ($ai->blocked() ? ['ai_block' => $ai->blocked()] : [])));
         });
     }
 }

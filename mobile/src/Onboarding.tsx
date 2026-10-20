@@ -12,6 +12,8 @@ import {
 import * as Location from "expo-location";
 import { api, PlantSuggestion, SuggestionResult } from "./api";
 import PlotMap from "./PlotMap";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { PlantIcon } from "./plantIcons";
 
 export type SpaceDraft = {
   kind: "pot" | "plot";
@@ -32,12 +34,7 @@ export type OnboardingAuth =
   | { type: "password"; name: string; email: string; password: string };
 
 const STEPS = 5;
-const emoji: Record<string, string> = {
-  basil: "🌿", tomato: "🍅", rosemary: "🌱", lettuce: "🥬", strawberry: "🍓",
-  radish: "🌱", spinach: "🥬", chard: "🥬", kale: "🥬", peas: "🫛",
-  bush_beans: "🫘", carrot: "🥕", beetroot: "🫜", cucumber: "🥒",
-  zucchini: "🥒", pepper: "🫑", eggplant: "🍆", parsley: "🌿",
-};
+
 const validCoords = (lat: string, lon: string) =>
   lat.trim() !== "" && lon.trim() !== "" &&
   Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) &&
@@ -51,10 +48,10 @@ function Primary({ title, onPress, disabled = false, quiet = false }: { title: s
     </Pressable>
   );
 }
-function Option({ icon, title, hint, selected, onPress }: { icon: string; title: string; hint: string; selected: boolean; onPress: () => void }) {
+function Option({ icon, title, hint, selected, onPress }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; title: string; hint: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[o.option, selected && o.optionOn]}>
-      <Text style={{ fontSize: 30 }}>{icon}</Text>
+      <MaterialCommunityIcons name={icon} size={30} color={selected ? "#31523d" : "#6f7a69"} />
       <View style={{ flex: 1 }}>
         <Text style={o.optionTitle}>{title}</Text>
         <Text style={o.muted}>{hint}</Text>
@@ -180,7 +177,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
 
       {step === 0 && (
         <View style={o.stack}>
-          <Text style={{ fontSize: 68 }}>🌱</Text>
+          <MaterialCommunityIcons name="sprout" size={68} color="#4f8a4b" />
           <Text style={o.title}>A little care.{"\n"}A lot of growth.</Text>
           <Text style={o.body}>Tell us where you’d like to grow and we’ll show what suits your space and season — before you create an account.</Text>
           <Primary title="Get started" onPress={() => setStep(1)} />
@@ -192,11 +189,11 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
       {step === 1 && (
         <View style={o.stack}>
           <Text style={o.title}>Where will you grow?</Text>
-          <Option icon="🏠" title="Indoors" hint="Windowsill, shelf or sheltered spot" selected={d.indoors} onPress={() => set({ indoors: true })} />
-          <Option icon="☀️" title="Outdoors" hint="Balcony, terrace or garden" selected={!d.indoors} onPress={() => set({ indoors: false })} />
+          <Option icon="home-outline" title="Indoors" hint="Windowsill, shelf or sheltered spot" selected={d.indoors} onPress={() => set({ indoors: true })} />
+          <Option icon="white-balance-sunny" title="Outdoors" hint="Balcony, terrace or garden" selected={!d.indoors} onPress={() => set({ indoors: false })} />
           <Text style={o.heading}>In what?</Text>
-          <Option icon="🪴" title="A pot or container" hint="Planter, window box, grow bag" selected={d.kind === "pot"} onPress={() => set({ kind: "pot", polygon: [] })} />
-          <Option icon="🌾" title="A plot or bed" hint="You’ll outline it on a map" selected={d.kind === "plot"} onPress={() => set({ kind: "plot", polygon: [] })} />
+          <Option icon="pot-outline" title="A pot or container" hint="Planter, window box, grow bag" selected={d.kind === "pot"} onPress={() => set({ kind: "pot", polygon: [] })} />
+          <Option icon="grass" title="A plot or bed" hint="You’ll outline it on a map" selected={d.kind === "plot"} onPress={() => set({ kind: "plot", polygon: [] })} />
           <Primary title="Continue" onPress={next} />
         </View>
       )}
@@ -204,9 +201,9 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
       {step === 2 && (
         <View style={o.stack}>
           <Text style={o.title}>Light and drainage</Text>
-          <Option icon="☀️" title="Full sun" hint="6+ hours of direct light" selected={d.exposure === "sun"} onPress={() => set({ exposure: "sun" })} />
-          <Option icon="⛅" title="Partial light" hint="3–6 hours, or bright indirect light" selected={d.exposure === "partial"} onPress={() => set({ exposure: "partial" })} />
-          <Option icon="🌥️" title="Shade" hint="Little direct light" selected={d.exposure === "shade"} onPress={() => set({ exposure: "shade" })} />
+          <Option icon="white-balance-sunny" title="Full sun" hint="6+ hours of direct light" selected={d.exposure === "sun"} onPress={() => set({ exposure: "sun" })} />
+          <Option icon="weather-partly-cloudy" title="Partial light" hint="3–6 hours, or bright indirect light" selected={d.exposure === "partial"} onPress={() => set({ exposure: "partial" })} />
+          <Option icon="weather-cloudy" title="Shade" hint="Little direct light" selected={d.exposure === "shade"} onPress={() => set({ exposure: "shade" })} />
           <View style={o.rowBetween}>
             <Text style={o.body}>Water drains freely</Text>
             <Switch accessibilityLabel="Water drains freely" value={d.drainage} onValueChange={(v) => set({ drainage: v })} />
@@ -262,7 +259,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
               {picks.map((item) => (
                 <Pressable key={item.species} accessibilityRole="button" accessibilityState={{ selected: d.species === item.species }}
                   onPress={() => choose(item)} style={[o.option, d.species === item.species && o.optionOn, { alignItems: "flex-start" }]}>
-                  <Text style={{ fontSize: 30 }}>{emoji[item.species] || "🌱"}</Text>
+                  <PlantIcon species={item.species} size={40} />
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={o.optionTitle}>{item.label}</Text>
                     <Text style={o.muted}>{item.difficulty} · {item.suitability === "good_fit" ? "good fit" : "conditional fit"} · harvest in about {item.harvest_days.join("–")} days</Text>
@@ -287,7 +284,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
             <Text style={o.optionTitle}>{spaceName}</Text>
             <Text style={o.muted}>{d.indoors ? "Indoors" : "Outdoors"} · {d.kind} · {d.exposure} light{d.kind === "pot" ? ` · ${d.volume} L` : ""}</Text>
             <Text style={o.muted}>
-              {d.species ? `First plant: ${emoji[d.species] || "🌱"} ${d.plantName}, with a first care check scheduled.` : "No plant yet — you can add one anytime."}
+              {d.species ? `First plant: ${d.plantName}, with a first care check scheduled.` : "No plant yet — you can add one anytime."}
             </Text>
           </View>
           <Input label="Space name" value={d.name} onChange={(v) => set({ name: v })} placeholder={spaceName} />

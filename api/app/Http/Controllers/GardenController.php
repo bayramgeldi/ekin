@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Plant;
 use App\Models\Space;
 use App\Services\LifecycleService;
+use App\Services\PlantIcons;
 use Illuminate\Http\Request;
 
 class GardenController extends Controller
@@ -15,6 +16,44 @@ class GardenController extends Controller
         $companions = config('companions');
 
         return collect(config('garden.species'))->map(fn ($species, $id) => $species + ['type' => 'annual', 'companions' => $companions[$id] ?? ['good' => [], 'avoid' => []]])->all();
+    }
+
+    /** Every shared plant icon (sanitised SVG), keyed by catalogue species or AI-estimated plant name. The app caches them. */
+    public function icons(PlantIcons $icons)
+    {
+        return response()->json(['icons' => $icons->all()])->header('Cache-Control', 'private, max-age=300');
+    }
+
+    /**
+     * Draw the icon for a catalogue plant the first time anyone needs it (no sign-in needed, so onboarding can show it; only the
+     * 35 catalogue plants can ever be asked for, so this is bounded). 200 with the SVG, 202 while it is being drawn, 503 if it could not be.
+     */
+    public function drawIcon(Request $r, PlantIcons $icons)
+    {
+        $v = $r->validate(['key' => 'required|string|max:70']);
+        $what = $icons->resolve($v['key']);
+        abort_if($what === null || str_starts_with($v['key'], 'custom:'), 404);
+
+        return $this->iconResponse($v['key'], $icons->drawWhenNeeded($v['key'], $what[0], $what[1]));
+    }
+
+    /** The same for one of the signed-in person's own AI-estimated plants. */
+    public function drawCustomIcon(Request $r, PlantIcons $icons)
+    {
+        $v = $r->validate(['key' => 'required|string|max:70']);
+        $what = $icons->resolve($v['key'], $r->user());
+        abort_if($what === null, 404);
+
+        return $this->iconResponse($v['key'], $icons->drawWhenNeeded($v['key'], $what[0], $what[1]));
+    }
+
+    private function iconResponse(string $key, ?string $svg)
+    {
+        return match (true) {
+            $svg === null => response()->json(['message' => 'The icon could not be drawn right now.'], 503),
+            $svg === 'pending' => response()->json(['pending' => true], 202),
+            default => response()->json(['key' => $key, 'svg' => $svg]),
+        };
     }
 
     /**

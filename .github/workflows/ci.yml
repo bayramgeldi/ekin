@@ -71,6 +71,8 @@ jobs:
         run: npm run test:reminders
       - name: Streaming parser logic
         run: npm run test:stream
+      - name: AI gate notifications
+        run: npm run test:aiblock
       - name: Export web, iOS and Android bundles
         run: |
           npx expo export --platform web --output-dir "$RUNNER_TEMP/web"

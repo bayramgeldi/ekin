@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useApp, HelperMode } from "../AppContext";
 import { streamApi } from "../api";
-import { Button, Field, icons } from "../components";
+import { Button, Field } from "../components";
 import { s } from "../styles";
 import PhotoCheck from "../PhotoCheck";
 import { plainText } from "../stream";
@@ -88,7 +88,7 @@ export default function HelperScreen({ mode, onModeChange }: { mode: HelperMode;
               <Button
                 key={p.id}
                 secondary={selectedPlant !== String(p.id)}
-                title={`${icons[p.species] || "🌱"} ${p.name}`}
+                title={p.name}
                 onPress={() => {
                   setSelectedPlant(String(p.id));
                   setAnswer("");

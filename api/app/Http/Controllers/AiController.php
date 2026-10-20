@@ -14,11 +14,32 @@ class AiController extends Controller
     /** How much of this month's AI allowance has been used. Over the limit every feature keeps working with rule text. */
     public function usage(Request $r)
     {
+        $user = $r->user();
+
         return [
-            'used' => AiClient::usedThisMonth($r->user()),
-            'limit' => AiClient::allowance(),
+            'used' => AiClient::usedThisMonth($user),
+            'limit' => AiClient::allowance($user),
             'resets_at' => now()->startOfMonth()->addMonth()->toIso8601String(),
+            'plan' => $user->isPro() ? 'pro' : 'free',
+            'plan_expires_at' => $user->isPro() ? $user->plan_expires_at?->toIso8601String() : null,
+            'blocked' => AiClient::blockFor($user),
+            'free_limit' => AiClient::allowance(),
+            'pro_limit' => (int) config('garden.ai_monthly_allowance'),
+            'dev_unlock' => (bool) config('garden.entitlement_dev_unlock'),
         ];
+    }
+
+    /**
+     * Development only: switch the signed-in account to Pro (or back to free) without paying, so the paywall and the larger
+     * allowance can be tried before real purchases exist. Disabled unless ENTITLEMENT_DEV_UNLOCK is on.
+     */
+    public function devPlan(Request $r)
+    {
+        abort_unless(config('garden.entitlement_dev_unlock'), 404);
+        $v = $r->validate(['plan' => 'required|in:free,pro']);
+        $r->user()->forceFill(['plan' => $v['plan'], 'plan_expires_at' => $v['plan'] === 'pro' ? now()->addDays(30) : null])->save();
+
+        return $this->usage($r);
     }
 
     /**
@@ -43,11 +64,13 @@ class AiController extends Controller
             ]],
         ];
         $units = max(1, (int) config('garden.ai_photo_units'));
-        $overLimit = AiClient::usedThisMonth($r->user()) + $units > AiClient::allowance();
+        $block = AiClient::blockFor($r->user(), $units);
 
-        return Sse::response(function ($send) use ($ai, $messages, $overLimit) {
-            if ($overLimit) {
-                $send(['type' => 'done', 'mode' => 'limit', 'answer' => 'You have used this month\'s AI allowance. The guided symptom checker still works and needs no AI.']);
+        return Sse::response(function ($send) use ($ai, $messages, $block) {
+            if ($block !== null) {
+                $send(['type' => 'done', 'mode' => $block, 'ai_block' => $block, 'answer' => $block === 'verify'
+                    ? 'Confirm your email address to use AI. The guided symptom checker works without it.'
+                    : 'You have used this month\'s AI allowance. The guided symptom checker still works and needs no AI.']);
 
                 return;
             }
@@ -70,8 +93,8 @@ class AiController extends Controller
             'hint' => 'nullable|string|max:120',
         ]);
         $unavailable = fn (string $mode, string $message) => ['mode' => $mode, 'message' => $message, 'candidates' => []];
-        if (AiClient::usedThisMonth($r->user()) + max(1, (int) config('garden.ai_photo_units')) > AiClient::allowance()) {
-            return $unavailable('limit', 'You have used all of this month’s AI uses. Pick the plant from the list instead.');
+        if ($block = AiClient::blockFor($r->user(), max(1, (int) config('garden.ai_photo_units')))) {
+            return $unavailable($block, $block === 'verify' ? 'Confirm your email address to use AI. Pick the plant from the list instead.' : 'You have used all of this month’s AI uses. Pick the plant from the list instead.') + ['ai_block' => $block];
         }
         $ids = $profiles->templateIds();
         $candidate = ['type' => 'object', 'additionalProperties' => false,

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { api, streamApi, PlantWithSpace, SymptomAnswers, SymptomOptions, SymptomResult } from "./api";
-import { Button, Choices, icons } from "./components";
+import { Button, Choices } from "./components";
 import { plainText } from "./stream";
 import { SkeletonRows, success, tap } from "./ui";
+import { PlantIcon, plantIconKey } from "./plantIcons";
 
 const QUESTIONS: { field: keyof Omit<SymptomAnswers, "symptom">; label: string }[] = [
   { field: "soil", label: "What does the soil feel like?" },
@@ -93,7 +94,7 @@ export default function SymptomHelper({ plants, initialPlantId }: { plants: Plan
           {plants.length > 1 && (
             <>
               <Text style={styles.label}>Which plant?</Text>
-              <Choices values={plants.map((p) => String(p.id))} labels={Object.fromEntries(plants.map((p) => [String(p.id), `${icons[p.species] ?? "🌱"} ${p.name}`]))} value={plantId} onChange={setPlantId} />
+              <Choices values={plants.map((p) => String(p.id))} labels={Object.fromEntries(plants.map((p) => [String(p.id), p.name]))} value={plantId} onChange={setPlantId} />
             </>
           )}
           <Text style={styles.label}>Where do you see it?</Text>
@@ -130,7 +131,10 @@ export default function SymptomHelper({ plants, initialPlantId }: { plants: Plan
       )}
       {step === "result" && result && (
         <>
-          <Text style={styles.title}>{plant ? `${icons[plant.species] ?? "🌱"} ${plant.name}` : "Result"}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            {!!plant && <PlantIcon species={plant.species} iconKey={plantIconKey(plant)} size={34} />}
+            <Text style={styles.title}>{plant ? plant.name : "Result"}</Text>
+          </View>
           <View style={styles.summary}>
             <Text style={styles.eyebrow}>{busy && writing ? "AI IS WRITING…" : result.mode === "ai" ? "SUMMARY WRITTEN BY AI" : "SUMMARY FROM CARE RULES"}</Text>
             <Text style={styles.summaryText}>{plainText(busy && writing ? writing : result.summary)}</Text>

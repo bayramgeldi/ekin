@@ -1,8 +1,9 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { UserEvent } from "./api";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
-const icon = { watering: "💧", maintenance: "✂️", weather: "🌦️" } as const;
+const icon = { watering: "water-outline", maintenance: "content-cut", weather: "weather-partly-cloudy" } as const;
 
 export function localDateKey(): string {
   const now = new Date();
@@ -30,7 +31,10 @@ export default function EventReminders({ events, onDone, onSnooze, disabled = fa
         return (
           <View key={`${event.plant_id}:${event.id}`} style={styles.card}>
             <View style={styles.row}>
-              <Text style={styles.title}>{icon[event.type]} {event.plant_name}: {event.title}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <MaterialCommunityIcons name={icon[event.type]} size={18} color="#4f8a4b" />
+                <Text style={[styles.title, { flex: 1 }]}>{event.plant_name}: {event.title}</Text>
+              </View>
               <Text style={[styles.small, (label === "Overdue" || label === "Today") && styles.due]}>{label}</Text>
             </View>
             <Text style={styles.small}>{event.space_name} · {event.date}</Text>

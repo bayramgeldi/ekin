@@ -9,10 +9,17 @@ return [
     'ai_reasoning' => env('AI_REASONING', 'minimal'),
     // Output tokens per answer (structured answers get double). Keep at 1024 or more: thinking can eat a smaller budget.
     'ai_max_tokens' => (int) env('AI_MAX_TOKENS', 1024),
+    // The model that draws the shared plant icons (a one-off job, so a stronger and slightly dearer model is worth it).
+    'ai_icon_model' => env('AI_ICON_MODEL', 'gemini-3.6-flash'),
     // Longest a single AI call may take, in seconds.
     'ai_timeout' => (int) env('AI_TIMEOUT', 40),
     // AI calls per person per month. A photo check counts as ai_photo_units calls. Over the limit, features use rule text.
+    // Free accounts get ai_free_allowance; Pro accounts get ai_monthly_allowance. AI needs a confirmed email (or Google sign-in).
+    'ai_free_allowance' => (int) env('AI_FREE_MONTHLY_ALLOWANCE', 20),
     'ai_monthly_allowance' => (int) env('AI_MONTHLY_ALLOWANCE', 200),
+    'ai_require_verified' => (bool) env('AI_REQUIRE_VERIFIED', true),
+    // Development only: lets a signed-in test account switch itself to Pro without paying (the paywall's test button).
+    'entitlement_dev_unlock' => (bool) env('ENTITLEMENT_DEV_UNLOCK', false),
     'ai_photo_units' => (int) env('AI_PHOTO_UNITS', 3),
     // Annual crops, herbs and houseplants (crops.php plus the entries below) and long-lived trees, vines and shrubs (perennials.php).
     'species' => array_replace_recursive(require __DIR__.'/crops.php', [

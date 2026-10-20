@@ -26,10 +26,12 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,
 Route::post('/auth/firebase', [FirebaseLoginController::class, 'login'])->middleware('throttle:6,1,firebase');
 Route::post('/password/forgot', [PasswordResetController::class, 'request'])->middleware('throttle:3,1,password-forgot');
 Route::post('/password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:6,1,password-reset');
+Route::get('/plant-icons', [GardenController::class, 'icons'])->middleware('throttle:60,1,plant-icons');
+Route::post('/plant-icons', [GardenController::class, 'drawIcon'])->middleware('throttle:30,1,plant-icon-draw');
 Route::post('/plant-suggestions/preview', [SuggestionController::class, 'preview'])->middleware('throttle:plant-suggestions-preview');
 
 // Signed in.
-Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
+Route::middleware(['token', 'ai.block', 'throttle:120,1,api'])->group(function () {
     Route::post('/auth/firebase/link', [FirebaseLoginController::class, 'link'])->middleware('throttle:6,1,firebase-link');
 
     // Account
@@ -43,6 +45,7 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
 
     // Garden
     Route::get('/catalogue', [GardenController::class, 'catalogue']);
+    Route::post('/plant-icons/custom', [GardenController::class, 'drawCustomIcon'])->middleware('throttle:20,1,plant-icon-custom');
     Route::get('/garden', [GardenController::class, 'show']);
     Route::post('/spaces', [SpaceController::class, 'store']);
     Route::patch('/spaces/{id}', [SpaceController::class, 'update']);
@@ -106,4 +109,5 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::post('/helper/stream', [CareController::class, 'helperStream'])->middleware('throttle:10,1,helper');
     Route::post('/plants/{id}/photo-check', [AiController::class, 'photoCheck'])->middleware('throttle:5,1,photo-check');
     Route::get('/ai/usage', [AiController::class, 'usage']);
+    Route::post('/dev/plan', [AiController::class, 'devPlan']);
 });

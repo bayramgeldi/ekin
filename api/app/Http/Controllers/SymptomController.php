@@ -76,7 +76,7 @@ class SymptomController extends Controller
                     $result['mode'] = 'ai';
                 }
             }
-            $send(['type' => 'done'] + $result);
+            $send(['type' => 'done'] + $result + ($ai->blocked() ? ['ai_block' => $ai->blocked()] : []));
         });
     }
 }

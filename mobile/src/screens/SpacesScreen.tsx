@@ -4,6 +4,7 @@ import { useApp } from "../AppContext";
 import { Button } from "../components";
 import { s } from "../styles";
 import { JoinSpace } from "../Sharing";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 export default function SpacesScreen() {
   const app = useApp();
@@ -11,7 +12,7 @@ export default function SpacesScreen() {
     <>
       {!app.garden.spaces.length && (
         <View style={s.empty}>
-          <Text style={{ fontSize: 56 }}>🌿</Text>
+          <MaterialCommunityIcons name="flower-outline" size={56} color="#4f8a4b" />
           <Text style={s.sectionTitle}>Give your plants a place.</Text>
           <Text style={[s.muted, { textAlign: "center" }]}>One windowsill or an entire garden.</Text>
           <Button title="Add a growing space" onPress={app.openSpaceForm} />
@@ -21,9 +22,10 @@ export default function SpacesScreen() {
         const owner = space.role !== "member";
         return (
           <View key={space.id} style={s.card}>
-            <Text style={s.sectionTitle}>
-              {space.kind === "pot" ? "🪴" : "🌾"} {space.name}
-            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <MaterialCommunityIcons name={space.kind === "pot" ? "pot-outline" : "grass"} size={24} color="#4f8a4b" />
+              <Text style={s.sectionTitle}>{space.name}</Text>
+            </View>
             {!owner && <Text style={s.notice}>Shared with you by {space.owner_name ?? "its owner"}.</Text>}
             <Text style={s.body}>
               {space.kind} · {space.exposure} · {space.indoors ? "indoors" : "outdoors"}

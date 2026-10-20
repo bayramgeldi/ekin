@@ -160,3 +160,23 @@ Results: the API suite passes 148 tests with 1 skipped on in-memory SQLite (2,59
 Live: with the real key, suggestions for an outdoor balcony in Istanbul returned 11 catalogue crops plus AI extras (arugula and fennel; garlic was proposed and dropped by the climate check), and a generated non-plant image was answered "not a plant" through the strict schema. In the browser the AI extras appeared with an "AI-estimated" label and choosing one filled the plant form with its estimated care; an existing AI-estimated plant showed its care card.
 
 Not verified: identifying real plant photos (only generated images were available, so accuracy and the candidate picker in the app were not exercised), the camera and photo picker on a phone, how good the AI-estimated care is for a given species (nobody with horticulture knowledge has reviewed it), and trees, vines or shrubs added from a photo (they map to the nearest catalogue tree and may be a poor fit).
+
+## AI-drawn plant icons
+
+Checked on 20 October 2026. New: plant pictures are drawn by the AI the first time they are needed, sanitised, stored and shared (`plant_icons`), drawn in the app with react-native-svg; vector icons replace every emoji. A spike compared two models on eight plants first; `gemini-3.6-flash` drew clearly recognisable tomato, carrot, strawberry and apple tree, and the cheaper `gemini-3.1-flash-lite` produced rougher shapes, so drawing uses the stronger one.
+
+Results: the API suite passes 159 tests with 1 skipped on in-memory SQLite (2,696 assertions) and all 160 on PostgreSQL (2,708 assertions). New tests cover the sanitiser (a script, event handler, external image, foreign object, links in fills, styles, doctype and entities, nested svg, stray text, foreign namespaces, too many elements are all rejected or dropped; good drawings are rebuilt keeping only allowed parts), drawing on first request and reuse, the icon model and thinking effort used, that drawing is not counted against anyone's allowance, retry after an unusable answer, who may ask for what (only catalogue plants, or your own AI-estimated names), a drawing already in progress returning 202, and failures returning 503. The app typechecks and the web, iOS and Android bundles export.
+
+Live: with a real key and an empty icon table, signing in to the web app with four plants (three catalogue plants and an AI-estimated one) showed vector stand-ins first, and the AI drawings replaced them as they arrived. The first run exposed that the sanitiser rejected harmless extras such as `opacity`, so unneeded attributes are now dropped instead of rejecting the drawing.
+
+Not verified: how the drawings look in the app on a phone and in dark conditions, how recognisable the drawings are for all 35 plants (only some were seen), and what happens if the model draws something unflattering (there is no way yet to redraw one).
+
+## AI behind a confirmed account, free allowance and paywall
+
+Checked on 20 October 2026. New: AI features need a confirmed email or Google sign-in; free accounts get a small monthly allowance and Pro accounts a larger one; refusals are reported to the app (`X-Ai-Block` header, or `ai_block` in streamed answers) which opens a "Confirm your account" prompt or the paywall; a development-only switch grants Pro for testing.
+
+Results: the API suite passes 167 tests with 1 skipped on in-memory SQLite (2,777 assertions) and all 168 on PostgreSQL (2,789 assertions). New tests cover an unconfirmed account (rule text, header, no provider call, nothing counted), confirming by email or Google, the free limit and the header, Pro raising and an ended Pro lowering the limit, the monthly reset, streamed and photo features saying why they fell back, the dev unlock existing only when switched on, plans not being editable by the account owner, and the gate being switchable off for local models. A node test covers the notification logic (only the two reasons announced, repeats within a minute ignored, the Account button always opens the paywall). The app typechecks and the bundles export.
+
+Live: a disposable account was refused AI with a `verify` header, confirmed its email with the code from the API log, then got AI answers and a usage count of 1 of 20; the dev unlock switched it to Pro with a limit of 200. In the browser an unconfirmed account asking for planting ideas got rule-based results and the "Confirm your account" sheet, and the Account screen's "See Ekin Pro" opened the paywall with the usage line.
+
+Not verified: any real purchase (none is built), the sheets on a phone, how the paywall reads once real prices exist, and the Google sign-in path through the gate (covered by a test, not tried on a device).

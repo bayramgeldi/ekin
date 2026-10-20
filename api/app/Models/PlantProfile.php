@@ -10,4 +10,12 @@ class PlantProfile extends Model
     protected $guarded = ['id', 'user_id'];
 
     protected $hidden = ['user_id'];
+
+    protected $appends = ['icon_key'];
+
+    /** The shared icon for this plant: looked up by its name, so every person who grows it sees the same drawing. */
+    public function getIconKeyAttribute(): string
+    {
+        return \App\Services\PlantIcons::keyFor($this->template ?? 'plant', $this->label);
+    }
 }

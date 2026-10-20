@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Image, Platform, StyleSheet, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { PlantWithSpace, streamApi } from "./api";
-import { Button, Choices, Field, icons } from "./components";
+import { Button, Choices, Field } from "./components";
 import { photoForm, pickPhoto } from "./photo";
 import { plainText } from "./stream";
 import { success } from "./ui";
@@ -84,7 +84,7 @@ export default function PhotoCheck({ plants, initialPlantId }: { plants: PlantWi
       {plants.length > 1 && (
         <>
           <Text style={styles.label}>Which plant?</Text>
-          <Choices values={plants.map((p) => String(p.id))} labels={Object.fromEntries(plants.map((p) => [String(p.id), `${icons[p.species] ?? "🌱"} ${p.name}`]))} value={plantId} onChange={setPlantId} />
+          <Choices values={plants.map((p) => String(p.id))} labels={Object.fromEntries(plants.map((p) => [String(p.id), p.name]))} value={plantId} onChange={setPlantId} />
         </>
       )}
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}

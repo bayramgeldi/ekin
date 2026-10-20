@@ -103,7 +103,7 @@ class AiPlantProfilesTest extends TestCase
 
     public function test_identify_respects_the_allowance_and_login(): void
     {
-        config(['garden.ai_monthly_allowance' => 2]);
+        config(['garden.ai_free_allowance' => 2]);
         $this->reply(['is_plant' => true, 'candidates' => [$this->candidate()]]);
         $this->identify()->assertOk()->assertJsonPath('mode', 'limit');
         Http::assertNothingSent();

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { api, IdentifyCandidate, IdentifyResult } from "./api";
+import { IdentifyCandidate, IdentifyResult, uploadApi } from "./api";
 import { Button } from "./components";
 import { photoForm, pickPhoto } from "./photo";
 import { success } from "./ui";
@@ -31,7 +31,7 @@ export default function IdentifyPhoto({ onPick }: { onPick: (candidate: Identify
       const uri = await pickPhoto(source);
       if (!uri) return;
       setBusy(true);
-      const found = await api<IdentifyResult>("/plants/identify", await photoForm(uri), "POST");
+      const found = await uploadApi<IdentifyResult>("/plants/identify", await photoForm(uri));
       setResult(found);
       if (found.candidates.length) success();
     } catch (e) {

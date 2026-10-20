@@ -166,7 +166,7 @@ class AiStreamingTest extends TestCase
 
     public function test_allowance_is_counted_per_month_and_over_it_features_use_rules_without_calling_the_provider(): void
     {
-        config(['garden.ai_monthly_allowance' => 4]);
+        config(['garden.ai_free_allowance' => 4]);
         $user = User::first();
         AiUsage::create(['user_id' => $user->id, 'feature' => 'helper', 'units' => 1, 'created_at' => now()->subMonths(2)]);
         $this->withToken($this->token)->getJson('/api/ai/usage')->assertOk()->assertJsonPath('used', 0)->assertJsonPath('limit', 4);

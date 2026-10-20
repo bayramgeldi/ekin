@@ -2,13 +2,15 @@ import React, { useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { useApp } from "../AppContext";
 import ArchivePanel from "../ArchivePanel";
-import { Button, icons } from "../components";
+import { Button } from "../components";
 import GrowthCard from "../GrowthCard";
 import Journal from "../Journal";
 import PlantEvents from "../PlantEvents";
 import { s } from "../styles";
 import { Sheet } from "../ui";
 import WhySchedule from "../WhySchedule";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { PlantIcon, plantIconKey } from "../plantIcons";
 
 /** Everything about one plant: its growth stage, upcoming care, schedule, companions, journal and actions. */
 export default function PlantSheet({ plantId, onClose }: { plantId: number | null; onClose: () => void }) {
@@ -30,7 +32,7 @@ export default function PlantSheet({ plantId, onClose }: { plantId: number | nul
         <>
           <View style={{ alignItems: "center", gap: 6 }}>
             <View style={s.detailArt}>
-              <Text style={{ fontSize: 56 }}>{icons[plant.species] || "🌱"}</Text>
+              <PlantIcon species={plant.species} iconKey={plantIconKey(plant)} size={64} />
             </View>
             <Text style={s.detailName}>{plant.name}</Text>
             <Text style={s.muted}>
@@ -64,8 +66,14 @@ export default function PlantSheet({ plantId, onClose }: { plantId: number | nul
           {!!companions && (companions.good.length > 0 || companions.avoid.length > 0) && (
             <View style={s.card}>
               <Text style={s.label}>Neighbours</Text>
-              {companions.good.length > 0 && <Text style={s.body}>🌿 Grows well with {companions.good.map(labelOf).join(", ")}.</Text>}
-              {companions.avoid.length > 0 && <Text style={s.body}>⚠️ Best kept apart from {companions.avoid.map(labelOf).join(", ")}.</Text>}
+              {companions.good.length > 0 && <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+                  <MaterialCommunityIcons name="leaf" size={18} color="#4f8a4b" style={{ marginTop: 2 }} />
+                  <Text style={[s.body, { flex: 1 }]}>Grows well with {companions.good.map(labelOf).join(", ")}.</Text>
+                </View>}
+              {companions.avoid.length > 0 && <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+                  <MaterialCommunityIcons name="alert-outline" size={18} color="#b0732a" style={{ marginTop: 2 }} />
+                  <Text style={[s.body, { flex: 1 }]}>Best kept apart from {companions.avoid.map(labelOf).join(", ")}.</Text>
+                </View>}
               <Text style={s.small}>General companion-planting guidance; results vary with variety and spacing.</Text>
             </View>
           )}

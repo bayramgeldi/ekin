@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import { notifyAiBlock } from "./aiBlock";
 import { parseSse, StreamEvent } from "./stream";
 
 export type Task = {
@@ -15,6 +16,8 @@ export type PlantProfile = {
   label: string;
   scientific_name?: string | null;
   template?: string;
+  /** The key of this plant's shared drawing (set by the server once the plant is saved). */
+  icon_key?: string;
   watering_days: number;
   light: "sun" | "partial" | "shade";
   tip: string;
@@ -90,10 +93,23 @@ export type User = {
   reminder_hour?: number;
   weekly_digest?: boolean;
   planting_reminders?: boolean;
+  is_pro?: boolean;
   /** Whether AI-written explanations are added to planting suggestions (they cost AI calls). */
   ai_explanations?: boolean;
 };
-export type AiUsage = { used: number; limit: number; resets_at: string };
+export type AiUsage = {
+  used: number;
+  limit: number;
+  resets_at: string;
+  plan: "free" | "pro";
+  plan_expires_at: string | null;
+  /** Why AI cannot be used right now, if it cannot: an unconfirmed account, or the month's allowance used up. */
+  blocked: "verify" | "limit" | null;
+  free_limit: number;
+  pro_limit: number;
+  /** True on a development server: the paywall then offers a button that grants Pro without paying. */
+  dev_unlock: boolean;
+};
 export type Garden = { user: User; spaces: Space[]; archived_count?: number };
 export type Catalogue = Record<
   string,
@@ -311,19 +327,19 @@ export async function api<T>(
   method?: string,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions", "/digest/summary", "/plants/identify"].includes(path) || path.endsWith("/events/advice") || path.endsWith("/symptoms/explain") || path.endsWith("/history/lessons") ? 50000 : 45000);
+  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions", "/digest/summary"].includes(path) || path.endsWith("/events/advice") || path.endsWith("/symptoms/explain") || path.endsWith("/history/lessons") ? 50000 : 45000);
   try {
     const response = await fetch(base + path, {
       method: method || (body ? "POST" : "GET"),
       signal: controller.signal,
       headers: {
         Accept: "application/json",
-        // A FormData body (a photo upload) sets its own multipart Content-Type.
-        ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+        "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
+      ...(body ? { body: JSON.stringify(body) } : {}),
     });
+    notifyAiBlock(response.headers.get("X-Ai-Block"));
     if (response.status === 204) return undefined as T;
     const data = await response.json();
     if (!response.ok)
@@ -380,6 +396,7 @@ export function streamApi<T extends Record<string, unknown>>(
         else if (event.type === "error") finish(() => reject(new Error(event.message || "Something went wrong.")));
         else if (event.type === "done") {
           const { type: _type, ...result } = event;
+          notifyAiBlock((result as { ai_block?: unknown }).ai_block);
           finish(() => resolve(result as T));
         }
       }
@@ -412,5 +429,33 @@ export function streamApi<T extends Record<string, unknown>>(
     xhr.onabort = () => finish(() => reject(new Error("Stopped.")));
     signal?.addEventListener("abort", () => xhr.abort());
     xhr.send(input.form ?? (input.json !== undefined ? JSON.stringify(input.json) : undefined));
+  });
+}
+
+/**
+ * Upload a photo (multipart) and read the JSON reply. XMLHttpRequest is used instead of fetch because Expo's fetch rejects the
+ * {uri, name, type} file descriptor that React Native uses for local files ("Unsupported FormDataPart implementation").
+ */
+export function uploadApi<T>(path: string, form: FormData): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", base + path);
+    xhr.setRequestHeader("Accept", "application/json");
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.timeout = 60000;
+    xhr.onload = () => {
+      let data: any = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        // Not JSON: fall through to the generic message.
+      }
+      notifyAiBlock(xhr.getResponseHeader("X-Ai-Block") ?? data?.ai_block);
+      if (xhr.status >= 200 && xhr.status < 300 && data) resolve(data as T);
+      else reject(new Error(data?.errors ? (Object.values(data.errors).flat() as string[]).join("\n") : data?.message || "Request failed."));
+    };
+    xhr.onerror = () => reject(new Error(NETWORK_ERROR));
+    xhr.ontimeout = () => reject(new Error(NETWORK_ERROR));
+    xhr.send(form);
   });
 }

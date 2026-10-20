@@ -19,9 +19,13 @@ x-api-environment: &api-environment
   AI_MODEL: ${AI_MODEL:-gemini-3.1-flash-lite}
   AI_API_KEY: ${AI_API_KEY:-}
   AI_REASONING: ${AI_REASONING-minimal}
+  AI_ICON_MODEL: ${AI_ICON_MODEL:-gemini-3.6-flash}
   AI_MAX_TOKENS: ${AI_MAX_TOKENS:-1024}
   AI_TIMEOUT: ${AI_TIMEOUT:-40}
   AI_MONTHLY_ALLOWANCE: ${AI_MONTHLY_ALLOWANCE:-200}
+  AI_FREE_MONTHLY_ALLOWANCE: ${AI_FREE_MONTHLY_ALLOWANCE:-20}
+  AI_REQUIRE_VERIFIED: ${AI_REQUIRE_VERIFIED:-true}
+  ENTITLEMENT_DEV_UNLOCK: ${ENTITLEMENT_DEV_UNLOCK:-false}
   AI_PHOTO_UNITS: ${AI_PHOTO_UNITS:-3}
   EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
   # Several worker processes so one slow request (an AI call can take a minute) does not block everyone else.

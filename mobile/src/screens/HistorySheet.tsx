@@ -3,12 +3,13 @@ import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-nativ
 import { useApp } from "../AppContext";
 import { api, PlantHistory } from "../api";
 import { REASON_LABELS } from "../ArchivePanel";
-import { Button, confirmDelete, icons } from "../components";
+import { Button, confirmDelete } from "../components";
 import { dateInZone } from "../PlantSuggestions";
 import { GrowthChart } from "../GrowthCard";
 import Journal from "../Journal";
 import { s } from "../styles";
 import { tap, Sheet, SkeletonRows } from "../ui";
+import { PlantIcon } from "../plantIcons";
 
 const date = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
@@ -89,7 +90,7 @@ export default function HistorySheet({ plantId, onClose }: { plantId: number | n
         <>
           <View style={{ alignItems: "center", gap: 6 }}>
             <View style={s.detailArt}>
-              <Text style={{ fontSize: 56 }}>{icons[p.species] || "🌱"}</Text>
+              <PlantIcon species={p.species} size={64} />
             </View>
             <Text style={s.detailName}>{p.name}</Text>
             <Text style={s.muted}>
@@ -141,7 +142,7 @@ export default function HistorySheet({ plantId, onClose }: { plantId: number | n
               <View style={{ gap: 4 }}>
                 <Text style={s.label}>Stages you recorded</Text>
                 {stats.milestones.map((m) => (
-                  <Text key={m.stage + m.date} style={s.body}>🎯 {m.label} · day {m.day}</Text>
+                  <Text key={m.stage + m.date} style={s.body}>{m.label} · day {m.day}</Text>
                 ))}
               </View>
             )}

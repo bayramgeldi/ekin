@@ -129,11 +129,11 @@ export function Sheet({ visible, title, onClose, action, closeLabel = "Cancel", 
   );
 }
 
-/** Tappable list row with a leading emoji badge and a chevron. */
-export function ListRow({ icon, title, subtitle, meta, onPress }: { icon: string; title: string; subtitle?: string; meta?: string; onPress: () => void }) {
+/** Tappable list row with a leading icon badge and a chevron. */
+export function ListRow({ icon, title, subtitle, meta, onPress }: { icon: React.ReactNode; title: string; subtitle?: string; meta?: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => { tap(); onPress(); }} style={({ pressed }) => [styles.row, pressed && { backgroundColor: "#f2f5ea" }]}>
-      <View style={styles.rowIcon}><Text style={{ fontSize: 26 }}>{icon}</Text></View>
+      <View style={styles.rowIcon}>{icon}</View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.rowTitle} numberOfLines={1}>{title}</Text>
         {!!subtitle && <Text style={styles.rowSub} numberOfLines={1}>{subtitle}</Text>}

@@ -12,7 +12,8 @@
     "export:web": "expo export --platform web",
     "test:suggestions": "node tests/plant-suggestions.cjs",
     "test:reminders": "node tests/reminder-plan.cjs",
-    "test:stream": "node tests/stream.cjs"
+    "test:stream": "node tests/stream.cjs",
+    "test:aiblock": "node tests/ai-block.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.17",
@@ -36,6 +37,7 @@
     "react-native": "0.86.3",
     "react-native-maps": "1.27.2",
     "react-native-safe-area-context": "~5.7.0",
+    "react-native-svg": "15.15.4",
     "react-native-web": "~0.21.4",
     "react-native-webview": "13.16.1"
   },

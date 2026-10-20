@@ -1,12 +1,14 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { useApp } from "../AppContext";
-import { Button, icons } from "../components";
+import { Button } from "../components";
 import DigestCard from "../DigestCard";
 import EventReminders from "../EventReminders";
 import { s } from "../styles";
 import { Group, ListRow } from "../ui";
 import type { PlantWithSpace } from "../api";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { PlantIcon, plantIconKey } from "../plantIcons";
 
 const nextCheck = (plant: PlantWithSpace) => {
   const open = plant.tasks.filter((t) => !t.completed_at).sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at))[0];
@@ -41,7 +43,7 @@ export default function GardenScreen({ onOpenPlant }: { onOpenPlant: (plantId: n
       <DigestCard refreshKey={app.dataVersion} />
       {!app.plants.length ? (
         <View style={s.empty}>
-          <Text style={{ fontSize: 56 }}>🪴</Text>
+          <MaterialCommunityIcons name="sprout" size={56} color="#4f8a4b" />
           <Text style={s.sectionTitle}>Every garden starts with one plant.</Text>
           <Text style={[s.muted, { textAlign: "center" }]}>Add a pot or draw a plot, then choose what you’re growing.</Text>
           <Button title="Plant the first seed" onPress={app.openPlantForm} />
@@ -54,7 +56,7 @@ export default function GardenScreen({ onOpenPlant }: { onOpenPlant: (plantId: n
             {app.plants.map((plant) => (
               <ListRow
                 key={plant.id}
-                icon={icons[plant.species] || "🌱"}
+                icon={<PlantIcon species={plant.species} iconKey={plantIconKey(plant)} size={34} />}
                 title={plant.name}
                 subtitle={`${app.catalogue[plant.species]?.label ?? plant.species} · ${plant.space.name}`}
                 meta={[plant.stage ? `${plant.stage.label} · ${plant.stage.season ?? plant.stage.age_label ?? `day ${plant.stage.age_days}`}` : "", nextCheck(plant)].filter(Boolean).join(" · ")}

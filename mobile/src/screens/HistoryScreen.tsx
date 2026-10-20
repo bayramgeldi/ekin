@@ -3,9 +3,10 @@ import { Text, View } from "react-native";
 import { useApp } from "../AppContext";
 import { api, ArchivedPlant, Insights } from "../api";
 import { REASON_LABELS } from "../ArchivePanel";
-import { icons } from "../components";
 import { s } from "../styles";
 import { Group, ListRow, SkeletonRows } from "../ui";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { PlantIcon } from "../plantIcons";
 
 /** Archived plants and what past seasons have taught, so each new planting can start wiser than the last. */
 export default function HistoryScreen({ onOpen }: { onOpen: (plantId: number) => void }) {
@@ -34,7 +35,7 @@ export default function HistoryScreen({ onOpen }: { onOpen: (plantId: number) =>
   if (!rows.length) {
     return (
       <View style={s.empty}>
-        <Text style={{ fontSize: 56 }}>📦</Text>
+        <MaterialCommunityIcons name="archive-outline" size={56} color="#8b9484" />
         <Text style={s.sectionTitle}>Nothing archived yet.</Text>
         <Text style={[s.muted, { textAlign: "center" }]}>
           When a plant finishes its season, archive it from its page. Its checks, harvests and notes are kept here so you can learn from them.
@@ -49,9 +50,10 @@ export default function HistoryScreen({ onOpen }: { onOpen: (plantId: number) =>
           <Text style={s.sectionLabel}>What past seasons taught</Text>
           {insights.species.map((sp) => (
             <View key={sp.species} style={s.card}>
-              <Text style={s.sectionTitle}>
-                {icons[sp.species] || "🌱"} {sp.label}
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <PlantIcon species={sp.species} size={26} />
+                <Text style={s.sectionTitle}>{sp.label}</Text>
+              </View>
               <Text style={s.muted}>
                 {sp.plants} {sp.plants === 1 ? "plant" : "plants"}
                 {sp.finished ? ` · ${sp.finished} finished` : ""}
@@ -71,7 +73,7 @@ export default function HistoryScreen({ onOpen }: { onOpen: (plantId: number) =>
         {rows.map((plant) => (
           <ListRow
             key={plant.id}
-            icon={icons[plant.species] || "🌱"}
+            icon={<PlantIcon species={plant.species} size={34} />}
             title={plant.name}
             subtitle={`${plant.archive_reason ? REASON_LABELS[plant.archive_reason] : "Archived"} · ${plant.days_grown} days`}
             meta={`${plant.harvests} ${plant.harvests === 1 ? "harvest" : "harvests"} · ${plant.checks_done} soil checks${plant.space_name ? ` · ${plant.space_name}` : ""}`}

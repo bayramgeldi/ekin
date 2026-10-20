@@ -90,3 +90,4 @@ Users can download their data and delete their account from the Account page. De
 - Usage is in the `ai_usage` table (feature, units, prompt and completion tokens): for example `SELECT date_trunc('month', created_at) m, sum(units), sum(prompt_tokens), sum(completion_tokens) FROM ai_usage GROUP BY 1`.
 - If Google retires `AI_MODEL`, requests fail and every feature falls back to rule text. Change `AI_MODEL` and restart the API.
 - Streaming holds one PHP worker for the length of an answer (a few seconds). Rate limits per person keep that bounded; behind a proxy keep response buffering off (the API sends `X-Accel-Buffering: no`).
+- AI access: `AI_REQUIRE_VERIFIED` (leave on in production), `AI_FREE_MONTHLY_ALLOWANCE` and `AI_MONTHLY_ALLOWANCE`. `ENTITLEMENT_DEV_UNLOCK` must stay `false` anywhere real people sign up: it lets any signed-in account grant itself Pro. To grant Pro by hand: `UPDATE users SET plan='pro', plan_expires_at=NULL WHERE email='...'`.

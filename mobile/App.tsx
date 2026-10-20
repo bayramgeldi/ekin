@@ -31,6 +31,9 @@ import { SharingPanel } from "./src/Sharing";
 import { s } from "./src/styles";
 import UndoBanner from "./src/UndoBanner";
 import { RoundButton, ScreenHeader, Sheet, Skeleton, SkeletonRows, TabBar, TabItem, success } from "./src/ui";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import AiGate from "./src/AiGate";
+import { loadPlantIcons } from "./src/plantIcons";
 
 const labels: Record<Page, string> = {
   garden: "My garden",
@@ -108,6 +111,7 @@ function AppScreen() {
     setEvents(ev);
     setOfflineSince(null);
     setDataVersion((v) => v + 1);
+    loadPlantIcons(true);
     saveSnapshot(g, c, ev);
     try {
       if (Platform.OS !== "web" && (await Notifications.getPermissionsAsync()).granted) setNotice(await syncReminders(g, ev));
@@ -143,6 +147,10 @@ function AppScreen() {
 
   const forms = useForms({ garden, run, load, setNotice, offerUndo: (message, restore) => setUndo({ message, restore }) });
 
+  // Saved plant drawings appear straight away, even before sign-in (the onboarding shows plants too).
+  useEffect(() => {
+    loadPlantIcons();
+  }, []);
   useEffect(() => {
     setupNotificationCategories().catch(() => {});
     restoreToken()
@@ -328,7 +336,7 @@ function AppScreen() {
         <ScrollView contentContainerStyle={[s.auth, { paddingTop: insets.top + 24 }]} keyboardShouldPersistTaps="handled">
           <Text style={s.brand}>✳ Ekin</Text>
           <View style={s.authHero}>
-            <Text style={{ fontSize: 68 }}>🌱</Text>
+            <MaterialCommunityIcons name="sprout" size={68} color="#4f8a4b" />
             <Text style={s.heroTitle}>A little care.{"\n"}A lot of growth.</Text>
             <Text style={s.subtitle}>Your plants, your space, your local weather. Make growing a daily joy.</Text>
           </View>
@@ -562,6 +570,7 @@ function AppScreen() {
         <TabBar tabs={tabs} active={page === "helper" || page === "history" ? "garden" : page} onChange={(key) => { setPage(key); forms.setForm(null); if (key === "suggestions") setSuggestSpace(""); }} />
         <FormSheets forms={forms} catalogue={catalogue} spaces={garden.spaces} busy={busy} error={error} notice={notice} />
         <PlantSheet plantId={detailPlant} onClose={() => setDetailPlant(null)} />
+        <AiGate goToAccount={() => setPage("account")} onPlanChanged={() => { load().catch(() => {}); }} />
         <HistorySheet plantId={historyPlant} onClose={() => setHistoryPlant(null)} />
         <Sheet visible={!!shareTarget} title={shareTarget ? (shareTarget.role === "member" ? "People" : `Share ${shareTarget.name}`) : ""} closeLabel="Done" onClose={() => setShareTarget(null)}>
           {shareTarget && <SharingPanel space={shareTarget} meId={garden.user.id} onChanged={() => { load().catch(() => {}); }} />}

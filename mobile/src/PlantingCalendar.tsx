@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { api, CalendarResult, Space } from "./api";
-import { Button, Choices, icons } from "./components";
+import { Button, Choices } from "./components";
 import { SkeletonRows, tap } from "./ui";
+import { PlantIcon } from "./plantIcons";
 
 const FIT = { good_fit: "Good fit", conditional_fit: "Conditional fit" } as const;
 
@@ -60,7 +61,7 @@ export default function PlantingCalendar({ spaces, onPlant }: {
               {!month.crops.length && <Text style={styles.muted}>Nothing in this catalogue suits {data.space_name} in this month. Try a different space or month.</Text>}
               {month.crops.map((crop) => (
                 <View key={crop.species} style={styles.crop}>
-                  <Text style={{ fontSize: 28 }}>{icons[crop.species] ?? "🌱"}</Text>
+                  <PlantIcon species={crop.species} size={34} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.cropName}>{crop.label}</Text>
                     <Text style={styles.cropMeta}>{crop.difficulty} · {FIT[crop.suitability]} · harvest in about {crop.harvest_days.join("–")} days</Text>

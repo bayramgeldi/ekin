@@ -3,8 +3,9 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { api, JournalItem } from "./api";
 import { confirmDelete } from "./components";
 import { SkeletonRows, success, tap } from "./ui";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
-const ICON: Record<JournalItem["type"], string> = { planted: "🌱", check: "✅", note: "📝", harvest: "🧺", milestone: "🎯", measurement: "📏", archived: "📦" };
+const ICON: Record<JournalItem["type"], React.ComponentProps<typeof MaterialCommunityIcons>["name"]> = { planted: "sprout", check: "check-circle-outline", note: "note-text-outline", harvest: "basket-outline", milestone: "flag-checkered", measurement: "ruler", archived: "archive-outline" };
 
 /** A plant's timeline: planting, every soil check with what the soil was like, and the user's own notes and harvests. */
 export default function Journal({ plantId, readOnly = false, version = 0 }: { plantId: number; readOnly?: boolean; version?: number }) {
@@ -58,7 +59,7 @@ export default function Journal({ plantId, readOnly = false, version = 0 }: { pl
       <View style={styles.kinds}>
         {(["note", "harvest"] as const).map((k) => (
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: kind === k }} onPress={() => { tap(); setKind(k); }} style={[styles.kind, kind === k && styles.kindOn]}>
-            <Text style={[styles.kindText, kind === k && { color: "#fff" }]}>{k === "note" ? "📝 Note" : "🧺 Harvest"}</Text>
+            <Text style={[styles.kindText, kind === k && { color: "#fff" }]}>{k === "note" ? "Note" : "Harvest"}</Text>
           </Pressable>
         ))}
       </View>
@@ -80,7 +81,7 @@ export default function Journal({ plantId, readOnly = false, version = 0 }: { pl
       {!items && !error && <SkeletonRows count={3} />}
       {items?.map((item) => (
         <View key={item.id} style={styles.item}>
-          <Text style={{ fontSize: 20 }}>{ICON[item.type]}</Text>
+          <MaterialCommunityIcons name={ICON[item.type]} size={22} color="#4f8a4b" />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.body}>{item.body}</Text>
             <Text style={styles.meta}>

@@ -27,10 +27,31 @@ class AiClient
         return $this;
     }
 
-    /** Calls per month a person may use; photos count more. */
-    public static function allowance(): int
+    /** Calls per month a person may use (Pro gets more than free); photos count more. */
+    public static function allowance(?User $user = null): int
     {
-        return max(0, (int) config('garden.ai_monthly_allowance'));
+        return max(0, (int) config($user !== null && $user->isPro() ? 'garden.ai_monthly_allowance' : 'garden.ai_free_allowance'));
+    }
+
+    /**
+     * Why AI cannot be used for this person right now: "verify" (no confirmed email or Google sign-in yet), "limit" (this month's
+     * allowance is used up) or null if it can. `$units` is what the next call would cost.
+     */
+    public static function blockFor(User $user, int $units = 1): ?string
+    {
+        if (! $user->canUseAi()) {
+            return 'verify';
+        }
+
+        return self::usedThisMonth($user) + $units > self::allowance($user) ? 'limit' : null;
+    }
+
+    private ?string $blocked = null;
+
+    /** The reason the last call was refused without reaching the provider, if it was ("verify" or "limit"). */
+    public function blocked(): ?string
+    {
+        return $this->blocked;
     }
 
     public static function usedThisMonth(User $user): int
@@ -38,13 +59,30 @@ class AiClient
         return (int) AiUsage::where('user_id', $user->id)->where('created_at', '>=', now()->startOfMonth())->sum('units');
     }
 
-    public function complete(array $messages, int $timeout = 30, ?array $schema = null): ?string
+    /**
+     * Run work that is the service's own (not a person's request), such as drawing a shared plant icon, so it is not counted
+     * against anyone's monthly allowance.
+     */
+    public function unmetered(callable $work): mixed
+    {
+        [$user, $feature] = [$this->user, $this->feature];
+        $this->user = null;
+        try {
+            return $work();
+        } finally {
+            $this->user = $user;
+            $this->feature = $feature;
+        }
+    }
+
+    /** @param array{model?: string, reasoning?: string, max_tokens?: int} $options per-call overrides of the configured model, thinking effort and output size */
+    public function complete(array $messages, int $timeout = 30, ?array $schema = null, array $options = []): ?string
     {
         if (! $this->ready($messages)) {
             return null;
         }
         try {
-            $body = $this->body($messages, $schema);
+            $body = $this->body($messages, $schema, $options);
             $json = $this->client($timeout)->post($this->url(), $body)->throw()->json();
             $answer = $json['choices'][0]['message']['content'] ?? null;
             $text = is_string($answer) && trim($answer) !== '' ? trim($answer) : null;
@@ -114,7 +152,12 @@ class AiClient
             return false;
         }
 
-        return $this->user === null || self::usedThisMonth($this->user) + $this->units($messages) <= self::allowance();
+        if ($this->user === null) {
+            return true;
+        }
+        $this->blocked = self::blockFor($this->user, $this->units($messages)) ?? $this->blocked;
+
+        return self::blockFor($this->user, $this->units($messages)) === null;
     }
 
     private function client(int $timeout)
@@ -132,15 +175,18 @@ class AiClient
         return rtrim(config('garden.ai_base_url'), '/').'/chat/completions';
     }
 
-    private function body(array $messages, ?array $schema): array
+    private function body(array $messages, ?array $schema, array $options = []): array
     {
-        $body = ['model' => config('garden.ai_model'), 'messages' => $messages, 'max_tokens' => (int) config('garden.ai_max_tokens')];
-        if ($effort = config('garden.ai_reasoning')) {
+        $body = ['model' => $options['model'] ?? config('garden.ai_model'), 'messages' => $messages, 'max_tokens' => (int) config('garden.ai_max_tokens')];
+        if ($effort = $options['reasoning'] ?? config('garden.ai_reasoning')) {
             $body['reasoning_effort'] = $effort;
         }
         if ($schema) {
             $body['max_tokens'] = $body['max_tokens'] * 2;
             $body['response_format'] = ['type' => 'json_schema', 'json_schema' => ['name' => 'plant_explanations', 'strict' => true, 'schema' => $schema]];
+        }
+        if (isset($options['max_tokens'])) {
+            $body['max_tokens'] = (int) $options['max_tokens'];
         }
 
         return $body;

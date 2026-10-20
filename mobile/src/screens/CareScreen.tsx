@@ -1,11 +1,12 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { useApp } from "../AppContext";
-import { Button, Choices, REMINDER_HOURS, hourLabel, icons } from "../components";
+import { Button, Choices, REMINDER_HOURS, hourLabel } from "../components";
 import EventReminders from "../EventReminders";
 import { notificationStatusText, syncReminders } from "../notifications";
 import { s } from "../styles";
 import WhySchedule from "../WhySchedule";
+import { PlantIcon, plantIconKey } from "../plantIcons";
 
 export default function CareScreen() {
   const app = useApp();
@@ -44,9 +45,10 @@ export default function CareScreen() {
         return (
           <View style={s.card} key={task.id}>
             <View style={s.row}>
-              <Text style={s.sectionTitle}>
-                {icons[plant.species] || "🌱"} {plant.name}
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                <PlantIcon species={plant.species} iconKey={plantIconKey(plant)} size={28} />
+                <Text style={s.sectionTitle}>{plant.name}</Text>
+              </View>
               <Text style={overdue ? s.due : s.muted}>{overdue ? "Due now" : new Date(task.due_at).toLocaleDateString()}</Text>
             </View>
             <Text style={s.muted}>

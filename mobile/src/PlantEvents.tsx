@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { SkeletonRows } from "./ui";
 import { api } from "./api";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 type PlantEvent = {
   id: string;
@@ -15,7 +16,7 @@ type PlantEvent = {
 };
 type EventsResult = { plant_id: number; today: string; mode: "rules" | "ai"; events: PlantEvent[] };
 
-const icon = { watering: "💧", maintenance: "✂️", weather: "🌦️" } as const;
+const icon = { watering: "water-outline", maintenance: "content-cut", weather: "weather-partly-cloudy" } as const;
 
 function when(date: string, today: string, overdue: boolean): string {
   if (overdue) return "Overdue";
@@ -73,7 +74,10 @@ export default function PlantEvents({ plantId, defaultOpen = false }: { plantId:
           {data?.events.map((event) => (
             <View key={event.id} style={styles.event}>
               <View style={styles.row}>
-                <Text style={styles.title}>{icon[event.type]} {event.title}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <MaterialCommunityIcons name={icon[event.type]} size={18} color="#4f8a4b" />
+                  <Text style={[styles.title, { flex: 1 }]}>{event.title}</Text>
+                </View>
                 <Text style={[styles.small, event.overdue && styles.due]}>{when(event.date, data.today, event.overdue)}</Text>
               </View>
               <Text style={styles.body}>{event.advice}</Text>
