@@ -6,13 +6,14 @@ type Props = {
   busy: boolean;
   googleProblem: string | null;
   onLinkGoogle: () => void;
+  onSignOut: () => void;
   onSignOutEverywhere: () => void;
   onExport: () => void;
   onDeleteWithPassword: (password: string) => void;
   onDeleteWithGoogle: () => void;
 };
 
-export default function Account({ user, busy, googleProblem, onLinkGoogle, onSignOutEverywhere, onExport, onDeleteWithPassword, onDeleteWithGoogle }: Props) {
+export default function Account({ user, busy, googleProblem, onLinkGoogle, onSignOut, onSignOutEverywhere, onExport, onDeleteWithPassword, onDeleteWithGoogle }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
   const button = (title: string, onPress: () => void, opts: { quiet?: boolean; danger?: boolean; disabled?: boolean } = {}) => (
@@ -23,7 +24,6 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onSig
   );
   return (
     <View style={styles.stack}>
-      <Text style={styles.heroTitle}>Your account</Text>
       <View style={styles.card}>
         <Text style={styles.heading}>{user.name}</Text>
         <Text style={styles.muted}>{user.email}</Text>
@@ -33,6 +33,7 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onSig
       </View>
       <View style={styles.card}>
         <Text style={styles.heading}>Sessions</Text>
+        {button("Sign out", onSignOut, { quiet: true })}
         <Text style={styles.body}>Signed in on a lost or shared device? Sign out of every device at once.</Text>
         {button("Sign out everywhere", onSignOutEverywhere, { quiet: true })}
       </View>

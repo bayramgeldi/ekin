@@ -24,14 +24,17 @@ function when(date: string, today: string, overdue: boolean): string {
   return `In ${days} days`;
 }
 
-export default function PlantEvents({ plantId }: { plantId: number }) {
-  const [open, setOpen] = useState(false);
+export default function PlantEvents({ plantId, defaultOpen = false }: { plantId: number; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState<EventsResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [explaining, setExplaining] = useState(false);
   const [error, setError] = useState("");
   const generation = useRef(0);
-  useEffect(() => () => { generation.current++; }, []);
+  useEffect(() => {
+    if (defaultOpen) request(false);
+    return () => { generation.current++; };
+  }, []);
 
   async function request(ai: boolean) {
     const ticket = ++generation.current;

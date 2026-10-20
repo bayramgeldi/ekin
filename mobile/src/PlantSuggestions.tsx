@@ -36,7 +36,6 @@ export default function PlantSuggestions({ spaces, initialSpace, onChoose, onCre
   }
   const button = (title: string, onPress: () => void, disabled = false) => <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.button, disabled && { opacity: .5 }]}><Text style={styles.buttonText}>{title}</Text></Pressable>;
   return <View style={styles.stack}>
-    <Text style={styles.title}>What can I grow?</Text>
     <Text>Find edible plants for your space and planting date, from easy to hard.</Text>
     {!spaces.length ? <View style={styles.card}><Text>Create a growing space first so Ekin can check light, size and local conditions.</Text>{button("Add a growing space", onCreate)}</View> : <>
       <Text style={styles.heading}>Growing space</Text>

@@ -102,3 +102,9 @@ Problems found and fixed while verifying: the coordinate migration briefly reset
 
 Not verified: any screen or interaction in the app (no UI, browser or device tests were run), notification delivery, Google sign-in and Maps, the shell scripts on another operating system, the CI workflow on GitHub, and sending real reset emails.
 
+## Native-style interface redesign
+
+The signed-in app now follows mobile conventions instead of a web page layout: a bottom tab bar with icons and a due-count badge (Garden, Care, Grow, Spaces, Account), a large-title header that respects the status bar and notch, forms and plant details in slide-up sheets with Cancel and Save in the header, plants as a tappable list that opens a detail sheet, pull-to-refresh instead of a Refresh button, readable chip labels, touch targets of at least 44 to 48 points, press feedback and light haptics. The plant helper is reached from a plant's detail sheet, and Sign out moved to the Account tab. The signed-out screens and onboarding also respect the status bar. New dependencies, all included in Expo Go: `react-native-safe-area-context`, `@expo/vector-icons` and `expo-haptics`.
+
+Checked: `npm run typecheck`, `npx expo install --check`, the reminder logic test, and Expo web, iOS and Android exports all pass. Not checked: how any screen actually looks or behaves. No UI, browser or device tests were run, so spacing, the sheets on a real phone and the Android appearance are unverified and likely need a pass of adjustments after a look on the device. `npm run test:suggestions` loads the suggestions screen and was not run.
+
