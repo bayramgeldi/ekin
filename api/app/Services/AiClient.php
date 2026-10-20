@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AiUsage;
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Talks to any OpenAI-compatible chat API: Gemini by default, or a local server such as LM Studio.
+ * Every method returns null instead of throwing, so callers fall back to rule text.
+ *
+ * When a user is set (the `ai` route middleware does this) each call is counted against their monthly allowance, and an
+ * exhausted allowance returns null without calling the provider.
+ */
+class AiClient
+{
+    private ?User $user = null;
+
+    private string $feature = 'ai';
+
+    public function forUser(?User $user, string $feature = 'ai'): static
+    {
+        $this->user = $user;
+        $this->feature = mb_substr($feature, 0, 60);
+
+        return $this;
+    }
+
+    /** Calls per month a person may use; photos count more. */
+    public static function allowance(): int
+    {
+        return max(0, (int) config('garden.ai_monthly_allowance'));
+    }
+
+    public static function usedThisMonth(User $user): int
+    {
+        return (int) AiUsage::where('user_id', $user->id)->where('created_at', '>=', now()->startOfMonth())->sum('units');
+    }
+
+    public function complete(array $messages, int $timeout = 30, ?array $schema = null): ?string
+    {
+        if (! $this->ready($messages)) {
+            return null;
+        }
+        try {
+            $body = $this->body($messages, $schema);
+            $json = $this->client($timeout)->post($this->url(), $body)->throw()->json();
+            $answer = $json['choices'][0]['message']['content'] ?? null;
+            $text = is_string($answer) && trim($answer) !== '' ? trim($answer) : null;
+            if ($text !== null) {
+                $this->record($messages, $json['usage'] ?? null);
+            }
+
+            return $text;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Stream a free-text answer. `$onDelta` receives each piece as it arrives; the full text is returned at the end, or null
+     * if nothing usable came back (the caller then sends its fallback, replacing anything already shown).
+     */
+    public function stream(array $messages, callable $onDelta, int $timeout = 60): ?string
+    {
+        if (! $this->ready($messages)) {
+            return null;
+        }
+        try {
+            $body = $this->body($messages, null) + ['stream' => true, 'stream_options' => ['include_usage' => true]];
+            $stream = $this->client($timeout)->withOptions(['stream' => true])->post($this->url(), $body)->throw()->toPsrResponse()->getBody();
+            $text = '';
+            $usage = null;
+            $buffer = '';
+            while (! $stream->eof()) {
+                $buffer .= $stream->read(1024);
+                while (($end = strpos($buffer, "\n")) !== false) {
+                    $line = trim(substr($buffer, 0, $end));
+                    $buffer = substr($buffer, $end + 1);
+                    if (! str_starts_with($line, 'data:')) {
+                        continue;
+                    }
+                    $payload = trim(substr($line, 5));
+                    if ($payload === '[DONE]') {
+                        break 2;
+                    }
+                    $chunk = json_decode($payload, true);
+                    if (! is_array($chunk)) {
+                        continue;
+                    }
+                    $usage = $chunk['usage'] ?? $usage;
+                    $piece = $chunk['choices'][0]['delta']['content'] ?? null;
+                    if (is_string($piece) && $piece !== '') {
+                        $text .= $piece;
+                        $onDelta($piece);
+                    }
+                }
+            }
+            if (trim($text) === '') {
+                return null;
+            }
+            $this->record($messages, $usage);
+
+            return trim($text);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function ready(array $messages): bool
+    {
+        if (! config('garden.ai_base_url') || ! config('garden.ai_model')) {
+            return false;
+        }
+
+        return $this->user === null || self::usedThisMonth($this->user) + $this->units($messages) <= self::allowance();
+    }
+
+    private function client(int $timeout)
+    {
+        $client = Http::connectTimeout(5)->timeout(min($timeout, (int) config('garden.ai_timeout')));
+        if (config('garden.ai_key')) {
+            $client = $client->withToken(config('garden.ai_key'));
+        }
+
+        return $client;
+    }
+
+    private function url(): string
+    {
+        return rtrim(config('garden.ai_base_url'), '/').'/chat/completions';
+    }
+
+    private function body(array $messages, ?array $schema): array
+    {
+        $body = ['model' => config('garden.ai_model'), 'messages' => $messages, 'max_tokens' => (int) config('garden.ai_max_tokens')];
+        if ($effort = config('garden.ai_reasoning')) {
+            $body['reasoning_effort'] = $effort;
+        }
+        if ($schema) {
+            $body['max_tokens'] = $body['max_tokens'] * 2;
+            $body['response_format'] = ['type' => 'json_schema', 'json_schema' => ['name' => 'plant_explanations', 'strict' => true, 'schema' => $schema]];
+        }
+
+        return $body;
+    }
+
+    /** A call with an image counts as several, because it costs several times more. */
+    private function units(array $messages): int
+    {
+        return $this->hasImage($messages) ? max(1, (int) config('garden.ai_photo_units')) : 1;
+    }
+
+    private function hasImage(array $messages): bool
+    {
+        foreach ($messages as $m) {
+            foreach (is_array($m['content'] ?? null) ? $m['content'] : [] as $part) {
+                if (($part['type'] ?? null) === 'image_url') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function record(array $messages, ?array $usage): void
+    {
+        if ($this->user === null) {
+            return;
+        }
+        AiUsage::create([
+            'user_id' => $this->user->id,
+            'feature' => $this->feature,
+            'units' => $this->units($messages),
+            'prompt_tokens' => $usage['prompt_tokens'] ?? null,
+            'completion_tokens' => $usage['completion_tokens'] ?? null,
+            'created_at' => now(),
+        ]);
+    }
+}

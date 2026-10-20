@@ -15,9 +15,14 @@ x-api-environment: &api-environment
   CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://localhost:19006}
   FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-ekin-6480a}
   FIREBASE_CREDENTIALS: /run/secrets/firebase-admin
-  AI_BASE_URL: ${AI_BASE_URL:-http://host.docker.internal:1234/v1}
-  AI_MODEL: ${AI_MODEL:-qwen3.5-9b}
+  AI_BASE_URL: ${AI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
+  AI_MODEL: ${AI_MODEL:-gemini-3.1-flash-lite}
   AI_API_KEY: ${AI_API_KEY:-}
+  AI_REASONING: ${AI_REASONING-minimal}
+  AI_MAX_TOKENS: ${AI_MAX_TOKENS:-1024}
+  AI_TIMEOUT: ${AI_TIMEOUT:-40}
+  AI_MONTHLY_ALLOWANCE: ${AI_MONTHLY_ALLOWANCE:-200}
+  AI_PHOTO_UNITS: ${AI_PHOTO_UNITS:-3}
   EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
   # Several worker processes so one slow request (an AI call can take a minute) does not block everyone else.
   PHP_CLI_SERVER_WORKERS: "4"

@@ -2,7 +2,7 @@ import React, { createContext, useContext } from "react";
 import type { ArchiveReason, Catalogue, Garden, PlantWithSpace, Space, Task, UserEvent } from "./api";
 
 export type Page = "garden" | "care" | "spaces" | "helper" | "suggestions" | "account" | "history";
-export type HelperMode = "guided" | "ask";
+export type HelperMode = "guided" | "ask" | "photo";
 export type TaskWithPlant = { plant: PlantWithSpace; task: Task };
 
 /** Everything the signed-in screens need from the app shell: data, and the actions that change it. */

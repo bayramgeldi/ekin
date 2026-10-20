@@ -41,7 +41,7 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onSig
         <Text style={styles.heading}>Your data</Text>
         <Text style={styles.body}>Download your spaces, plants, care history and settings as a JSON file.</Text>
         {button("Download my data", onExport, { quiet: true })}
-        <Text style={styles.small}>Weather lookups use Open-Meteo, maps use Google Maps, sign-in uses Firebase, and AI advice runs on your own local model.</Text>
+        <Text style={styles.small}>Weather lookups use Open-Meteo, maps use Google Maps, sign-in uses Firebase, and AI advice and photo checks use Google’s Gemini service: your questions, plant notes and photos are sent to it to write an answer. Photos are not kept.</Text>
       </View>
       <View style={styles.card}>
         <Text style={styles.heading}>Delete account</Text>

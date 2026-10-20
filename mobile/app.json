@@ -26,6 +26,13 @@
     "plugins": [
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of your plant to check what is wrong with it.",
+          "cameraPermission": "Take a photo of your plant to check what is wrong with it."
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Use your location to plan plant care for your local weather."

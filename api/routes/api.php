@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CareController;
 use App\Http\Controllers\DigestController;
@@ -96,8 +97,12 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::get('/symptoms/options', [SymptomController::class, 'options']);
     Route::post('/plants/{id}/symptoms', [SymptomController::class, 'check']);
     Route::post('/plants/{id}/symptoms/explain', [SymptomController::class, 'explain'])->middleware('throttle:6,1,symptoms-ai');
+    Route::post('/plants/{id}/symptoms/explain/stream', [SymptomController::class, 'explainStream'])->middleware('throttle:6,1,symptoms-ai');
 
     // AI-assisted
     Route::post('/plant-suggestions', [SuggestionController::class, 'store'])->middleware('throttle:plant-suggestions');
     Route::post('/helper', [CareController::class, 'helper'])->middleware('throttle:10,1,helper');
+    Route::post('/helper/stream', [CareController::class, 'helperStream'])->middleware('throttle:10,1,helper');
+    Route::post('/plants/{id}/photo-check', [AiController::class, 'photoCheck'])->middleware('throttle:5,1,photo-check');
+    Route::get('/ai/usage', [AiController::class, 'usage']);
 });

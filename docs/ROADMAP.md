@@ -5,7 +5,7 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 ## Done
 
 - [x] Accounts, spaces (pots and map-drawn plots), plants, soil-check tasks with forecast-aware intervals
-- [x] Local AI helper (LM Studio / OpenAI-compatible) with rule-based fallback
+- [x] AI helper (OpenAI-compatible; Gemini by default, LM Studio still works) with rule-based fallback
 - [x] "What can I grow?" suggestions from seasonal climate history, with strict AI explanation validation
 - [x] Ekin rebrand, PostgreSQL runtime, SQLite importer
 - [x] Firebase Google sign-in and Google Maps plot drawing
@@ -36,7 +36,7 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 
 - [ ] **Verify on real devices (L).** Nothing in the app UI has been seen or run on a phone. Priorities: the new tab layout and sheets, notification permission and the Checked/Done/Snooze buttons, push registration, the guided checker flow, the calendar, sharing with a second phone, undo, the offline banner, Google sign-in, Maps, the plot map and the share sheet for export.
 - [ ] **Check the first CI run (S).** The workflow has never executed on GitHub.
-- [ ] **Swap in the hosted AI service.** `LocalAi` speaks the OpenAI-compatible chat API, so set `AI_BASE_URL`, `AI_MODEL` and `AI_API_KEY`. Check that the chosen model honours JSON-schema responses (every AI feature validates its output strictly and falls back to rule text), review timeouts and cost limits (the helper and suggestions allow up to 90 seconds and 4,096 output tokens), and update the privacy copy: plant notes, questions and environmental context will leave your computer.
+- [x] **Hosted AI (Gemini)**, streamed answers, photo check, a monthly allowance and usage log. Built and checked on the live stack with a real key; see [GEMINI_PLAN.md](GEMINI_PLAN.md). Still yours: set a Google Cloud budget alert, confirm the project is paid-tier, and try the photo picker and camera on a phone.
 - [ ] **Move the Firebase service-account file out of the project folder (S).** It is gitignored but sits in the repository root; rotate it if it was ever shared.
 - [ ] **Review privacy copy (S).** One page covering what leaves the device: Open-Meteo, Google Maps, Firebase, Expo's push service and the AI endpoint.
 - [ ] **Configure email delivery (S).** Reset and verification codes go to the API log until a mail provider is set.
@@ -74,7 +74,7 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 ## Next: product
 
 - [ ] **Configurable care (M).** Per-plant interval overrides, fertilising and repotting rules, manual tasks.
-- [ ] **Photo journal and image analysis (L).** Deferred: the loaded local model is text-only and the machine (RTX 5060, 8 GB VRAM) fits only a small vision model. Candidates: Qwen3.5 4B with its `mmproj` file, Gemma 3 4B, Qwen3-VL 4B or 8B; a hosted vision model is the other route. Needs image upload, storage and a text-only fallback.
+- [ ] **Photo journal (L).** One-off photo checks are built (analysed and discarded). Keeping photos over time needs private storage, deletion with the account and the 30-day Undo, backup size, and a timeline view; compare photos of the same plant across weeks.
 - [ ] **Bigger, validated catalogue (L).** More species and varieties, with sources shown.
 - [ ] **Regional accuracy (M).** Hardiness zones, typical frost dates, soil temperature for sowing (the logic uses air temperature), Southern Hemisphere checks.
 - [ ] **Harvest insights (S).** Charts and totals from the harvest log; "ready to pick" prompts.

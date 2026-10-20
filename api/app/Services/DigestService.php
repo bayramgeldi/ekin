@@ -17,7 +17,7 @@ class DigestService
     private const LOOKBACK_DAYS = 7;
     private const LOOKAHEAD_DAYS = 7;
 
-    public function __construct(private PlantEvents $events, private LocalAi $ai) {}
+    public function __construct(private PlantEvents $events, private AiClient $ai) {}
 
     public function build(User $user, bool $withAi = false): array
     {

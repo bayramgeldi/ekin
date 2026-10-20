@@ -71,7 +71,7 @@ For real email, set `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `M
 
 ## Logs and proxies
 
-Calls to outside services (Open-Meteo, the local AI endpoint, Firebase) are logged as `http.client` with host, path, status and duration, and failures as `http.client.failed`. Query strings and bodies are never logged, because they can contain coordinates, plant notes and questions. View them with `docker compose logs api | grep http.client`.
+Calls to outside services (Open-Meteo, the AI endpoint, Firebase) are logged as `http.client` with host, path, status and duration, and failures as `http.client.failed`. Query strings and bodies are never logged, because they can contain coordinates, plant notes and questions. View them with `docker compose logs api | grep http.client`.
 
 Per-IP rate limits (sign-in, password reset, the anonymous onboarding preview) use the client address. Behind a load balancer or reverse proxy, set `TRUSTED_PROXIES` in the API environment to the proxy's addresses (comma separated, or `*` when the proxy is the only way in), otherwise every user appears to come from the proxy.
 
@@ -82,3 +82,11 @@ Users can download their data and delete their account from the Account page. De
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs the API suite on SQLite and PostgreSQL, then the mobile typecheck, Expo dependency check, reminder logic tests and web/iOS/Android exports. It has not yet run on GitHub; check the first run after pushing.
+
+## AI service
+
+- The Gemini key is `AI_API_KEY` in the root `.env`. Rotate it in Google AI Studio, update `.env` and run `docker compose up -d api scheduler`.
+- Set a budget alert in Google Cloud. At the default model and the default allowance of 200 uses a month, expect well under a dollar a month for dozens of people.
+- Usage is in the `ai_usage` table (feature, units, prompt and completion tokens): for example `SELECT date_trunc('month', created_at) m, sum(units), sum(prompt_tokens), sum(completion_tokens) FROM ai_usage GROUP BY 1`.
+- If Google retires `AI_MODEL`, requests fail and every feature falls back to rule text. Change `AI_MODEL` and restart the API.
+- Streaming holds one PHP worker for the length of an answer (a few seconds). Rate limits per person keep that bounded; behind a proxy keep response buffering off (the API sends `X-Accel-Buffering: no`).

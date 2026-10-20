@@ -68,7 +68,7 @@ class GardenTest extends TestCase
             $context = json_decode($request['messages'][1]['content'], true);
             return $request->url() === 'http://lm-studio.test/v1/chat/completions'
                 && ! $request->hasHeader('Authorization') && $request['model'] === 'qwen3.5-9b'
-                && $request['max_tokens'] === 4096 && $context['plant']['notes'] === 'Yellow leaves'
+                && $request['max_tokens'] === 1024 && $context['plant']['notes'] === 'Yellow leaves'
                 && ! isset($context['space']['latitude']) && ! isset($context['user']);
         });
         config(['garden.ai_key' => 'local-secret']);

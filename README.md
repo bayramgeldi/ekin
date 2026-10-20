@@ -39,7 +39,7 @@ Choose a saved space and a planting date from today through the next 12 months. 
 
 Outdoor suggestions use Open-Meteo ERA5 daily data for the previous ten complete years, cached as monthly summaries for 30 days. These are historical patterns, not predictions or formal climate normals. Today's three-day forecast is applied only when it overlaps planting. Indoor matches assume ordinary temperatures and adequate stated light. Missing climate data produces explicitly provisional matches.
 
-Local LM Studio provides bounded, structured starting advice; deterministic rules retain control of suitability and difficulty. If AI fails, growing-rule advice stays available. Selecting a future suggestion prefills the planting form but does not schedule anything: confirm the actual planting date before saving.
+The AI provides bounded, structured starting advice; deterministic rules retain control of suitability and difficulty. If AI fails, growing-rule advice stays available. Selecting a future suggestion prefills the planting form but does not schedule anything: confirm the actual planting date before saving.
 
 Profiles use extension guidance with conservative screening bands. Container volumes assume compact varieties, not guaranteed yields or plant counts. See [profile sources and assumptions](docs/PLANT_SUGGESTIONS.md).
 
@@ -56,19 +56,24 @@ Profiles use extension guidance with conservative screening bands. Container vol
 - **Reminders:** in-app and phone notifications with Checked, Done and Snooze buttons, server push when the phone supports it, a Sunday weekly summary and an optional monthly "what to plant" note.
 - **Account:** sign out everywhere, data export, email verification, password reset, account deletion, and Undo for 30 days after deleting a plant or space.
 
-## Local AI helper
+## AI helper, photo check and streaming
 
-The helper uses LM Studio on your computer with the chat model `qwen3.5-9b`. Start LM Studio's local server on port 1234 and load that model.
+Ekin uses Google Gemini through its OpenAI-compatible endpoint, by default the cheapest model that accepts images, `gemini-3.1-flash-lite`. The key stays on the server (`AI_API_KEY` in the root `.env`, never in the app). Use a paid-tier Google AI project: free-tier content may be used by Google to improve its products, paid-tier content generally is not.
 
-The API sends requests to the OpenAI-compatible `/v1/chat/completions` endpoint. No cloud provider is used. Questions, plant notes, environmental conditions, and forecast data are processed locally; exact coordinates and account details are excluded. If LM Studio is unavailable or returns an invalid answer, the helper displays labelled baseline care rules.
+- **Streaming.** The helper (`POST /api/helper/stream`), the symptom summary (`POST /api/plants/{id}/symptoms/explain/stream`) and the photo check stream their answer as server-sent events: `delta` pieces while it is written, then a final `done` event with the validated result (or the rule-based fallback), or `error`. The app reads them with `streamApi` in `mobile/src/api.ts`. The original JSON endpoints still work. Structured answers (planting suggestions, event advice, digest, history lessons) are validated as a whole, so they are not streamed.
+- **Photo check.** `POST /api/plants/{id}/photo-check` takes one JPEG, PNG, WEBP or HEIC photo (up to 6 MB; the app shrinks it to about 1,024 px and re-encodes it, which removes location data) and an optional note. The photo is held in memory, sent to Gemini and discarded; nothing is stored. The answer is worded as a guess from a picture, never a diagnosis.
+- **Allowance.** Each person gets `AI_MONTHLY_ALLOWANCE` AI uses a month (default 200; a photo counts as `AI_PHOTO_UNITS`, default 3). Over the limit every feature keeps working with rule text and the provider is not called. `GET /api/ai/usage` reports use; every call is logged in the `ai_usage` table with its token counts. A switch in Account turns off the AI tips on planting suggestions.
+- **Fallbacks.** If the provider is down, slow or returns something invalid, labelled rule-based text is shown instead.
 
-Configure these optional variables in a root `.env` file beside `compose.yaml`:
+Configure these in the root `.env` beside `compose.yaml` (defaults are in `compose.yaml`):
 
-- `AI_BASE_URL`: Docker defaults to `http://host.docker.internal:1234/v1`; without Docker use `http://127.0.0.1:1234/v1` in `api/.env`.
-- `AI_MODEL`: defaults to `qwen3.5-9b`; use the identifier shown by LM Studio.
-- `AI_API_KEY`: optional; leave empty unless your local server requires authentication.
+- `AI_API_KEY`: your Gemini API key.
+- `AI_BASE_URL`: default `https://generativelanguage.googleapis.com/v1beta/openai`. For a local model use `http://host.docker.internal:1234/v1` (Docker) or `http://127.0.0.1:1234/v1`.
+- `AI_MODEL`: default `gemini-3.1-flash-lite`. Google retires older models, so check its deprecations page now and then.
+- `AI_REASONING`: default `minimal` (sent as `reasoning_effort`; thinking tokens bill as output). Set it empty for models that reject the field, such as a local one.
+- `AI_MAX_TOKENS` (1024; structured answers get double), `AI_TIMEOUT` (40 seconds), `AI_MONTHLY_ALLOWANCE`, `AI_PHOTO_UNITS`.
 
-Recreate the API container after changing configuration with `docker compose up -d --build`. Requests allow up to 4096 output tokens, including model reasoning, and inference can take up to 90 seconds; the client waits up to 100 seconds for helper requests. The phone connects to the Laravel API, which connects to LM Studio.
+Recreate the API container after changing configuration with `docker compose up -d api`. Plant notes, questions, plant and space details, forecast summaries and photos are sent to Google; exact coordinates and account details are excluded.
 
 ## Run API without Docker
 

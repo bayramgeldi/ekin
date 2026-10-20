@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { api, PlantWithSpace, SymptomAnswers, SymptomOptions, SymptomResult } from "./api";
+import { api, streamApi, PlantWithSpace, SymptomAnswers, SymptomOptions, SymptomResult } from "./api";
 import { Button, Choices, icons } from "./components";
+import { plainText } from "./stream";
 import { SkeletonRows, success, tap } from "./ui";
 
 const QUESTIONS: { field: keyof Omit<SymptomAnswers, "symptom">; label: string }[] = [
@@ -29,6 +30,7 @@ export default function SymptomHelper({ plants, initialPlantId }: { plants: Plan
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [writing, setWriting] = useState("");
 
   useEffect(() => {
     api<SymptomOptions>("/symptoms/options").then(setOptions).catch((e) => setError(e instanceof Error ? e.message : "Could not load the questions."));
@@ -45,12 +47,19 @@ export default function SymptomHelper({ plants, initialPlantId }: { plants: Plan
     setBusy(true);
     setError("");
     try {
-      setResult(await api<SymptomResult>(`/plants/${plant.id}/${path}`, answers));
-      setStep("result");
+      if (path === "symptoms") {
+        setResult(await api<SymptomResult>(`/plants/${plant.id}/symptoms`, answers));
+        setStep("result");
+      } else {
+        // The summary is written live into the summary card; the final event carries the full validated result.
+        setWriting("");
+        setResult(await streamApi<SymptomResult>(`/plants/${plant.id}/symptoms/explain/stream`, { json: answers }, (piece) => setWriting((text) => text + piece)));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not check the symptom.");
     } finally {
       setBusy(false);
+      setWriting("");
     }
   }
   async function saveToJournal() {
@@ -123,8 +132,8 @@ export default function SymptomHelper({ plants, initialPlantId }: { plants: Plan
         <>
           <Text style={styles.title}>{plant ? `${icons[plant.species] ?? "🌱"} ${plant.name}` : "Result"}</Text>
           <View style={styles.summary}>
-            <Text style={styles.eyebrow}>{result.mode === "ai" ? "SUMMARY WRITTEN BY AI" : "SUMMARY FROM CARE RULES"}</Text>
-            <Text style={styles.summaryText}>{result.summary}</Text>
+            <Text style={styles.eyebrow}>{busy && writing ? "AI IS WRITING…" : result.mode === "ai" ? "SUMMARY WRITTEN BY AI" : "SUMMARY FROM CARE RULES"}</Text>
+            <Text style={styles.summaryText}>{plainText(busy && writing ? writing : result.summary)}</Text>
           </View>
           {result.causes.map((cause) => (
             <View key={cause.id} style={styles.cause}>

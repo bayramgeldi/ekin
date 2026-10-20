@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "export:web": "expo export --platform web",
     "test:suggestions": "node tests/plant-suggestions.cjs",
-    "test:reminders": "node tests/reminder-plan.cjs"
+    "test:reminders": "node tests/reminder-plan.cjs",
+    "test:stream": "node tests/stream.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.17",
@@ -23,6 +24,8 @@
     "expo-constants": "~57.0.22",
     "expo-dev-client": "~57.0.20",
     "expo-haptics": "~57.0.3",
+    "expo-image-manipulator": "~57.0.21",
+    "expo-image-picker": "~57.0.20",
     "expo-location": "~57.0.21",
     "expo-notifications": "~57.0.23",
     "expo-secure-store": "~57.0.4",

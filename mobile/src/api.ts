@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import { parseSse, StreamEvent } from "./stream";
 
 export type Task = {
   id: number;
@@ -66,7 +67,10 @@ export type User = {
   reminder_hour?: number;
   weekly_digest?: boolean;
   planting_reminders?: boolean;
+  /** Whether AI-written explanations are added to planting suggestions (they cost AI calls). */
+  ai_explanations?: boolean;
 };
+export type AiUsage = { used: number; limit: number; resets_at: string };
 export type Garden = { user: User; spaces: Space[]; archived_count?: number };
 export type Catalogue = Record<
   string,
@@ -275,7 +279,7 @@ export async function api<T>(
   method?: string,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions", "/digest/summary"].includes(path) || path.endsWith("/events/advice") || path.endsWith("/symptoms/explain") || path.endsWith("/history/lessons") ? 100000 : 45000);
+  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions", "/digest/summary"].includes(path) || path.endsWith("/events/advice") || path.endsWith("/symptoms/explain") || path.endsWith("/history/lessons") ? 50000 : 45000);
   try {
     const response = await fetch(base + path, {
       method: method || (body ? "POST" : "GET"),
@@ -310,4 +314,70 @@ export async function api<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * POST and read a server-sent event stream (the AI answers). `onDelta` gets each piece of text as it arrives; the promise
+ * resolves with the final `done` event, whose fields replace what was streamed (it is validated, or a rule-based fallback).
+ * XMLHttpRequest is used because React Native's fetch cannot read a response body while it is still arriving.
+ */
+export function streamApi<T extends Record<string, unknown>>(
+  path: string,
+  input: { json?: unknown; form?: FormData },
+  onDelta: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let seen = 0;
+    let rest = "";
+    let finished = false;
+    const finish = (fn: () => void) => {
+      if (finished) return;
+      finished = true;
+      fn();
+    };
+    const consume = () => {
+      const text = xhr.responseText || "";
+      const parsed = parseSse(rest + text.slice(seen));
+      seen = text.length;
+      rest = parsed.rest;
+      for (const event of parsed.events as StreamEvent[]) {
+        if (event.type === "delta") onDelta(event.text);
+        else if (event.type === "error") finish(() => reject(new Error(event.message || "Something went wrong.")));
+        else if (event.type === "done") {
+          const { type: _type, ...result } = event;
+          finish(() => resolve(result as T));
+        }
+      }
+    };
+    xhr.open("POST", base + path);
+    xhr.setRequestHeader("Accept", "text/event-stream");
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    if (input.json !== undefined) xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.timeout = 70000;
+    xhr.onprogress = () => {
+      if (xhr.status === 200) consume();
+    };
+    xhr.onload = () => {
+      if (xhr.status === 200) {
+        consume();
+        finish(() => reject(new Error("The answer was cut off. Please try again.")));
+        return;
+      }
+      let message = "Request failed.";
+      try {
+        const data = JSON.parse(xhr.responseText);
+        message = data.errors ? (Object.values(data.errors).flat() as string[]).join("\n") : data.message || message;
+      } catch {
+        // Not JSON: keep the generic message.
+      }
+      finish(() => reject(new Error(message)));
+    };
+    xhr.onerror = () => finish(() => reject(new Error(NETWORK_ERROR)));
+    xhr.ontimeout = () => finish(() => reject(new Error(NETWORK_ERROR)));
+    xhr.onabort = () => finish(() => reject(new Error("Stopped.")));
+    signal?.addEventListener("abort", () => xhr.abort());
+    xhr.send(input.form ?? (input.json !== undefined ? JSON.stringify(input.json) : undefined));
+  });
 }

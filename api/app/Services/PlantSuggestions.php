@@ -7,7 +7,7 @@ use Carbon\CarbonImmutable;
 
 class PlantSuggestions
 {
-    public function __construct(private SeasonalClimate $climate, private LocalAi $ai) {}
+    public function __construct(private SeasonalClimate $climate, private AiClient $ai) {}
 
     public function suggest(Space $space, CarbonImmutable $date, bool $withAi = true): array
     {

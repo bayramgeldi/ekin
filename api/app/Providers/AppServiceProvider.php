@@ -11,6 +11,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // One client per request, so the signed-in person (set by the token middleware) is remembered for allowance counting.
+        $this->app->singleton(\App\Services\AiClient::class);
         $this->app->singleton(\Kreait\Firebase\Contract\Auth::class, function () {
             $factory = (new \Kreait\Firebase\Factory)->withProjectId(config("firebase.project_id"));
             if ($credentials = config("firebase.credentials")) { $factory = $factory->withServiceAccount($credentials); }

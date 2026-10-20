@@ -22,7 +22,7 @@ class SuggestionController extends Controller
             throw ValidationException::withMessages(['planting_date' => 'Choose a date from today through the next 12 months in this space’s timezone.']);
         }
 
-        return $suggestions->suggest($space, $date);
+        return $suggestions->suggest($space, $date, (bool) $r->user()->ai_explanations);
     }
 
     /** What could be planted in each of the next twelve months in one of the user's spaces. */

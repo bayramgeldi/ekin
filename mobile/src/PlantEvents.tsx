@@ -81,7 +81,7 @@ export default function PlantEvents({ plantId, defaultOpen = false }: { plantId:
           ))}
           {data && !!data.events.length && (
             <>
-              <Text style={styles.small}>{data.mode === "ai" ? "Advice written by your local AI from your plant and space. Dates come from care rules." : "Standard care notes. Dates come from care rules."}</Text>
+              <Text style={styles.small}>{data.mode === "ai" ? "Advice written by AI from your plant and space. Dates come from care rules." : "Standard care notes. Dates come from care rules."}</Text>
               {data.mode !== "ai" && (
                 <Pressable accessibilityRole="button" disabled={explaining} onPress={() => request(true)} style={[styles.button, explaining && { opacity: 0.5 }]}>
                   <Text style={styles.buttonText}>{explaining ? "Asking AI… up to 90 seconds" : "Explain with AI"}</Text>

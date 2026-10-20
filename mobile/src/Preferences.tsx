@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import { api, User } from "./api";
+import { AiUsage, api, User } from "./api";
 import { Button } from "./components";
 
 /** Notification choices and email verification, shown on the Account screen. */
@@ -9,6 +9,11 @@ export default function Preferences({ user, onChanged }: { user: User; onChanged
   const [error, setError] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
+  const [usage, setUsage] = useState<AiUsage | null>(null);
+
+  useEffect(() => {
+    api<AiUsage>("/ai/usage").then(setUsage).catch(() => setUsage(null));
+  }, []);
 
   async function attempt(action: () => Promise<void>) {
     if (busy) return;
@@ -22,7 +27,7 @@ export default function Preferences({ user, onChanged }: { user: User; onChanged
       setBusy(false);
     }
   }
-  const setPreference = (field: "weekly_digest" | "planting_reminders", value: boolean) =>
+  const setPreference = (field: "weekly_digest" | "planting_reminders" | "ai_explanations", value: boolean) =>
     attempt(async () => {
       await api("/me/preferences", { [field]: value }, "PATCH");
       onChanged();
@@ -60,6 +65,21 @@ export default function Preferences({ user, onChanged }: { user: User; onChanged
           <Switch accessibilityLabel="Monthly planting ideas" disabled={busy} value={user.planting_reminders ?? false} onValueChange={(v) => setPreference("planting_reminders", v)} />
         </View>
         <Text style={styles.muted}>Push notifications reach this phone even when the app is closed once notifications are allowed on this device.</Text>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.heading}>AI help</Text>
+        <View style={styles.switchRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.switchText}>Explain planting ideas with AI</Text>
+            <Text style={styles.muted}>Adds a written tip to each suggestion. Turn off to save AI use; the suggestions themselves do not change.</Text>
+          </View>
+          <Switch accessibilityLabel="Explain planting ideas with AI" disabled={busy} value={user.ai_explanations ?? true} onValueChange={(v) => setPreference("ai_explanations", v)} />
+        </View>
+        {usage && (
+          <Text style={styles.muted}>
+            {usage.used} of {usage.limit} AI uses this month; resets {new Date(usage.resets_at).toLocaleDateString()}. A photo check counts as three. After the limit, everything still works with care rules instead of AI text.
+          </Text>
+        )}
       </View>
       {user.email_verified === false && !user.google_linked && (
         <View style={styles.card}>

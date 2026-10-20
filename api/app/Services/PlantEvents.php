@@ -16,7 +16,7 @@ class PlantEvents
     private const HORIZON_DAYS = 14;
     private const MAX_EVENTS = 10;
 
-    public function __construct(private CarePlanner $planner, private LocalAi $ai, private SeasonService $seasons, private LifecycleService $lifecycle) {}
+    public function __construct(private CarePlanner $planner, private AiClient $ai, private SeasonService $seasons, private LifecycleService $lifecycle) {}
 
     public function upcoming(Plant $plant, bool $withAi = false): array
     {

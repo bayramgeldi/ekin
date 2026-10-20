@@ -45,11 +45,11 @@ export default function PlantSuggestions({ spaces, initialSpace, onChoose, onCre
       <TextInput accessibilityLabel="Planned planting date" value={date} onChangeText={(value) => { reset(); setDate(value); }} placeholder="YYYY-MM-DD" style={styles.input} />
       <Text style={styles.small}>Choose today through the next 12 months in your space’s timezone. Recommendations do not create plants or reminders.</Text>
       {button("Find plants", suggest, busy || !space || !/^\d{4}-\d{2}-\d{2}$/.test(date))}
-      {busy && <View><ActivityIndicator color="#31523d" /><Text>Checking growing conditions and asking local AI. This can take up to 90 seconds.</Text></View>}
+      {busy && <View><ActivityIndicator color="#31523d" /><Text>Checking growing conditions and asking AI. This usually takes a few seconds.</Text></View>}
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       {result && <>
         <View style={styles.card}>
-          <Text style={styles.heading}>{result.planting_date} · {result.mode === "ai" ? "Local AI explanations" : "Growing-rule explanations · AI unavailable"}</Text>
+          <Text style={styles.heading}>{result.planting_date} · {result.mode === "ai" ? "AI explanations" : "Growing-rule explanations · AI unavailable"}</Text>
           <Text>{result.climate.note}</Text>
           {result.climate.reference_years && <Text>Open-Meteo historical weather · {result.climate.reference_years.join("–")}{"\n"}Retrieved {new Date(result.climate.fetched_at!).toLocaleDateString()}</Text>}
           {result.climate.months && <Text style={styles.small}>{Object.entries(result.climate.months).map(([month, c]) => `${month}: mean ${c.mean_c}°C, frost ${Math.round(c.frost_frequency * 100)}%`).join(" · ")}</Text>}

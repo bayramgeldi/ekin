@@ -62,6 +62,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'weekly_digest' => 'boolean',
+            'ai_explanations' => 'boolean',
             'planting_reminders' => 'boolean',
             'digest_sent_at' => 'datetime',
             'reminder_hour' => 'integer',

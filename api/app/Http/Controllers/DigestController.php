@@ -21,7 +21,7 @@ class DigestController extends Controller
     /** Notification preferences for the weekly digest and the monthly "what to plant" reminder. */
     public function preferences(Request $r)
     {
-        $v = $r->validate(['weekly_digest' => 'sometimes|boolean', 'planting_reminders' => 'sometimes|boolean']);
+        $v = $r->validate(['weekly_digest' => 'sometimes|boolean', 'planting_reminders' => 'sometimes|boolean', 'ai_explanations' => 'sometimes|boolean']);
         $user = $r->user();
         $user->forceFill($v)->save();
 

@@ -16,7 +16,7 @@ class PlantHistory
     /** Soil observations needed before we say anything about a pattern. */
     private const MIN_OBSERVATIONS = 3;
 
-    public function __construct(private LifecycleService $lifecycle, private LocalAi $ai) {}
+    public function __construct(private LifecycleService $lifecycle, private AiClient $ai) {}
 
     public function stats(Plant $plant): array
     {

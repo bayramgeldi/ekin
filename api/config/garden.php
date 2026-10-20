@@ -2,8 +2,18 @@
 
 return [
     'ai_key' => env('AI_API_KEY'),
-    'ai_base_url' => env('AI_BASE_URL', 'http://127.0.0.1:1234/v1'),
-    'ai_model' => env('AI_MODEL', 'qwen3.5-9b'),
+    // Any OpenAI-compatible chat API. Gemini by default; point these at LM Studio (http://127.0.0.1:1234/v1) to run offline.
+    'ai_base_url' => env('AI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'),
+    'ai_model' => env('AI_MODEL', 'gemini-3.1-flash-lite'),
+    // Thinking effort sent as reasoning_effort ("minimal" keeps thinking tokens, which bill as output, near zero). Empty to omit.
+    'ai_reasoning' => env('AI_REASONING', 'minimal'),
+    // Output tokens per answer (structured answers get double). Keep at 1024 or more: thinking can eat a smaller budget.
+    'ai_max_tokens' => (int) env('AI_MAX_TOKENS', 1024),
+    // Longest a single AI call may take, in seconds.
+    'ai_timeout' => (int) env('AI_TIMEOUT', 40),
+    // AI calls per person per month. A photo check counts as ai_photo_units calls. Over the limit, features use rule text.
+    'ai_monthly_allowance' => (int) env('AI_MONTHLY_ALLOWANCE', 200),
+    'ai_photo_units' => (int) env('AI_PHOTO_UNITS', 3),
     // Annual crops, herbs and houseplants (crops.php plus the entries below) and long-lived trees, vines and shrubs (perennials.php).
     'species' => array_replace_recursive(require __DIR__.'/crops.php', [
         'basil' => ['label' => 'Basil', 'days' => 2, 'tip' => 'Check the top 2 cm of soil; water if dry. Pinch flowers to encourage leaves.'],
