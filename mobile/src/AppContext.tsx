@@ -1,7 +1,7 @@
 import React, { createContext, useContext } from "react";
-import type { Catalogue, Garden, PlantWithSpace, Space, Task, UserEvent } from "./api";
+import type { ArchiveReason, Catalogue, Garden, PlantWithSpace, Space, Task, UserEvent } from "./api";
 
-export type Page = "garden" | "care" | "spaces" | "helper" | "suggestions" | "account";
+export type Page = "garden" | "care" | "spaces" | "helper" | "suggestions" | "account" | "history";
 export type HelperMode = "guided" | "ask";
 export type TaskWithPlant = { plant: PlantWithSpace; task: Task };
 
@@ -41,6 +41,11 @@ export type AppApi = {
   changeReminderHour: (hour: number) => Promise<void>;
   completeTask: (taskId: number, soil?: "dry" | "damp" | "wet") => Promise<void>;
   shareSpace: (space: Space) => void;
+  /** Archived plants (kept for learning) and the screen that lists them. */
+  archivedCount: number;
+  openHistory: () => void;
+  showHistory: (plantId: number) => void;
+  archivePlant: (plant: PlantWithSpace, reason: ArchiveReason, note: string) => Promise<void>;
   /** Show a "…Undo" bar after something was deleted. */
   offerUndo: (message: string, restore: () => Promise<void>) => void;
 };

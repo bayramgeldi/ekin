@@ -43,6 +43,10 @@ docker compose up -d api
 
 The restore script refuses to run without `--yes` or while the API is running. Keep copies of backups off this computer, and store the app key (`garden-data` volume) alongside them if you use encrypted columns in future.
 
+## Lifecycle, archive and history
+
+Stage timings come from `api/config/lifecycle.php` and each crop's harvest window in `api/config/crops.php`; they are general guidance, not a prediction for a variety. Archived plants (`plants.archived_at`) are excluded from the garden, events, advice, reminders, push notifications and the weekly digest, but stay in the database with their tasks and journal and are included in the account export. Archiving deletes the plant's open soil check; restoring creates a fresh one. Lessons are rule based; the optional AI rewrite is validated and falls back to the rule text. Unlike deleted plants, archived plants are never purged automatically.
+
 ## Sharing and undo
 
 Shared spaces use single-use invitation codes valid for 7 days, with at most five open at a time. Deleting a plant or space hides it for 30 days, during which the app can restore it; `ekin:prune-tokens` then removes it permanently with its checks and history. Deleting an owner's account removes their spaces for everyone they were shared with.

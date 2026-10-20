@@ -21,7 +21,7 @@ class DigestService
 
     public function build(User $user, bool $withAi = false): array
     {
-        $plants = Plant::accessibleBy($user)->with('space')->get();
+        $plants = Plant::accessibleBy($user)->active()->with('space')->get();
         $ids = $plants->pluck('id');
         $since = now()->subDays(self::LOOKBACK_DAYS);
         $stats = [

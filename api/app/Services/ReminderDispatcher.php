@@ -44,7 +44,7 @@ class ReminderDispatcher
         foreach ($tasks as $task) {
             $plant = $task->plant;
             $space = $plant?->space;
-            if (! $plant || $plant->trashed() || ! $space) {
+            if (! $plant || $plant->trashed() || $plant->archived_at || ! $space) {
                 continue;
             }
             $tokens = PushToken::whereIn('user_id', $space->members->pluck('id')->push($space->user_id))->pluck('token');
@@ -67,7 +67,7 @@ class ReminderDispatcher
         $now = CarbonImmutable::now();
         $messages = [];
         foreach (User::whereHas('pushTokens')->with('pushTokens')->get() as $user) {
-            foreach (Plant::accessibleBy($user)->with('space')->get() as $plant) {
+            foreach (Plant::accessibleBy($user)->active()->with('space')->get() as $plant) {
                 $local = $now->setTimezone($plant->space->timezone);
                 if ($local->hour < $user->reminder_hour) {
                     continue;

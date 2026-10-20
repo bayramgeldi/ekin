@@ -46,6 +46,8 @@ Profiles use extension guidance with conservative screening bands. Container vol
 ## What the app does
 
 - **Garden:** pots and map-drawn plots, plants, upcoming care events with optional AI advice, a weekly summary, and a journal with a harvest log for every plant.
+- **Growth and lifecycle:** every plant shows its stage (for example flowering or fruit developing), progress toward first harvest, what to do now, what comes next and an expected harvest window. Tell Ekin the stage you actually see and the timeline re-anchors to it; log heights for a growth chart.
+- **Archive and learn:** archive a plant as finished, died or removed. It leaves the garden and stops reminders but keeps every check, harvest, measurement and note. The archive shows a report with lessons worked out from your own logs (for example how often the soil was wet), what past seasons taught per species, an optional AI rewrite of the lessons, "Plant it again" and Restore. A new plant of the same kind in the same space starts with what the archived one learned about its watering.
 - **Care that learns:** each soil check asks how the soil felt. Wet soil spaces checks out, repeated dry soil brings them closer, and "Why this schedule?" shows every factor behind the interval.
 - **Grow:** ideas for a chosen planting date, and a twelve-month planting calendar for each space, built from the space and ten years of local weather.
 - **Guided problem checker:** a few questions about what looks wrong produce ranked possible causes with the clues that matched, what to check first and low-risk things to try. The AI only rewrites the summary.

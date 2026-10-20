@@ -57,12 +57,15 @@ export default function GardenScreen({ onOpenPlant }: { onOpenPlant: (plantId: n
                 icon={icons[plant.species] || "🌱"}
                 title={plant.name}
                 subtitle={`${app.catalogue[plant.species]?.label ?? plant.species} · ${plant.space.name}`}
-                meta={nextCheck(plant)}
+                meta={[plant.stage ? `${plant.stage.label} · day ${plant.stage.age_days}` : "", nextCheck(plant)].filter(Boolean).join(" · ")}
                 onPress={() => onOpenPlant(plant.id)}
               />
             ))}
           </Group>
         </>
+      )}
+      {app.archivedCount > 0 && (
+        <Button secondary title={`Archive and history (${app.archivedCount})`} onPress={app.openHistory} />
       )}
     </>
   );

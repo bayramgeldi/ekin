@@ -59,8 +59,8 @@ class SpaceController extends Controller
         DB::transaction(function () use ($space, $v, $planner) {
             $space->fill($v)->save();
             if ($space->wasChanged(self::CARE_FIELDS)) {
-                $space->load('user', 'plants');
-                $space->plants->each(fn ($plant) => $planner->reschedule($plant));
+                $space->load('user');
+                $space->plants()->active()->get()->each(fn ($plant) => $planner->reschedule($plant));
             }
         });
 

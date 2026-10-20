@@ -13,7 +13,7 @@ class CareController extends Controller
 {
     public function advice(Request $r, $id, CarePlanner $planner)
     {
-        return $planner->recommendation(Plant::accessibleBy($r->user())->findOrFail($id));
+        return $planner->recommendation(Plant::accessibleBy($r->user())->active()->findOrFail($id));
     }
 
     /** Complete a soil check. The optional `soil` observation (dry, damp or wet) teaches the plant's schedule. */
@@ -39,7 +39,7 @@ class CareController extends Controller
     public function helper(Request $r, CarePlanner $planner, LocalAi $ai)
     {
         $v = $r->validate(['plant_id' => 'required|integer', 'question' => 'required|string|max:1500']);
-        $plant = Plant::accessibleBy($r->user())->findOrFail($v['plant_id']);
+        $plant = Plant::accessibleBy($r->user())->active()->findOrFail($v['plant_id']);
         $care = $planner->recommendation($plant);
         $fallback = ['mode' => 'care_rules', 'answer' => $care['instruction'].' This is a baseline care suggestion, not a diagnosis. Describe soil moisture, light, and recent changes to narrow down the cause.', 'care' => $care];
         $answer = $ai->complete([

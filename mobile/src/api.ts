@@ -16,8 +16,11 @@ export type Plant = {
   planted_at: string;
   notes?: string;
   interval_adjust?: number;
+  /** Where the plant is in its life (computed by the server). */
+  stage?: PlantStage;
   tasks: Task[];
 };
+export type PlantStage = { key: string; label: string; age_days: number; progress_percent: number };
 export type Space = {
   id: number;
   name: string;
@@ -60,7 +63,7 @@ export type User = {
   weekly_digest?: boolean;
   planting_reminders?: boolean;
 };
-export type Garden = { user: User; spaces: Space[] };
+export type Garden = { user: User; spaces: Space[]; archived_count?: number };
 export type Catalogue = Record<
   string,
   { label: string; days: number; tip: string; companions?: { good: string[]; avoid: string[] } }
@@ -74,11 +77,67 @@ export type Recommendation = {
 };
 export type JournalItem = {
   id: string;
-  type: "planted" | "check" | "note" | "harvest";
+  type: "planted" | "check" | "note" | "harvest" | "milestone" | "measurement" | "archived";
   date: string;
   body: string;
   by: string | null;
   deletable: boolean;
+  milestone?: string | null;
+  value?: number | null;
+};
+export type LifecycleStage = { key: string; label: string; start_day: number; state: "done" | "current" | "upcoming"; starts_on: string | null };
+export type Lifecycle = {
+  plant_id: number;
+  species: string;
+  age_days: number;
+  basis: "age" | "observation";
+  observed: { stage: string; date: string } | null;
+  current: { key: string; label: string; summary: string; focus: string };
+  next: { key: string; label: string; in_days: number; date: string } | null;
+  progress_percent: number;
+  progress_toward: string;
+  harvest: { days_to_first: number; from: string; to: string | null; started: boolean } | null;
+  stages: LifecycleStage[];
+  stage_options: { key: string; label: string }[];
+};
+export type ArchiveReason = "finished" | "died" | "removed" | "other";
+export type ArchivedPlant = {
+  id: number;
+  name: string;
+  species: string;
+  space_id: number;
+  space_name: string | null;
+  planted_at: string;
+  archived_at: string;
+  archive_reason: ArchiveReason | null;
+  days_grown: number;
+  harvests: number;
+  checks_done: number;
+};
+export type PlantHistory = {
+  plant: {
+    id: number; name: string; species: string; label: string; space_id: number; space_name: string | null; planted_at: string;
+    archived: boolean; archived_at: string | null; archive_reason: ArchiveReason | null; archive_note: string | null;
+  };
+  stats: {
+    planted_at: string; ended_on: string; days_grown: number; checks_done: number;
+    soil: { dry: number; damp: number; wet: number; observed: number };
+    harvests: number; first_harvest_day: number | null; typical_first_harvest_day: number | null; notes: number;
+    milestones: { stage: string; label: string; date: string; day: number }[];
+    measurements: { date: string; value: number }[];
+    growth: { from: number; to: number; cm_per_week: number } | null;
+    learned_interval_adjust: number;
+  };
+  lifecycle: Lifecycle;
+  lessons: string[];
+  lessons_mode: "rules" | "ai";
+};
+export type Insights = {
+  archived_plants: number;
+  species: {
+    species: string; label: string; plants: number; finished: number; died: number; removed: number;
+    avg_days_grown: number | null; avg_first_harvest_day: number | null; typical_first_harvest_day: number | null; notes: string[];
+  }[];
 };
 export type SymptomOptions = {
   area: Record<string, string>;
@@ -200,7 +259,7 @@ export async function api<T>(
   method?: string,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions", "/digest/summary"].includes(path) || path.endsWith("/events/advice") || path.endsWith("/symptoms/explain") ? 100000 : 45000);
+  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions", "/digest/summary"].includes(path) || path.endsWith("/events/advice") || path.endsWith("/symptoms/explain") || path.endsWith("/history/lessons") ? 100000 : 45000);
   try {
     const response = await fetch(base + path, {
       method: method || (body ? "POST" : "GET"),

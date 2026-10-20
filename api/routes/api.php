@@ -8,6 +8,7 @@ use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FirebaseLoginController;
 use App\Http\Controllers\GardenController;
+use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PlantController;
@@ -51,6 +52,8 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::patch('/plants/{id}', [PlantController::class, 'update']);
     Route::delete('/plants/{id}', [PlantController::class, 'destroy']);
     Route::post('/plants/{id}/restore', [PlantController::class, 'restore']);
+    Route::post('/plants/{id}/archive', [PlantController::class, 'archive']);
+    Route::post('/plants/{id}/unarchive', [PlantController::class, 'unarchive']);
 
     // Care, upcoming events and reminders
     Route::get('/plants/{id}/advice', [CareController::class, 'advice']);
@@ -67,6 +70,13 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::delete('/spaces/{id}/invites/{code}', [SharingController::class, 'revoke']);
     Route::delete('/spaces/{id}/members/{userId}', [SharingController::class, 'removeMember']);
     Route::post('/invites/redeem', [SharingController::class, 'redeem'])->middleware('throttle:10,1,redeem');
+
+    // Growth stage, the archive and what past plants teach
+    Route::get('/plants/{id}/lifecycle', [HistoryController::class, 'lifecycle']);
+    Route::get('/archive', [HistoryController::class, 'archive']);
+    Route::get('/history/insights', [HistoryController::class, 'insights']);
+    Route::get('/plants/{id}/history', [HistoryController::class, 'show']);
+    Route::post('/plants/{id}/history/lessons', [HistoryController::class, 'lessons'])->middleware('throttle:6,1,history-ai');
 
     // Journal and harvest log
     Route::get('/plants/{id}/journal', [JournalController::class, 'index']);

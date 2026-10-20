@@ -17,7 +17,7 @@ class SymptomController extends Controller
 
     public function check(Request $r, $id, SymptomChecker $checker)
     {
-        $plant = Plant::accessibleBy($r->user())->with('space')->findOrFail($id);
+        $plant = Plant::accessibleBy($r->user())->active()->with('space')->findOrFail($id);
         $result = $checker->assess($plant, $r->validate($checker->rules()));
 
         return $result + ['mode' => 'rules', 'summary' => $checker->templateSummary($result)];
@@ -26,7 +26,7 @@ class SymptomController extends Controller
     /** Same ranked causes, with a short plain-language summary from the AI. It may only restate the causes it is given. */
     public function explain(Request $r, $id, SymptomChecker $checker, LocalAi $ai)
     {
-        $plant = Plant::accessibleBy($r->user())->with('space')->findOrFail($id);
+        $plant = Plant::accessibleBy($r->user())->active()->with('space')->findOrFail($id);
         $answers = $r->validate($checker->rules());
         $result = $checker->assess($plant, $answers);
         $result += ['mode' => 'rules', 'summary' => $checker->templateSummary($result)];

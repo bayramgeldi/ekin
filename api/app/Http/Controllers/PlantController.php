@@ -33,8 +33,10 @@ class PlantController extends Controller
         $space = Space::accessibleBy($r->user())->findOrFail($v['space_id']);
         $this->assertNotFuture($v['planted_at'], $space);
         unset($v['space_id']);
-        $plant = DB::transaction(function () use ($space, $v, $planner) {
-            $plant = $space->plants()->create($v);
+        // A new plant of the same kind in the same space starts with what the last archived one taught about its watering.
+        $learned = (int) Plant::whereNotNull('archived_at')->where('space_id', $space->id)->where('species', $v['species'])->orderByDesc('archived_at')->value('interval_adjust');
+        $plant = DB::transaction(function () use ($space, $v, $planner, $learned) {
+            $plant = $space->plants()->create($v + ['interval_adjust' => max(-3, min(7, $learned))]);
             $planner->schedule($plant);
 
             return $plant;
@@ -46,6 +48,7 @@ class PlantController extends Controller
     public function update(Request $r, $id, CarePlanner $planner)
     {
         $plant = $this->owned($r, $id);
+        abort_if($plant->archived_at, 422, 'Restore this plant to the garden before editing it.');
         $v = $r->validate(['space_id' => 'sometimes|integer', 'name' => 'sometimes|required|string|max:100',
             'species' => ['sometimes', Rule::in(array_keys(config('garden.species')))],
             'planted_at' => 'sometimes|date_format:Y-m-d', 'notes' => 'sometimes|nullable|string|max:2000']);
@@ -60,6 +63,36 @@ class PlantController extends Controller
                 $plant->load('space.user');
                 $planner->reschedule($plant);
             }
+        });
+
+        return $plant->fresh('tasks');
+    }
+
+    /**
+     * Move a plant out of the garden but keep its whole history for learning. It stops getting reminders, events and care
+     * checks, and shows up in the archive with a report of what happened.
+     */
+    public function archive(Request $r, $id)
+    {
+        $v = $r->validate(['reason' => ['required', Rule::in(Plant::ARCHIVE_REASONS)], 'note' => 'nullable|string|max:1000']);
+        $plant = $this->owned($r, $id);
+        abort_if($plant->archived_at, 422, 'This plant is already archived.');
+        DB::transaction(function () use ($plant, $v) {
+            $plant->forceFill(['archived_at' => now(), 'archive_reason' => $v['reason'], 'archive_note' => isset($v['note']) && trim($v['note']) !== '' ? trim($v['note']) : null])->save();
+            $plant->tasks()->whereNull('completed_at')->delete();
+        });
+
+        return $plant->fresh();
+    }
+
+    /** Bring an archived plant back into the garden with a fresh soil check. */
+    public function unarchive(Request $r, $id, CarePlanner $planner)
+    {
+        $plant = $this->owned($r, $id);
+        abort_unless($plant->archived_at, 422, 'This plant is not archived.');
+        DB::transaction(function () use ($plant, $planner) {
+            $plant->forceFill(['archived_at' => null, 'archive_reason' => null, 'archive_note' => null])->save();
+            $planner->schedule($plant->load('space.user'));
         });
 
         return $plant->fresh('tasks');

@@ -28,6 +28,8 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [x] **Household sharing** with invitation codes, member roles and a "who checked" trail
 - [x] **Offline snapshot:** the last garden (without locations) is shown when the server cannot be reached
 - [x] Companion-planting hints; four dev-server workers so a slow AI call no longer blocks everyone
+- [x] **Growth and lifecycle:** per-plant stage, progress, what to do now, next stage and harvest window, corrected by the stages you report; height log with a growth chart
+- [x] **Archive and learn:** archive plants with a reason and note, per-plant history report with lessons, cross-season insights per species, AI lesson rewrite, restore, and replacement plants that inherit the learned watering
 
 ## Now: needs a person
 
@@ -41,6 +43,10 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [ ] **Horticulture review (M).** Maintenance schedules, companion hints and the symptom checker's causes and suggestions are general guidance.
 
 ## Next: finish what shipped
+
+- [ ] **Better lifecycle data (M).** Stage timings are one pattern per type of crop. Add variety-specific timings, sowing method (seed or transplant) and indoor versus outdoor adjustments, and review them with a horticulture specialist.
+- [ ] **Charts across seasons (S).** Compare harvests and growth between archived plants of the same species.
+- [ ] **Archive housekeeping (S).** Search and filter the archive, and an option to hide old archived plants from insights.
 
 - [ ] **Onboarding follow-ups (S).** Keep wizard answers if the app closes mid-flow; give new Google sign-ins a first-run checklist.
 - [ ] **Edit a plot outline properly (S).** Show the saved outline when editing and let users move the space's pin.

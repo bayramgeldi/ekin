@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, RefreshControl, ScrollView, Share, Text, V
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { api, Catalogue, Garden, isNetworkError, restoreToken, saveToken, Space, UserEvent } from "./src/api";
+import { api, ArchiveReason, Catalogue, Garden, isNetworkError, PlantWithSpace, restoreToken, saveToken, Space, UserEvent } from "./src/api";
 import { AppApi, AppProvider, HelperMode, Page } from "./src/AppContext";
 import { clearSnapshot, loadSnapshot, saveSnapshot } from "./src/cache";
 import { Button, Field, confirmDelete, hourLabel, today } from "./src/components";
@@ -23,6 +23,8 @@ import FormSheets from "./src/screens/FormSheets";
 import GardenScreen from "./src/screens/GardenScreen";
 import GrowScreen from "./src/screens/GrowScreen";
 import HelperScreen from "./src/screens/HelperScreen";
+import HistoryScreen from "./src/screens/HistoryScreen";
+import HistorySheet from "./src/screens/HistorySheet";
 import PlantSheet from "./src/screens/PlantSheet";
 import SpacesScreen from "./src/screens/SpacesScreen";
 import { SharingPanel } from "./src/Sharing";
@@ -37,6 +39,7 @@ const labels: Record<Page, string> = {
   helper: "Plant helper",
   suggestions: "What can I grow?",
   account: "Account",
+  history: "Archive and history",
 };
 
 type Undo = { message: string; restore: () => Promise<void> };
@@ -63,6 +66,7 @@ function AppScreen() {
   const [page, setPage] = useState<Page>("garden");
   const [detailPlant, setDetailPlant] = useState<number | null>(null);
   const [shareTarget, setShareTarget] = useState<Space | null>(null);
+  const [historyPlant, setHistoryPlant] = useState<number | null>(null);
   const [helperPlantId, setHelperPlantId] = useState("");
   const [helperMode, setHelperMode] = useState<HelperMode>("guided");
   const [suggestSpace, setSuggestSpace] = useState("");
@@ -252,6 +256,7 @@ function AppScreen() {
       setReminderOffer("");
       setPage("garden");
       setUndo(null);
+      setHistoryPlant(null);
       if (message) setNotice(message);
     });
   }
@@ -419,6 +424,22 @@ function AppScreen() {
         await load();
       }),
     shareSpace: setShareTarget,
+    archivedCount: garden.archived_count ?? 0,
+    openHistory: () => setPage("history"),
+    showHistory: setHistoryPlant,
+    // Archiving keeps the whole history; Undo brings the plant straight back with a fresh soil check.
+    archivePlant: (plant: PlantWithSpace, reason: ArchiveReason, note: string) =>
+      run(async () => {
+        await api(`/plants/${plant.id}/archive`, { reason, note });
+        await load();
+        setUndo({
+          message: `Archived “${plant.name}” — find it under Archive and history`,
+          restore: async () => {
+            await api(`/plants/${plant.id}/unarchive`, {});
+            await load();
+          },
+        });
+      }),
     offerUndo: (message, restore) => setUndo({ message, restore }),
   };
 
@@ -444,7 +465,7 @@ function AppScreen() {
         <ScreenHeader
           title={page === "garden" ? `${greeting}, ${firstName}` : labels[page]}
           subtitle={page === "garden" ? gardenSummary : undefined}
-          onBack={page === "helper" ? () => setPage("garden") : undefined}
+          onBack={page === "helper" || page === "history" ? () => setPage("garden") : undefined}
           backLabel="Garden"
           right={
             page === "garden" ? (
@@ -503,6 +524,7 @@ function AppScreen() {
           {page === "spaces" && <SpacesScreen />}
           {page === "suggestions" && <GrowScreen />}
           {page === "helper" && <HelperScreen mode={helperMode} onModeChange={setHelperMode} />}
+          {page === "history" && <HistoryScreen onOpen={setHistoryPlant} />}
           {page === "account" && (
             <View style={{ gap: 16 }}>
               <Account
@@ -537,9 +559,10 @@ function AppScreen() {
             }}
           />
         )}
-        <TabBar tabs={tabs} active={page === "helper" ? "garden" : page} onChange={(key) => { setPage(key); forms.setForm(null); if (key === "suggestions") setSuggestSpace(""); }} />
+        <TabBar tabs={tabs} active={page === "helper" || page === "history" ? "garden" : page} onChange={(key) => { setPage(key); forms.setForm(null); if (key === "suggestions") setSuggestSpace(""); }} />
         <FormSheets forms={forms} catalogue={catalogue} spaces={garden.spaces} busy={busy} error={error} notice={notice} />
         <PlantSheet plantId={detailPlant} onClose={() => setDetailPlant(null)} />
+        <HistorySheet plantId={historyPlant} onClose={() => setHistoryPlant(null)} />
         <Sheet visible={!!shareTarget} title={shareTarget ? (shareTarget.role === "member" ? "People" : `Share ${shareTarget.name}`) : ""} closeLabel="Done" onClose={() => setShareTarget(null)}>
           {shareTarget && <SharingPanel space={shareTarget} meId={garden.user.id} onChanged={() => { load().catch(() => {}); }} />}
         </Sheet>

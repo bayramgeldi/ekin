@@ -4,10 +4,10 @@ import { api, JournalItem } from "./api";
 import { confirmDelete } from "./components";
 import { SkeletonRows, success, tap } from "./ui";
 
-const ICON: Record<JournalItem["type"], string> = { planted: "🌱", check: "✅", note: "📝", harvest: "🧺" };
+const ICON: Record<JournalItem["type"], string> = { planted: "🌱", check: "✅", note: "📝", harvest: "🧺", milestone: "🎯", measurement: "📏", archived: "📦" };
 
 /** A plant's timeline: planting, every soil check with what the soil was like, and the user's own notes and harvests. */
-export default function Journal({ plantId }: { plantId: number }) {
+export default function Journal({ plantId, readOnly = false, version = 0 }: { plantId: number; readOnly?: boolean; version?: number }) {
   const [items, setItems] = useState<JournalItem[] | null>(null);
   const [kind, setKind] = useState<"note" | "harvest">("note");
   const [text, setText] = useState("");
@@ -23,7 +23,7 @@ export default function Journal({ plantId }: { plantId: number }) {
   }, [plantId]);
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, version]);
 
   async function add() {
     if (busy || !text.trim()) return;
@@ -53,6 +53,8 @@ export default function Journal({ plantId }: { plantId: number }) {
   return (
     <View style={styles.box}>
       <Text style={styles.heading}>Journal</Text>
+      {!readOnly && (
+      <>
       <View style={styles.kinds}>
         {(["note", "harvest"] as const).map((k) => (
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: kind === k }} onPress={() => { tap(); setKind(k); }} style={[styles.kind, kind === k && styles.kindOn]}>
@@ -72,6 +74,8 @@ export default function Journal({ plantId }: { plantId: number }) {
       <Pressable accessibilityRole="button" disabled={busy || !text.trim()} onPress={add} style={[styles.add, (busy || !text.trim()) && { opacity: 0.5 }]}>
         <Text style={styles.addText}>{kind === "note" ? "Add note" : "Log harvest"}</Text>
       </Pressable>
+      </>
+      )}
       {!!error && <Text style={styles.error}>{error}</Text>}
       {!items && !error && <SkeletonRows count={3} />}
       {items?.map((item) => (
@@ -84,7 +88,7 @@ export default function Journal({ plantId }: { plantId: number }) {
               {item.by ? ` · ${item.by}` : ""}
             </Text>
           </View>
-          {item.deletable && (
+          {item.deletable && !readOnly && (
             <Pressable accessibilityRole="button" accessibilityLabel="Delete entry" onPress={() => remove(item)} hitSlop={10}>
               <Text style={styles.remove}>✕</Text>
             </Pressable>
