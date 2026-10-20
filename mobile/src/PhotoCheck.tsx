@@ -1,32 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Image, Platform, StyleSheet, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as ImageManipulator from "expo-image-manipulator";
-import * as ImagePicker from "expo-image-picker";
 import { PlantWithSpace, streamApi } from "./api";
 import { Button, Choices, Field, icons } from "./components";
+import { photoForm, pickPhoto } from "./photo";
 import { plainText } from "./stream";
 import { success } from "./ui";
 
 const CONSENT_KEY = "ekin-photo-consent";
-const MAX_SIDE = 1024;
-
-/** Shrinks a photo to about 1,024 px on the long side and re-encodes it as JPEG: smaller to upload, and the location data in the original is dropped. */
-async function prepare(uri: string, width: number, height: number) {
-  const resize = width >= height ? { width: Math.min(width, MAX_SIDE) } : { height: Math.min(height, MAX_SIDE) };
-  const out = await ImageManipulator.manipulateAsync(uri, [{ resize }], { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG });
-  return out.uri;
-}
-
-/** Appends the file the way each platform's FormData expects: a Blob on the web, a {uri, name, type} descriptor on phones. */
-async function photoForm(uri: string, note: string) {
-  const form = new FormData();
-  if (Platform.OS === "web") form.append("photo", await (await fetch(uri)).blob(), "plant.jpg");
-  else form.append("photo", { uri, name: "plant.jpg", type: "image/jpeg" } as unknown as Blob);
-  if (note.trim()) form.append("note", note.trim());
-  return form;
-}
-
 /** Take or choose one photo of a plant and get a streamed description of what is visible. The photo is sent for analysis and not stored. */
 export default function PhotoCheck({ plants, initialPlantId }: { plants: PlantWithSpace[]; initialPlantId?: number }) {
   const [plantId, setPlantId] = useState(initialPlantId && plants.some((p) => p.id === initialPlantId) ? String(initialPlantId) : plants[0] ? String(plants[0].id) : "");
@@ -47,16 +28,9 @@ export default function PhotoCheck({ plants, initialPlantId }: { plants: PlantWi
   async function choose(source: "camera" | "library") {
     setError("");
     try {
-      const permission = source === "camera" ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted && Platform.OS !== "web") {
-        setError(source === "camera" ? "Allow camera access in your phone settings to take a photo." : "Allow photo access in your phone settings to choose a photo.");
-        return;
-      }
-      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 1, allowsEditing: false };
-      const picked = source === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-      if (picked.canceled || !picked.assets[0]) return;
-      const asset = picked.assets[0];
-      setPhoto(await prepare(asset.uri, asset.width, asset.height));
+      const uri = await pickPhoto(source);
+      if (!uri) return;
+      setPhoto(uri);
       setText("");
       setMode("");
     } catch (e) {
@@ -73,7 +47,7 @@ export default function PhotoCheck({ plants, initialPlantId }: { plants: PlantWi
     const controller = new AbortController();
     abort.current = controller;
     try {
-      const result = await streamApi<{ mode: string; answer: string }>(`/plants/${plantId}/photo-check`, { form: await photoForm(photo, note) }, (piece) => setText((t) => t + piece), controller.signal);
+      const result = await streamApi<{ mode: string; answer: string }>(`/plants/${plantId}/photo-check`, { form: await photoForm(photo, { note }) }, (piece) => setText((t) => t + piece), controller.signal);
       setText(result.answer);
       setMode(result.mode);
       if (result.mode === "ai") success();

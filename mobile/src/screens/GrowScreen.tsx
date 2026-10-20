@@ -26,6 +26,7 @@ export default function GrowScreen() {
           initialSpace={app.suggestSpace}
           onCreate={app.openSpaceForm}
           onChoose={(item, space, intendedDate) => app.startPlanting(item.species, item.label, space, intendedDate)}
+          onChooseExtra={(item, space, intendedDate) => app.startPlanting(item.species, item.name, space, intendedDate, item.profile)}
         />
       ) : (
         <PlantingCalendar

@@ -41,6 +41,15 @@ export default function PlantSheet({ plantId, onClose }: { plantId: number | nul
               {shared && plant.space.owner_name ? ` · shared by ${plant.space.owner_name}` : ""}
             </Text>
           </View>
+          {!!plant.profile && (
+            <View style={s.card}>
+              <Text style={s.label}>AI-estimated care</Text>
+              <Text style={s.body}>
+                {plant.profile.scientific_name ? `${plant.profile.scientific_name}. ` : ""}Soil checks about every {plant.profile.watering_days} days. Growth stages follow {labelOf(plant.species)}.
+              </Text>
+              <Text style={s.small}>{plant.profile.tip} These details were estimated by AI: confirm them with local guidance.</Text>
+            </View>
+          )}
           {!!plant.notes && (
             <View style={s.card}>
               <Text style={s.label}>Notes</Text>

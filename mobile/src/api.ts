@@ -10,6 +10,27 @@ export type Task = {
   completed_at: string | null;
   observation?: "dry" | "damp" | "wet" | null;
 };
+/** Care details estimated by the AI for a plant outside the built-in catalogue. Growth stages follow its closest catalogue species. */
+export type PlantProfile = {
+  label: string;
+  scientific_name?: string | null;
+  template?: string;
+  watering_days: number;
+  light: "sun" | "partial" | "shade";
+  tip: string;
+  confidence?: "high" | "medium" | "low" | null;
+};
+export type IdentifyCandidate = {
+  name: string;
+  scientific_name: string | null;
+  confidence: "high" | "medium" | "low";
+  /** The catalogue species to use (the exact match, or the closest one when the plant is not in the catalogue). */
+  species: string;
+  catalogue_match: boolean;
+  species_label: string;
+  profile: PlantProfile | null;
+};
+export type IdentifyResult = { mode: "ai" | "limit" | "unavailable" | "not_a_plant"; message: string | null; candidates: IdentifyCandidate[] };
 export type Plant = {
   id: number;
   name: string;
@@ -17,6 +38,8 @@ export type Plant = {
   planted_at: string;
   notes?: string;
   interval_adjust?: number;
+  /** Present when the plant was added from a photo or an AI idea and is not in the built-in catalogue. */
+  profile?: PlantProfile | null;
   /** Whole years old on the planting date (for trees bought as saplings or planted long ago). */
   age_at_planting?: number | null;
   /** Where the plant is in its life (computed by the server). */
@@ -229,12 +252,21 @@ export type PlantSuggestion = {
   planting_method: string; harvest_days: number[]; min_volume_litres: number;
   light: string[]; growing_months: number[]; warnings: string[]; advice: string; sources: string[];
 };
+/** An extra idea from the AI that suits the place and season; checked against the same climate rules and labelled as an estimate. */
+export type AiExtra = Omit<PlantSuggestion, "label" | "sources"> & {
+  ai_estimated: true;
+  name: string;
+  scientific_name: string | null;
+  species_label: string;
+  profile: PlantProfile;
+};
 export type SuggestionResult = {
   space_id: number; planting_date: string; mode: "ai" | "rules";
   climate: { status: string; note: string; reference_years?: number[]; fetched_at?: string;
     months?: Record<string, { mean_c: number; low_p10_c: number; high_p90_c: number; frost_frequency: number; mean_monthly_rain_mm: number }> };
   forecast: { status: string; days?: { date: string; min_c: number; max_c: number; rain_mm: number }[] };
   suggestions: PlantSuggestion[]; warnings: string[];
+  ai_extras?: AiExtra[];
   excluded: { species: string; label: string; reasons: string[] }[];
 };
 /** The message shown when the server cannot be reached at all (offline, wrong address or the server is down). */
@@ -279,17 +311,18 @@ export async function api<T>(
   method?: string,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions", "/digest/summary"].includes(path) || path.endsWith("/events/advice") || path.endsWith("/symptoms/explain") || path.endsWith("/history/lessons") ? 50000 : 45000);
+  const timer = setTimeout(() => controller.abort(), ["/helper", "/plant-suggestions", "/digest/summary", "/plants/identify"].includes(path) || path.endsWith("/events/advice") || path.endsWith("/symptoms/explain") || path.endsWith("/history/lessons") ? 50000 : 45000);
   try {
     const response = await fetch(base + path, {
       method: method || (body ? "POST" : "GET"),
       signal: controller.signal,
       headers: {
         Accept: "application/json",
-        "Content-Type": "application/json",
+        // A FormData body (a photo upload) sets its own multipart Content-Type.
+        ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+      ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
     });
     if (response.status === 204) return undefined as T;
     const data = await response.json();

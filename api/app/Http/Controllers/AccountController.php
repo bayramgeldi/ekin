@@ -47,7 +47,7 @@ class AccountController extends Controller
     public function export(Request $r)
     {
         $user = $r->user();
-        $spaces = Space::where('user_id', $user->id)->with('plants.tasks', 'plants.journal')->get();
+        $spaces = Space::where('user_id', $user->id)->with('plants.tasks', 'plants.journal', 'plants.profile')->get();
         $plantIds = $spaces->flatMap->plants->pluck('id');
 
         return response()->json([

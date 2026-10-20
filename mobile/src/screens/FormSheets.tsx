@@ -3,6 +3,7 @@ import { ActivityIndicator, Switch, Text, View } from "react-native";
 import type { Catalogue, Space } from "../api";
 import { Button, Choices, Field } from "../components";
 import type { useForms } from "../forms";
+import IdentifyPhoto from "../IdentifyPhoto";
 import PlotMap from "../PlotMap";
 import { s } from "../styles";
 import { Sheet } from "../ui";
@@ -26,6 +27,11 @@ export default function FormSheets({ forms, catalogue, spaces, busy, error, noti
       : { label: editing ? "Save" : "Add", onPress: forms.createPlant, disabled: busy || !pl.name.trim() || !pl.plantingConfirmed };
   const speciesLabels = Object.fromEntries(Object.entries(catalogue).map(([key, value]) => [key, value.label]));
   const labelOf = (id: string) => catalogue[id]?.label ?? id;
+  /** Choosing a catalogue plant by hand replaces any AI-estimated care picked from a photo. */
+  const pickSpecies = (id: string) => {
+    pl.setSpecies(id);
+    pl.setProfile(null);
+  };
   const companions = catalogue[pl.species]?.companions;
   const isLongLived = (type?: string) => type === "tree" || type === "shrub" || type === "vine";
   const speciesOf = (match: (type?: string) => boolean) => Object.keys(catalogue).filter((id) => match(catalogue[id].type));
@@ -89,11 +95,30 @@ export default function FormSheets({ forms, catalogue, spaces, busy, error, noti
         </>
       ) : form === "plant" ? (
         <>
+          {editing?.type !== "plant" && (
+            <IdentifyPhoto
+              onPick={(c) => {
+                if (!pl.name.trim()) pl.setName(c.name);
+                pl.setSpecies(c.species);
+                pl.setProfile(c.profile);
+              }}
+            />
+          )}
           <Field label="Plant nickname" placeholder="My balcony basil" value={pl.name} onChange={pl.setName} />
           <Text style={s.label}>Vegetables, herbs and houseplants</Text>
-          <Choices values={speciesOf((t) => !isLongLived(t))} labels={speciesLabels} value={pl.species} onChange={pl.setSpecies} />
+          <Choices values={speciesOf((t) => !isLongLived(t))} labels={speciesLabels} value={pl.species} onChange={pickSpecies} />
           <Text style={s.label}>Trees, vines and shrubs</Text>
-          <Choices values={speciesOf(isLongLived)} labels={speciesLabels} value={pl.species} onChange={pl.setSpecies} />
+          <Choices values={speciesOf(isLongLived)} labels={speciesLabels} value={pl.species} onChange={pickSpecies} />
+          {!!pl.profile && (
+            <View style={s.advice}>
+              <Text style={s.eyebrow}>AI-ESTIMATED CARE</Text>
+              <Text style={s.body}>
+                {pl.profile.label}
+                {pl.profile.scientific_name ? ` (${pl.profile.scientific_name})` : ""}: soil checks about every {pl.profile.watering_days} days, {pl.profile.light === "sun" ? "full sun" : pl.profile.light === "partial" ? "partial shade" : "shade"}. Growth stages follow {labelOf(pl.species)}.
+              </Text>
+              <Text style={s.small}>{pl.profile.tip} Estimates come from AI: confirm them with local guidance.</Text>
+            </View>
+          )}
           <Text style={s.label}>Growing space</Text>
           <Choices
             values={spaces.map((space) => String(space.id))}
@@ -120,7 +145,7 @@ export default function FormSheets({ forms, catalogue, spaces, busy, error, noti
               </View>
             </View>
           )}
-          <Text style={s.small}>{catalogue[pl.species]?.tip}</Text>
+          {!pl.profile && <Text style={s.small}>{catalogue[pl.species]?.tip}</Text>}
           {!!companions && (companions.good.length > 0 || companions.avoid.length > 0) && (
             <Text style={s.small}>
               {companions.good.length > 0 ? `Grows well with: ${companions.good.map(labelOf).join(", ")}. ` : ""}

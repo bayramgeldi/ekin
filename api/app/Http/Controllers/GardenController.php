@@ -28,6 +28,7 @@ class GardenController extends Controller
         $spaces = Space::accessibleBy($user)->with([
             'user:id,name',
             'plants' => fn ($q) => $q->active(),
+            'plants.profile',
             'plants.milestones',
             'plants.tasks' => fn ($q) => $q
                 ->where(fn ($w) => $w->whereNull('completed_at')->orWhere('completed_at', '>=', now()->subDays(30)))

@@ -49,6 +49,7 @@ Route::middleware(['token', 'throttle:120,1,api'])->group(function () {
     Route::delete('/spaces/{id}', [SpaceController::class, 'destroy']);
     Route::post('/spaces/{id}/restore', [SpaceController::class, 'restore']);
     Route::get('/spaces/{id}/calendar', [SuggestionController::class, 'calendar'])->middleware('throttle:20,1,calendar');
+    Route::post('/plants/identify', [AiController::class, 'identify'])->middleware('throttle:5,1,identify');
     Route::post('/plants', [PlantController::class, 'store']);
     Route::patch('/plants/{id}', [PlantController::class, 'update']);
     Route::delete('/plants/{id}', [PlantController::class, 'destroy']);

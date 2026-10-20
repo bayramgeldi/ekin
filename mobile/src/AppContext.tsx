@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from "react";
-import type { ArchiveReason, Catalogue, Garden, PlantWithSpace, Space, Task, UserEvent } from "./api";
+import type { ArchiveReason, Catalogue, Garden, PlantProfile, PlantWithSpace, Space, Task, UserEvent } from "./api";
 
 export type Page = "garden" | "care" | "spaces" | "helper" | "suggestions" | "account" | "history";
 export type HelperMode = "guided" | "ask" | "photo";
@@ -35,7 +35,7 @@ export type AppApi = {
   openSuggestions: (spaceId?: string) => void;
   suggestSpace: string;
   /** Start adding a plant the suggestions or calendar recommended. */
-  startPlanting: (species: string, label: string, space: Space, intendedDate: string) => void;
+  startPlanting: (species: string, label: string, space: Space, intendedDate: string, profile?: PlantProfile | null) => void;
   markEventDone: (event: UserEvent) => Promise<void>;
   snoozeEvent: (event: UserEvent) => Promise<void>;
   changeReminderHour: (hour: number) => Promise<void>;

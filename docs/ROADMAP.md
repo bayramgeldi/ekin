@@ -38,6 +38,7 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [ ] **Check the first CI run (S).** The workflow has never executed on GitHub.
 - [x] **Hosted AI (Gemini)**, streamed answers, photo check, a monthly allowance and usage log. Built and checked on the live stack with a real key; see [GEMINI_PLAN.md](GEMINI_PLAN.md). Still yours: set a Google Cloud budget alert, confirm the project is paid-tier, and try the photo picker and camera on a phone.
 - [ ] **Move the Firebase service-account file out of the project folder (S).** It is gitignored but sits in the repository root; rotate it if it was ever shared.
+- [x] **Add plants from a photo and AI-estimated care** for plants outside the 35-plant catalogue, plus extra AI planting ideas for your area checked against the same climate rules. Not yet: trees, vines and shrubs as AI ideas (only annual-style crops are proposed), a "this estimate was wrong, fix it" editor, and review of the estimates by someone who knows horticulture.
 - [ ] **Review privacy copy (S).** One page covering what leaves the device: Open-Meteo, Google Maps, Firebase, Expo's push service and the AI endpoint.
 - [ ] **Configure email delivery (S).** Reset and verification codes go to the API log until a mail provider is set.
 - [ ] **Push credentials for real builds (M).** Expo Go works for development; store builds need Apple and Google push credentials in EAS.

@@ -36,6 +36,12 @@ class Plant extends Model
         return $this->belongsTo(Space::class);
     }
 
+    /** AI-estimated care details, for a plant outside the built-in catalogue. */
+    public function profile()
+    {
+        return $this->belongsTo(PlantProfile::class, 'profile_id');
+    }
+
     public function tasks()
     {
         return $this->hasMany(CareTask::class);

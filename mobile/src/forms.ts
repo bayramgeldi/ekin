@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as Location from "expo-location";
-import { api, Garden, PlantWithSpace, Space } from "./api";
+import { api, Garden, PlantProfile, PlantWithSpace, Space } from "./api";
 import { confirmDelete, today } from "./components";
 
 type Deps = {
@@ -36,6 +36,8 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
   const [ageAtPlanting, setAgeAtPlanting] = useState("");
   const [plantingContext, setPlantingContext] = useState("");
   const [plantingConfirmed, setPlantingConfirmed] = useState(true);
+  /** AI-estimated care for a plant outside the catalogue (from a photo or an AI idea); null for catalogue plants. */
+  const [profile, setProfile] = useState<PlantProfile | null>(null);
 
   // Closing the form always leaves edit mode, however it was closed.
   useEffect(() => {
@@ -90,19 +92,21 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
     await run(async () => {
       const age = ageAtPlanting.trim();
       if (age !== "" && !/^\d{1,2}$/.test(age)) throw new Error("Age when planted must be a whole number of years, or left blank.");
-      const body = { name: plantName, species, space_id: Number(spaceId), planted_at: planted, notes, age_at_planting: age === "" ? null : Number(age) };
+      const body = { name: plantName, species, space_id: Number(spaceId), planted_at: planted, notes, age_at_planting: age === "" ? null : Number(age), ...(profile && !editing ? { profile } : {}) };
       if (editing?.type === "plant") await api(`/plants/${editing.id}`, body, "PATCH");
       else await api("/plants", body);
       await load();
       setPlantName("");
       setNotes("");
       setAgeAtPlanting("");
+      setProfile(null);
       setForm(null);
     });
   }
 
   /** Open the new-plant sheet; with no spaces yet, start with the space instead. */
   function openPlantForm() {
+    setProfile(null);
     setAgeAtPlanting("");
     setPlantingContext("");
     setPlantingConfirmed(true);
@@ -119,7 +123,8 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
   }
 
   /** Prefill the new-plant sheet from a recommendation, asking the user to confirm the real planting date. */
-  function startPlanting(speciesId: string, label: string, space: Space, intendedDate: string, localToday: string) {
+  function startPlanting(speciesId: string, label: string, space: Space, intendedDate: string, localToday: string, estimated: PlantProfile | null = null) {
+    setProfile(estimated);
     setSpaceId(String(space.id));
     setSpecies(speciesId);
     setPlantName(label);
@@ -136,6 +141,7 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
   }
 
   function openEditPlant(plant: PlantWithSpace) {
+    setProfile(plant.profile ?? null);
     setEditing({ type: "plant", id: plant.id });
     setPlantName(plant.name);
     setSpecies(plant.species);
@@ -187,7 +193,7 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
   return {
     form, setForm, editing,
     space: { name: spaceName, setName: setSpaceName, kind, setKind, exposure, setExposure, indoors, setIndoors, drainage, setDrainage, volume, setVolume, lat, setLat, lon, setLon, timezone, setTimezone, polygon, setPolygon, validCoords },
-    plant: { name: plantName, setName: setPlantName, species, setSpecies, spaceId, setSpaceId, planted, setPlanted, notes, setNotes, ageAtPlanting, setAgeAtPlanting, plantingContext, plantingConfirmed, setPlantingConfirmed },
+    plant: { name: plantName, setName: setPlantName, species, setSpecies, spaceId, setSpaceId, planted, setPlanted, notes, setNotes, ageAtPlanting, setAgeAtPlanting, plantingContext, plantingConfirmed, setPlantingConfirmed, profile, setProfile },
     locate, createSpace, createPlant, openPlantForm, openSpaceForm, startPlanting, openEditPlant, openEditSpace, deleteEditing,
   };
 }

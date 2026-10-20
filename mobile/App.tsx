@@ -400,7 +400,7 @@ function AppScreen() {
       forms.setForm(null);
     },
     suggestSpace,
-    startPlanting: (species, label, space, intendedDate) => forms.startPlanting(species, label, space, intendedDate, dateInZone(space.timezone)),
+    startPlanting: (species, label, space, intendedDate, profile) => forms.startPlanting(species, label, space, intendedDate, dateInZone(space.timezone), profile ?? null),
     markEventDone: (event) =>
       run(async () => {
         await api(`/plants/${event.plant_id}/events/${event.id}/done`, { date: event.key_date });

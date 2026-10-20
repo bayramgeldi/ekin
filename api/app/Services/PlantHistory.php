@@ -135,7 +135,7 @@ class PlantHistory
 
         return [
             'plant' => [
-                'id' => $plant->id, 'name' => $plant->name, 'species' => $plant->species, 'label' => config("garden.species.{$plant->species}.label", $plant->species),
+                'id' => $plant->id, 'name' => $plant->name, 'species' => $plant->species, 'label' => $plant->profile?->label ?? config("garden.species.{$plant->species}.label", $plant->species),
                 'space_id' => $plant->space_id, 'space_name' => $plant->space?->name, 'planted_at' => $stats['planted_at'],
                 'archived' => $plant->archived_at !== null, 'archived_at' => $plant->archived_at?->toIso8601String(),
                 'archive_reason' => $plant->archive_reason, 'archive_note' => $plant->archive_note,

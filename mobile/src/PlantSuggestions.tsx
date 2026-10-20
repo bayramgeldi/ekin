@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { api, Space, SuggestionResult, PlantSuggestion } from "./api";
+import { api, Space, SuggestionResult, PlantSuggestion, AiExtra } from "./api";
 
 export function dateInZone(timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -8,9 +8,10 @@ export function dateInZone(timezone: string): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
-export default function PlantSuggestions({ spaces, initialSpace, onChoose, onCreate }: {
+export default function PlantSuggestions({ spaces, initialSpace, onChoose, onChooseExtra, onCreate }: {
   spaces: Space[]; initialSpace: string;
   onChoose: (item: PlantSuggestion, space: Space, intendedDate: string) => void;
+  onChooseExtra: (item: AiExtra, space: Space, intendedDate: string) => void;
   onCreate: () => void;
 }) {
   const [spaceId, setSpaceId] = useState(initialSpace || String(spaces[0]?.id || ""));
@@ -70,6 +71,20 @@ export default function PlantSuggestions({ spaces, initialSpace, onChoose, onCre
           </View>)}</View> : null;
         })}
         {result.suggestions.length > limit && button("Show more", () => setLimit(result.suggestions.length))}
+        {!!result.ai_extras?.length && <View style={styles.stack}>
+          <Text style={styles.heading}>MORE IDEAS FOR YOUR AREA</Text>
+          <Text style={styles.small}>Suggested by AI for your place and season, then checked against the same climate numbers. Growing needs are estimates: confirm them with local guidance.</Text>
+          {result.ai_extras.map((item) => <View key={item.name} style={styles.card}>
+            <Text style={styles.heading}>{item.name} · {item.suitability === "good_fit" ? "Good fit" : "Conditional fit"} · AI-estimated</Text>
+            {!!item.scientific_name && <Text style={[styles.small, { fontStyle: "italic" }]}>{item.scientific_name}</Text>}
+            <Text>{item.planting_method}</Text>
+            <Text>Approximate first harvest: {item.harvest_days.join("–")} days</Text>
+            <Text style={styles.small}>Container minimum {item.min_volume_litres} L · {item.light.join(" or ")} light · care schedule follows {item.species_label}</Text>
+            {item.warnings.map((w) => <Text key={w} style={styles.caution}>{w}</Text>)}
+            <Text>{item.advice}</Text>
+            {button("Choose this plant", () => onChooseExtra(item, space!, result.planting_date))}
+          </View>)}
+        </View>}
         {!result.suggestions.length && result.excluded.map((item) => <Text key={item.species} style={styles.small}>{item.label}: {item.reasons.join(" ")}</Text>)}
       </>}
     </>}

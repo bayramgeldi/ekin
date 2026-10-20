@@ -173,3 +173,7 @@ All phases are implemented. Differences from the plan above:
 - **Allowance.** Counted from an `ai_usage` table (one row per billed call, with token counts) by the token middleware setting the person on the shared `AiClient`; scheduler work is not counted. The usage line and the suggestions switch live in Account.
 - **Markdown.** Gemini answers in markdown by default; the prompts ask for plain text and the app also strips markers for display.
 - **Model.** `gemini-3.1-flash-lite`, `AI_REASONING=minimal`, 1,024 output tokens (double for structured answers), 40 s ceiling.
+
+## Later: photo identification and AI ideas
+
+Plants from photos and climate-aware extra suggestions build on this client; see the README section "AI helper, photo check and streaming".

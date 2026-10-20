@@ -39,6 +39,10 @@ class CarePlanner
     public function recommendation(Plant $plant): array
     {
         $profile = config('garden.species.'.$plant->species);
+        if ($custom = $plant->profile) {
+            // An AI-estimated plant keeps its closest catalogue species for lifecycle and seasons, but its own name, tip and watering.
+            $profile = ['label' => $custom->label, 'days' => max(1, min(30, (int) $custom->watering_days)), 'tip' => $custom->tip] + $profile;
+        }
         $space = $plant->space;
         $weather = $this->weather($space);
         $days = $profile['days'];
