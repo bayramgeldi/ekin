@@ -33,6 +33,7 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
   const [spaceId, setSpaceId] = useState("");
   const [planted, setPlanted] = useState(today());
   const [notes, setNotes] = useState("");
+  const [ageAtPlanting, setAgeAtPlanting] = useState("");
   const [plantingContext, setPlantingContext] = useState("");
   const [plantingConfirmed, setPlantingConfirmed] = useState(true);
 
@@ -87,18 +88,22 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
 
   async function createPlant() {
     await run(async () => {
-      const body = { name: plantName, species, space_id: Number(spaceId), planted_at: planted, notes };
+      const age = ageAtPlanting.trim();
+      if (age !== "" && !/^\d{1,2}$/.test(age)) throw new Error("Age when planted must be a whole number of years, or left blank.");
+      const body = { name: plantName, species, space_id: Number(spaceId), planted_at: planted, notes, age_at_planting: age === "" ? null : Number(age) };
       if (editing?.type === "plant") await api(`/plants/${editing.id}`, body, "PATCH");
       else await api("/plants", body);
       await load();
       setPlantName("");
       setNotes("");
+      setAgeAtPlanting("");
       setForm(null);
     });
   }
 
   /** Open the new-plant sheet; with no spaces yet, start with the space instead. */
   function openPlantForm() {
+    setAgeAtPlanting("");
     setPlantingContext("");
     setPlantingConfirmed(true);
     if (!garden?.spaces.length) {
@@ -120,6 +125,7 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
     setPlantName(label);
     setPlanted(localToday);
     setNotes("");
+    setAgeAtPlanting("");
     setPlantingConfirmed(false);
     setPlantingContext(
       intendedDate > localToday
@@ -136,6 +142,7 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
     setSpaceId(String(plant.space.id));
     setPlanted(plant.planted_at.slice(0, 10));
     setNotes(plant.notes || "");
+    setAgeAtPlanting(plant.age_at_planting != null ? String(plant.age_at_planting) : "");
     setPlantingContext("");
     setPlantingConfirmed(true);
     setForm("plant");
@@ -180,7 +187,7 @@ export function useForms({ garden, run, load, setNotice, offerUndo }: Deps) {
   return {
     form, setForm, editing,
     space: { name: spaceName, setName: setSpaceName, kind, setKind, exposure, setExposure, indoors, setIndoors, drainage, setDrainage, volume, setVolume, lat, setLat, lon, setLon, timezone, setTimezone, polygon, setPolygon, validCoords },
-    plant: { name: plantName, setName: setPlantName, species, setSpecies, spaceId, setSpaceId, planted, setPlanted, notes, setNotes, plantingContext, plantingConfirmed, setPlantingConfirmed },
+    plant: { name: plantName, setName: setPlantName, species, setSpecies, spaceId, setSpaceId, planted, setPlanted, notes, setNotes, ageAtPlanting, setAgeAtPlanting, plantingContext, plantingConfirmed, setPlantingConfirmed },
     locate, createSpace, createPlant, openPlantForm, openSpaceForm, startPlanting, openEditPlant, openEditSpace, deleteEditing,
   };
 }

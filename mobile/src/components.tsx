@@ -7,6 +7,8 @@ export const icons: Record<string, string> = {
   basil: "🌿", tomato: "🍅", rosemary: "🌱", lettuce: "🥬", strawberry: "🍓", monstera: "🪴", aloe: "🌵",
   radish: "🌱", spinach: "🥬", chard: "🥬", kale: "🥬", peas: "🫛", bush_beans: "🫘", carrot: "🥕",
   beetroot: "🫜", cucumber: "🥒", zucchini: "🥒", pepper: "🫑", eggplant: "🍆", parsley: "🌿",
+  apple: "🍎", pear: "🍐", cherry: "🍒", plum: "🌳", peach: "🍑", apricot: "🍑", fig: "🌳", olive: "🫒", lemon: "🍋", orange: "🍊",
+  pomegranate: "🌳", grapevine: "🍇", blueberry: "🫐", raspberry: "🌿", hazelnut: "🌰",
 };
 
 // Native alert on phones, window.confirm on the web companion.

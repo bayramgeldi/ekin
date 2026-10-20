@@ -40,6 +40,13 @@ return [
             ['key' => 'growth', 'label' => 'Growing', 'start' => ['h' => 0.4], 'summary' => 'The plant is bushing out.', 'focus' => 'Pinch or trim tips to encourage branching.'],
             ['key' => 'harvest', 'label' => 'Ongoing harvest', 'start' => ['h' => 1.0], 'summary' => 'You can pick regularly while it keeps growing.', 'focus' => 'Harvest lightly and often; never more than a third at once.'],
         ],
+        // Long-lived plants run in years: the first years are about survival, then the first fruit, then full production.
+        'perennial' => [
+            ['key' => 'establishment', 'label' => 'Establishing', 'start' => ['d' => 0], 'summary' => 'Roots are spreading into their new home; the first year is about survival.', 'focus' => 'Water deeply and regularly, mulch the base, stake if needed and remove any early fruit so the plant puts its energy into roots.'],
+            ['key' => 'young', 'label' => 'Young growth', 'start' => ['d' => 365], 'summary' => 'The framework of branches is forming.', 'focus' => 'Shape with light pruning, keep weeds back and soak the soil in dry spells.'],
+            ['key' => 'first_fruit', 'label' => 'Coming into fruit', 'start' => ['py' => 'first'], 'summary' => 'Blossom and the first crops begin; yields are still small.', 'focus' => 'Thin fruit so branches do not break, support heavy branches and feed in spring.'],
+            ['key' => 'mature', 'label' => 'Mature and productive', 'start' => ['py' => 'mature'], 'summary' => 'Full crops year after year.', 'focus' => 'Prune every year, feed in spring and watch for pests and disease.'],
+        ],
         'houseplant' => [
             ['key' => 'establishment', 'label' => 'Settling in', 'start' => ['d' => 0], 'summary' => 'The plant is adjusting to its spot.', 'focus' => 'Keep conditions steady and avoid repotting or feeding yet.'],
             ['key' => 'growing', 'label' => 'Established', 'start' => ['d' => 30], 'summary' => 'The plant is settled and growing at its own pace.', 'focus' => 'Follow its regular care; new growth is the best sign things are going well.'],

@@ -29,7 +29,7 @@ class PlantController extends Controller
     {
         $v = $r->validate(['space_id' => 'required|integer', 'name' => 'required|string|max:100',
             'species' => ['required', Rule::in(array_keys(config('garden.species')))],
-            'planted_at' => 'required|date_format:Y-m-d', 'notes' => 'nullable|string|max:2000']);
+            'planted_at' => 'required|date_format:Y-m-d', 'notes' => 'nullable|string|max:2000', 'age_at_planting' => 'nullable|integer|between:0,80']);
         $space = Space::accessibleBy($r->user())->findOrFail($v['space_id']);
         $this->assertNotFuture($v['planted_at'], $space);
         unset($v['space_id']);
@@ -51,7 +51,7 @@ class PlantController extends Controller
         abort_if($plant->archived_at, 422, 'Restore this plant to the garden before editing it.');
         $v = $r->validate(['space_id' => 'sometimes|integer', 'name' => 'sometimes|required|string|max:100',
             'species' => ['sometimes', Rule::in(array_keys(config('garden.species')))],
-            'planted_at' => 'sometimes|date_format:Y-m-d', 'notes' => 'sometimes|nullable|string|max:2000']);
+            'planted_at' => 'sometimes|date_format:Y-m-d', 'notes' => 'sometimes|nullable|string|max:2000', 'age_at_planting' => 'sometimes|nullable|integer|between:0,80']);
         $space = isset($v['space_id']) ? Space::accessibleBy($r->user())->findOrFail($v['space_id']) : $plant->space;
         $this->assertNotFuture($v['planted_at'] ?? substr((string) $plant->planted_at, 0, 10), $space);
         unset($v['space_id']);
@@ -59,7 +59,7 @@ class PlantController extends Controller
             $plant->space_id = $space->id;
             $plant->fill($v)->save();
             // A different species or growing space changes how it should be cared for.
-            if ($plant->wasChanged(['species', 'space_id'])) {
+            if ($plant->wasChanged(['species', 'space_id', 'age_at_planting', 'planted_at'])) {
                 $plant->load('space.user');
                 $planner->reschedule($plant);
             }

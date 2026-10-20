@@ -50,6 +50,26 @@ class CarePlanner
             $notes[] = 'Small pots can dry quickly; check moisture more often.';
             $factors[] = ['label' => 'Small pot (under 5 L) dries faster', 'days' => $days, 'change' => -1];
         }
+        $seasons = app(SeasonService::class);
+        if ($seasons->isPerennial($plant->species)) {
+            // Trees in the ground root deeply and rest in winter, so they need water far less often than the baseline suggests.
+            // Plants in small pots keep the baseline because their roots cannot reach further.
+            $potted = $space->kind === 'pot' && $space->volume_litres !== null && $space->volume_litres < 40;
+            $lifecycle = app(LifecycleService::class);
+            if (! $potted && $lifecycle->ageInDays($plant) >= 2 * 365) {
+                $before = $days;
+                $days = min(30, $days * 2);
+                $notes[] = 'Established roots reach deep, so watering is only needed in long dry spells.';
+                $factors[] = ['label' => 'Established tree (over two years old) has deep roots', 'days' => $days, 'change' => $days - $before];
+            }
+            $phase = $seasons->describe($plant, CarbonImmutable::today($space->timezone))['phase']['key'];
+            if (! $potted && in_array($phase, ['dormant', 'slow'], true)) {
+                $before = $days;
+                $days = min(30, $days * ($phase === 'dormant' ? 3 : 2));
+                $notes[] = $phase === 'dormant' ? 'It is dormant, so it needs very little water.' : 'Growth is slow in the cool season, so water less.';
+                $factors[] = ['label' => $phase === 'dormant' ? 'Dormant season' : 'Slow season', 'days' => $days, 'change' => $days - $before];
+            }
+        }
         if (! $space->drainage) {
             $notes[] = 'Drainage is missing: prevent standing water before adding more.';
         }

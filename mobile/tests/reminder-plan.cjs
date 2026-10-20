@@ -54,6 +54,14 @@ assert.equal(plan[0].at.getTime(), now.getTime() + 3600000);
 assert.equal(plan[plan.length - 1].at.getTime(), now.getTime() + MAX_SCHEDULED * 3600000);
 assert.ok(plan.every((p, i) => i === 0 || plan[i - 1].at <= p.at));
 
+// A yearly task of a tree stays on the list all month with a moving display date, but is reminded once, on the day its month began.
+const yearly = { ...event(2, 'maintenance', 'Winter pruning'), monthly: true, date: dateKey(0), key_date: dateKey(2) };
+plan = planReminders(garden([]), [yearly], now);
+assert.equal(plan.length, 1, 'a task whose month starts in two days is reminded then');
+assert.equal(plan[0].at.getTime(), eventReminderTime(dateKey(2)).getTime(), 'on its first day, not on the moving display date');
+assert.equal(plan[0].data.key_date, dateKey(2));
+assert.equal(planReminders(garden([]), [{ ...yearly, key_date: dateKey(-5) }], now).length, 0, 'a month that began days ago was already announced');
+
 // Taps and buttons on a soil-check notification.
 const taskData = { kind: 'task', task_id: 12, plant_id: 7 };
 assert.deepEqual(plain(interpretResponse('checked', taskData)), { kind: 'complete-task', taskId: 12 });

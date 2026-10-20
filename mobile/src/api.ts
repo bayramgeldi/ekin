@@ -16,11 +16,13 @@ export type Plant = {
   planted_at: string;
   notes?: string;
   interval_adjust?: number;
+  /** Whole years old on the planting date (for trees bought as saplings or planted long ago). */
+  age_at_planting?: number | null;
   /** Where the plant is in its life (computed by the server). */
   stage?: PlantStage;
   tasks: Task[];
 };
-export type PlantStage = { key: string; label: string; age_days: number; progress_percent: number };
+export type PlantStage = { key: string; label: string; age_days: number; age_label?: string; progress_percent: number; season?: string | null };
 export type Space = {
   id: number;
   name: string;
@@ -51,6 +53,8 @@ export type UserEvent = {
   plant_name: string;
   species: string;
   space_name: string;
+  /** A yearly task for a long-lived plant: it stays on the list through its month, identified by `key_date`. */
+  monthly?: boolean;
 };
 export type PlantWithSpace = Plant & { space: Space };
 export type User = {
@@ -66,7 +70,7 @@ export type User = {
 export type Garden = { user: User; spaces: Space[]; archived_count?: number };
 export type Catalogue = Record<
   string,
-  { label: string; days: number; tip: string; companions?: { good: string[]; avoid: string[] } }
+  { label: string; days: number; tip: string; type?: "annual" | "houseplant" | "tree" | "shrub" | "vine"; companions?: { good: string[]; avoid: string[] } }
 >;
 export type ScheduleFactor = { label: string; days: number; change: number | null };
 export type Recommendation = {
@@ -86,10 +90,22 @@ export type JournalItem = {
   value?: number | null;
 };
 export type LifecycleStage = { key: string; label: string; start_day: number; state: "done" | "current" | "upcoming"; starts_on: string | null };
+export type Season = {
+  hemisphere: "north" | "south";
+  type: "tree" | "shrub" | "vine";
+  evergreen: boolean;
+  phase: { key: string; label: string; summary: string; focus: string };
+  next: { key: string; label: string; in_days: number; date: string } | null;
+  harvest_months: number[];
+  calendar: { month: number; phase: string }[];
+};
 export type Lifecycle = {
   plant_id: number;
   species: string;
   age_days: number;
+  age_label: string;
+  perennial: boolean;
+  season: Season | null;
   basis: "age" | "observation";
   observed: { stage: string; date: string } | null;
   current: { key: string; label: string; summary: string; focus: string };

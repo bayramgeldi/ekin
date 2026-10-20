@@ -1,10 +1,41 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { api, Lifecycle, PlantHistory } from "./api";
+import { api, Lifecycle, PlantHistory, Season } from "./api";
 import { Button, Choices, Field } from "./components";
 import { SkeletonRows, success, tap } from "./ui";
 
 const shortDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthRange = (months: number[]) => (months.length ? (months.length === 1 ? MONTHS[months[0] - 1] : `${MONTHS[months[0] - 1]}–${MONTHS[months[months.length - 1] - 1]}`) : "");
+const PHASE_COLORS: Record<string, string> = {
+  dormant: "#b9c4d4", slow: "#c9d8cc", bud_break: "#cfe5a8", blossom: "#f2b8c6", fruit_growth: "#8cc47a", harvest: "#e9a23b", recovery: "#a8c6b0", leaf_fall: "#d9b38c",
+};
+/** "in about 3 years" for long horizons, days otherwise. */
+const horizon = (days: number) => (days >= 365 ? `about ${Math.round(days / 365)} ${Math.round(days / 365) === 1 ? "year" : "years"}` : days >= 60 ? `about ${Math.round(days / 30)} months` : `about ${days} ${days === 1 ? "day" : "days"}`);
+
+/** The yearly cycle of a tree, vine or berry shrub: this season, what comes next and the twelve months at a glance. */
+function SeasonSection({ season, currentMonth }: { season: Season; currentMonth: number }) {
+  return (
+    <View style={styles.season}>
+      <Text style={styles.focusLabel}>This season · {season.phase.label}</Text>
+      <Text style={styles.body}>{season.phase.summary}</Text>
+      <Text style={styles.body}>{season.phase.focus}</Text>
+      {season.next && <Text style={styles.small}>Next: {season.next.label} from {shortDate(season.next.date)} (in about {Math.max(1, Math.round(season.next.in_days / 7))} {Math.round(season.next.in_days / 7) <= 1 ? "week" : "weeks"}).</Text>}
+      {season.harvest_months.length > 0 && <Text style={styles.small}>Harvest season: {monthRange(season.harvest_months)}.</Text>}
+      <View style={styles.strip} accessibilityLabel="Twelve months of the year with this plant's season in each">
+        {season.calendar.map((m) => (
+          <View key={m.month} style={styles.stripCol}>
+            <View style={[styles.stripBar, { backgroundColor: PHASE_COLORS[m.phase] ?? "#e4e9dc" }, m.month === currentMonth && styles.stripNow]} />
+            <Text style={[styles.stripMonth, m.month === currentMonth && { color: "#233b2a", fontWeight: "800" }]}>{MONTHS[m.month - 1][0]}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={styles.small}>
+        {season.hemisphere === "south" ? "Seasons are shifted for the Southern Hemisphere. " : ""}General guidance; your climate and variety can shift these by weeks.
+      </Text>
+    </View>
+  );
+}
 
 /** Bars for the most recent height measurements, so growth is visible at a glance. */
 export function GrowthChart({ points }: { points: { date: string; value: number }[] }) {
@@ -81,7 +112,7 @@ export default function GrowthCard({ plantId, version, onChanged }: { plantId: n
         <View style={[styles.fill, { width: `${Math.max(3, life.progress_percent)}%` }]} />
       </View>
       <Text style={styles.small}>
-        Day {life.age_days} · {life.progress_percent}% of the way to {life.progress_toward}
+        {life.age_label} old · {life.progress_percent}% of the way to {life.progress_toward}
       </Text>
       <Text style={styles.body}>{life.current.summary}</Text>
       <View style={styles.focus}>
@@ -108,13 +139,17 @@ export default function GrowthCard({ plantId, version, onChanged }: { plantId: n
       ) : (
         <Text style={styles.small}>This is the last stage in its life cycle.</Text>
       )}
-      {life.harvest && (
+      {life.harvest && !life.perennial && (
         <Text style={styles.small}>
           {life.harvest.started
             ? `In its harvest window${life.harvest.to ? ` until about ${shortDate(life.harvest.to)}` : ""}.`
-            : `First harvest expected around ${shortDate(life.harvest.from)} (in about ${life.harvest.days_to_first} days).`}
+            : `First harvest expected around ${shortDate(life.harvest.from)} (in ${horizon(life.harvest.days_to_first)}).`}
         </Text>
       )}
+      {life.harvest && life.perennial && !life.harvest.started && (
+        <Text style={styles.small}>First fruit expected in {horizon(life.harvest.days_to_first)}, usually between years {Math.round((life.harvest.days_to_first + life.age_days) / 365)} and {Math.round(((life.harvest.to ? Math.max(0, (Date.parse(life.harvest.to) - Date.parse(life.harvest.from)) / 86400000) : 0) + life.harvest.days_to_first + life.age_days) / 365)} of its life.</Text>
+      )}
+      {life.season && <SeasonSection season={life.season} currentMonth={new Date().getMonth() + 1} />}
       <Text style={styles.small}>
         {life.basis === "observation" && life.observed ? `Based on what you saw on ${shortDate(life.observed.date)}: ${label(life.observed.stage)}.` : "Estimated from the planting date. Tell Ekin what you see to make it more accurate."}
       </Text>
@@ -159,6 +194,12 @@ const styles = StyleSheet.create({
   small: { fontSize: 12, lineHeight: 18, color: "#77806f" },
   label: { fontSize: 13, fontWeight: "600", color: "#40513b" },
   focus: { backgroundColor: "#f1f6ea", borderRadius: 12, padding: 12, gap: 2 },
+  season: { backgroundColor: "#f6f3ea", borderRadius: 12, padding: 12, gap: 6 },
+  strip: { flexDirection: "row", gap: 3, marginTop: 4 },
+  stripCol: { flex: 1, alignItems: "center", gap: 3 },
+  stripBar: { height: 16, width: "100%", borderRadius: 4 },
+  stripNow: { borderWidth: 2, borderColor: "#233b2a" },
+  stripMonth: { fontSize: 10, color: "#8b9484" },
   focusLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8, color: "#55734e", textTransform: "uppercase" },
   stages: { flexDirection: "row", gap: 4, marginTop: 2 },
   stage: { flex: 1, alignItems: "center", gap: 4 },

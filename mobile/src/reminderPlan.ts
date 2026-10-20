@@ -41,7 +41,8 @@ export function planReminders(garden: Garden, events: UserEvent[], now: Date = n
   const upkeep: PlannedReminder[] = events
     .filter((event) => event.type !== "watering")
     .map((event) => ({
-      at: eventReminderTime(event.date, hour),
+      // A yearly task's display date moves to today while its month runs; remind once, on the day its month began.
+      at: eventReminderTime(event.monthly ? event.key_date : event.date, hour),
       title: `${event.plant_name}: ${event.title}`,
       body: event.advice,
       category: EVENT_CATEGORY,

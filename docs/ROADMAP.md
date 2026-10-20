@@ -29,6 +29,7 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [x] **Offline snapshot:** the last garden (without locations) is shown when the server cannot be reached
 - [x] Companion-planting hints; four dev-server workers so a slow AI call no longer blocks everyone
 - [x] **Growth and lifecycle:** per-plant stage, progress, what to do now, next stage and harvest window, corrected by the stages you report; height log with a growth chart
+- [x] **Trees and long-lived plants:** 15 fruit trees, vines and shrubs with multi-year lifecycles, an optional age when planted, a hemisphere-aware yearly cycle, month-based yearly tasks, blossom frost alerts and watering that relaxes as trees establish
 - [x] **Archive and learn:** archive plants with a reason and note, per-plant history report with lessons, cross-season insights per species, AI lesson rewrite, restore, and replacement plants that inherit the learned watering
 
 ## Now: needs a person
@@ -43,6 +44,11 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [ ] **Horticulture review (M).** Maintenance schedules, companion hints and the symptom checker's causes and suggestions are general guidance.
 
 ## Next: finish what shipped
+
+- [ ] **More long-lived plants (M).** Ornamental and shade trees, hedges, roses and other perennials (herbaceous perennials such as mint or lavender), nut and timber trees, and edibles such as asparagus and rhubarb that crop for years.
+- [ ] **Trees in the planting calendar (M).** Planting windows for trees (bare-root season, container planting) and pollination partners (apples and pears often need a second variety nearby).
+- [ ] **Yearly records for trees (S).** A harvest total per year and a comparison of one tree's years, building on the harvest log and the archive.
+- [ ] **Climate-aware seasons (M).** Seasons are fixed calendar months. Shift them with local climate history (for example a cold highland versus a mild coast) and let users adjust a phase by logging what they see.
 
 - [ ] **Better lifecycle data (M).** Stage timings are one pattern per type of crop. Add variety-specific timings, sowing method (seed or transplant) and indoor versus outdoor adjustments, and review them with a horticulture specialist.
 - [ ] **Charts across seasons (S).** Compare harvests and growth between archived plants of the same species.

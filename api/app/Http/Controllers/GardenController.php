@@ -14,7 +14,7 @@ class GardenController extends Controller
     {
         $companions = config('companions');
 
-        return collect(config('garden.species'))->map(fn ($species, $id) => $species + ['companions' => $companions[$id] ?? ['good' => [], 'avoid' => []]])->all();
+        return collect(config('garden.species'))->map(fn ($species, $id) => $species + ['type' => 'annual', 'companions' => $companions[$id] ?? ['good' => [], 'avoid' => []]])->all();
     }
 
     /**

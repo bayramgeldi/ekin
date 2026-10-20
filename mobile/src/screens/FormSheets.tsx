@@ -27,6 +27,9 @@ export default function FormSheets({ forms, catalogue, spaces, busy, error, noti
   const speciesLabels = Object.fromEntries(Object.entries(catalogue).map(([key, value]) => [key, value.label]));
   const labelOf = (id: string) => catalogue[id]?.label ?? id;
   const companions = catalogue[pl.species]?.companions;
+  const isLongLived = (type?: string) => type === "tree" || type === "shrub" || type === "vine";
+  const speciesOf = (match: (type?: string) => boolean) => Object.keys(catalogue).filter((id) => match(catalogue[id].type));
+  const longLived = isLongLived(catalogue[pl.species]?.type);
 
   return (
     <Sheet visible={!!form} title={title} onClose={() => forms.setForm(null)} action={action}>
@@ -87,8 +90,10 @@ export default function FormSheets({ forms, catalogue, spaces, busy, error, noti
       ) : form === "plant" ? (
         <>
           <Field label="Plant nickname" placeholder="My balcony basil" value={pl.name} onChange={pl.setName} />
-          <Text style={s.label}>Plant type</Text>
-          <Choices values={Object.keys(catalogue)} labels={speciesLabels} value={pl.species} onChange={pl.setSpecies} />
+          <Text style={s.label}>Vegetables, herbs and houseplants</Text>
+          <Choices values={speciesOf((t) => !isLongLived(t))} labels={speciesLabels} value={pl.species} onChange={pl.setSpecies} />
+          <Text style={s.label}>Trees, vines and shrubs</Text>
+          <Choices values={speciesOf(isLongLived)} labels={speciesLabels} value={pl.species} onChange={pl.setSpecies} />
           <Text style={s.label}>Growing space</Text>
           <Choices
             values={spaces.map((space) => String(space.id))}
@@ -97,6 +102,14 @@ export default function FormSheets({ forms, catalogue, spaces, busy, error, noti
             onChange={pl.setSpaceId}
           />
           <Field label="Planted on (YYYY-MM-DD)" value={pl.planted} onChange={pl.setPlanted} />
+          {longLived && (
+            <>
+              <Field label="Age when planted, in years (optional)" placeholder="0 for a new sapling" value={pl.ageAtPlanting} onChange={pl.setAgeAtPlanting} numeric />
+              <Text style={s.small}>
+                Trees are often bought as saplings that are already a few years old, or planted long ago. Enter its age on the planting date, or its approximate age if you are not sure of the date, so Ekin knows where it is in its life.
+              </Text>
+            </>
+          )}
           <Field label="Notes" placeholder="Recent repotting, soil mix, symptoms…" value={pl.notes} onChange={pl.setNotes} />
           {!!pl.plantingContext && (
             <View style={{ gap: 8 }}>

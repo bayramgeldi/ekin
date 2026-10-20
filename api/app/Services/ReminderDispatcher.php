@@ -73,10 +73,12 @@ class ReminderDispatcher
                     continue;
                 }
                 foreach ($this->events->upcoming($plant)['events'] as $event) {
-                    if ($event['type'] === 'watering' || $event['date'] !== $local->toDateString()) {
+                    // A yearly task stays on the list all month with a moving date; it is pushed once, on its first day.
+                    $day = ! empty($event['monthly']) ? $event['key_date'] : $event['date'];
+                    if ($event['type'] === 'watering' || $day !== $local->toDateString()) {
                         continue;
                     }
-                    $key = ['user_id' => $user->id, 'plant_id' => $plant->id, 'event_key' => $event['id'], 'event_date' => $event['date']];
+                    $key = ['user_id' => $user->id, 'plant_id' => $plant->id, 'event_key' => $event['id'], 'event_date' => $day];
                     if (EventNotification::where($key)->exists()) {
                         continue;
                     }

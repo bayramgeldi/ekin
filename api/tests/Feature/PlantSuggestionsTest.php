@@ -85,7 +85,9 @@ class PlantSuggestionsTest extends TestCase
         $sorted = $keys; sort($sorted);
         $this->assertSame($sorted, $keys);
         $this->assertCount(18, config('crops'));
-        $this->assertCount(20, config('garden.species'));
+        $this->assertCount(35, config('garden.species'), '18 crops, 2 houseplants and 15 long-lived plants');
+        $this->assertCount(15, config('perennials.species'));
+        $this->assertSame([], array_values(array_intersect(array_keys(config('perennials.species')), array_column($result['suggestions'], 'species'))), 'year-round suggestions cover annual crops only');
         $this->assertNotContains('aloe', array_column($result['suggestions'], 'species'));
         $empty = app(PlantSuggestions::class)->suggest($this->space(['exposure' => 'shade']), CarbonImmutable::parse('2027-06-01'));
         $this->assertSame([], $empty['suggestions']);

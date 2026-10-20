@@ -16,7 +16,7 @@ class PlantEvents
     private const HORIZON_DAYS = 14;
     private const MAX_EVENTS = 10;
 
-    public function __construct(private CarePlanner $planner, private LocalAi $ai) {}
+    public function __construct(private CarePlanner $planner, private LocalAi $ai, private SeasonService $seasons, private LifecycleService $lifecycle) {}
 
     public function upcoming(Plant $plant, bool $withAi = false): array
     {
@@ -24,7 +24,7 @@ class PlantEvents
         $tz = $space->timezone;
         $today = CarbonImmutable::today($tz);
         $actions = EventAction::where('plant_id', $plant->id)->get()->keyBy(fn ($a) => $a->event_key.'|'.$a->event_date->toDateString());
-        $events = array_merge($this->taskEvents($plant, $tz), $this->maintenanceEvents($plant, $tz, $today, $actions), $this->weatherEvents($plant, $today));
+        $events = array_merge($this->taskEvents($plant, $tz), $this->maintenanceEvents($plant, $tz, $today, $actions), $this->perennialEvents($plant, $today, $actions), $this->weatherEvents($plant, $today));
         $events = $this->applyActions($events, $actions, $today);
         usort($events, fn ($a, $b) => [$a['date'], $a['id']] <=> [$b['date'], $b['id']]);
         $events = array_slice($events, 0, self::MAX_EVENTS);
@@ -95,8 +95,9 @@ class PlantEvents
         $limit = $today->addDays(self::HORIZON_DAYS)->toDateString();
         $result = [];
         foreach ($events as $event) {
-            $event['key_date'] = $event['date'];
-            $action = $actions[$event['id'].'|'.$event['date']] ?? null;
+            // Yearly tasks of long-lived plants have a fixed identity (the first day of their month) while their shown date moves to today.
+            $event['key_date'] = $event['key_date'] ?? $event['date'];
+            $action = $actions[$event['id'].'|'.$event['key_date']] ?? null;
             if ($action && $action->action === 'done') {
                 continue;
             }
@@ -112,6 +113,51 @@ class PlantEvents
         return $result;
     }
 
+    /**
+     * Month-based upkeep for trees, vines and berry shrubs: pruning, feeding, thinning, harvest and so on. Each task belongs to a
+     * month and stays on the list through that month until it is marked done. Young plants get young-plant care instead of
+     * fruit tasks, because they should not carry fruit yet.
+     */
+    private function perennialEvents(Plant $plant, CarbonImmutable $today, $actions): array
+    {
+        $def = config("perennials.species.{$plant->species}");
+        if (! $def) {
+            return [];
+        }
+        $hemisphere = $this->seasons->hemisphere($plant->space);
+        $ageYears = intdiv($this->lifecycle->ageInDays($plant, $today), 365);
+        $tasks = $def['tasks'];
+        if ($ageYears < 2) {
+            $tasks = array_merge($tasks, ['young_water', 'young_stake']);
+        }
+        if ($ageYears < $def['first_fruit_years'][0]) {
+            $tasks = array_values(array_diff($tasks, ['thin_fruit', 'net_birds', 'harvest']));
+        }
+        $thisMonth = $today->startOfMonth();
+        $starts = [$thisMonth];
+        if ($today->addDays(self::HORIZON_DAYS)->startOfMonth()->gt($thisMonth)) {
+            $starts[] = $today->addDays(self::HORIZON_DAYS)->startOfMonth();
+        }
+        $events = [];
+        foreach ($tasks as $name) {
+            $task = config("perennials.tasks.$name");
+            if (! $task) {
+                continue;
+            }
+            $months = $this->seasons->taskMonths($plant->species, $name, $hemisphere);
+            $id = 'p-'.substr(md5($task['title']), 0, 8);
+            foreach ($starts as $start) {
+                if (! in_array($start->month, $months, true) || ($actions[$id.'|'.$start->toDateString()]->action ?? null) === 'done') {
+                    continue;
+                }
+                $events[] = ['id' => $id, 'type' => 'maintenance', 'title' => $task['title'], 'date' => ($start->gt($today) ? $start : $today)->toDateString(), 'key_date' => $start->toDateString(),
+                    'monthly' => true, 'due_at' => null, 'overdue' => false, 'advice' => $task['note']];
+            }
+        }
+
+        return $events;
+    }
+
     private function weatherEvents(Plant $plant, CarbonImmutable $today): array
     {
         $weather = $this->planner->weather($plant->space);
@@ -119,9 +165,18 @@ class PlantEvents
             return [];
         }
         $daily = $weather['daily'];
-        $frostLimit = config("crops.{$plant->species}.frost_min_c", 2);
+        $perennial = config("perennials.species.{$plant->species}");
+        $frostLimit = $perennial['frost_min_c'] ?? config("crops.{$plant->species}.frost_min_c", 2);
+        $frostTitle = 'Frost forecast';
+        $frostNote = 'Cover the plant or move it somewhere sheltered; avoid watering late in the day.';
+        // Hardy trees shrug off winter frost, but frost at bud break or in blossom can destroy the crop.
+        if ($perennial && in_array($this->seasons->describe($plant, $today)['phase']['key'], ['bud_break', 'blossom'], true)) {
+            $frostLimit = max($frostLimit, 0);
+            $frostTitle = 'Blossom frost risk';
+            $frostNote = 'Frost can destroy blossom and the crop: cover small trees with fleece overnight and avoid watering late in the day.';
+        }
         $rules = [
-            ['weather-frost', 'Frost forecast', 'temperature_2m_min', fn ($v) => $v <= $frostLimit, 'Cover the plant or move it somewhere sheltered; avoid watering late in the day.'],
+            ['weather-frost', $frostTitle, 'temperature_2m_min', fn ($v) => $v <= $frostLimit, $frostNote],
             ['weather-heat', 'Hot day forecast', 'temperature_2m_max', fn ($v) => $v >= 30, 'Check moisture more than once and consider afternoon shade; water early or late in the day if the soil is dry.'],
             ['weather-rain', 'Heavy rain forecast', 'precipitation_sum', fn ($v) => $v >= 10, 'Check soil before watering and make sure water can drain; covered pots may stay dry.'],
         ];

@@ -43,6 +43,10 @@ docker compose up -d api
 
 The restore script refuses to run without `--yes` or while the API is running. Keep copies of backups off this computer, and store the app key (`garden-data` volume) alongside them if you use encrypted columns in future.
 
+## Trees and other long-lived plants
+
+`api/config/perennials.php` defines 15 trees, vines and shrubs: how many years they take to first fruit and to mature, their frost tolerance, a yearly cycle of phases in Northern Hemisphere months (each species must cover all twelve months exactly once, which a test checks), and which yearly tasks apply. Spaces south of the equator, judged by the space's latitude, shift every month by six; spaces without coordinates are treated as Northern. Yearly tasks are month based: each stays on the list through its month, is identified by the first day of that month (so marking it done hides it for the month and it returns next year), and is pushed once on that first day rather than daily. In-ground trees (or trees in containers of 40 L or more) water half as often once over two years old, and three times less often while dormant; trees in smaller pots keep the baseline interval because their roots cannot reach further. Frost matters at bud break and blossom, so hardy trees only get frost alerts then. The data is general guidance and has not been reviewed by a horticulture specialist.
+
 ## Lifecycle, archive and history
 
 Stage timings come from `api/config/lifecycle.php` and each crop's harvest window in `api/config/crops.php`; they are general guidance, not a prediction for a variety. Archived plants (`plants.archived_at`) are excluded from the garden, events, advice, reminders, push notifications and the weekly digest, but stay in the database with their tasks and journal and are included in the account export. Archiving deletes the plant's open soil check; restoring creates a fresh one. Lessons are rule based; the optional AI rewrite is validated and falls back to the rule text. Unlike deleted plants, archived plants are never purged automatically.
