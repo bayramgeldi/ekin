@@ -180,3 +180,11 @@ Results: the API suite passes 167 tests with 1 skipped on in-memory SQLite (2,77
 Live: a disposable account was refused AI with a `verify` header, confirmed its email with the code from the API log, then got AI answers and a usage count of 1 of 20; the dev unlock switched it to Pro with a limit of 200. In the browser an unconfirmed account asking for planting ideas got rule-based results and the "Confirm your account" sheet, and the Account screen's "See Ekin Pro" opened the paywall with the usage line.
 
 Not verified: any real purchase (none is built), the sheets on a phone, how the paywall reads once real prices exist, and the Google sign-in path through the gate (covered by a test, not tried on a device).
+
+## Cost guard, estimate corrections, caching and backups
+
+Checked on 20 October 2026. New: an AI kill switch and daily call cap; correcting an AI-estimated plant and redrawing its picture; `/events` and `/digest` kept for two minutes per person under a change fingerprint; backup verification covering the new tables; a privacy draft ([PRIVACY.md](PRIVACY.md)).
+
+Results: the API suite passes 178 tests with 1 skipped on in-memory SQLite (2,859 assertions) and all 179 on PostgreSQL. New tests cover the kill switch and the cap (icon drawing counts, a new day resets, 0 means no cap), estimate corrections (schedule follows, partial updates, validation, owner only, catalogue plants refused), redraw (replaces, failure keeps the old drawing, own estimated names only, daily limit) and the operator command, and the caches (served from cache, any change through the app refreshes at once, per person). A fresh backup was taken from the live database and `verify-backup.sh` restored it with matching counts for all nine tables.
+
+Not verified: the new correction card and redraw button on a phone (typechecked only), the cap under real traffic, and cache behaviour with several app servers (it uses the file cache of one server).

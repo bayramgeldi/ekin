@@ -9,6 +9,10 @@ return [
     'ai_reasoning' => env('AI_REASONING', 'minimal'),
     // Output tokens per answer (structured answers get double). Keep at 1024 or more: thinking can eat a smaller budget.
     'ai_max_tokens' => (int) env('AI_MAX_TOKENS', 1024),
+    // Cost guard for the whole service. AI_ENABLED=false switches every AI feature off at once (features fall back to rule text);
+    // AI_DAILY_CALL_CAP stops all AI for the rest of the day once that many provider calls were made (0 means no cap).
+    'ai_enabled' => (bool) env('AI_ENABLED', true),
+    'ai_daily_call_cap' => (int) env('AI_DAILY_CALL_CAP', 3000),
     // The model that draws the shared plant icons (a one-off job, so a stronger and slightly dearer model is worth it).
     'ai_icon_model' => env('AI_ICON_MODEL', 'gemini-3.6-flash'),
     // Longest a single AI call may take, in seconds.

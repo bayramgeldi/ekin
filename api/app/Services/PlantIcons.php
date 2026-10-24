@@ -83,6 +83,23 @@ class PlantIcons
         }
     }
 
+    /**
+     * Draw an icon again, replacing the saved one. The old drawing stays if the new one fails. Returns the SVG, 'pending' while
+     * another request holds the drawing lock, or null if the AI could not make a usable one.
+     */
+    public function redraw(string $key, string $label, ?string $scientific): ?string
+    {
+        $lock = \Illuminate\Support\Facades\Cache::lock('plant-icon:'.$key, 120);
+        if (! $lock->get()) {
+            return 'pending';
+        }
+        try {
+            return $this->ensure($key, $label, $scientific, true) ? PlantIcon::where('key', $key)->value('svg') : null;
+        } finally {
+            $lock->release();
+        }
+    }
+
     /** Draw and store the icon for a key unless it already exists. Returns whether an icon exists afterwards. */
     public function ensure(string $key, string $label, ?string $scientific = null, bool $force = false): bool
     {

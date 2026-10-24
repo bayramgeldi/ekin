@@ -10,6 +10,7 @@ import { s } from "../styles";
 import { Sheet } from "../ui";
 import WhySchedule from "../WhySchedule";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import EstimateCard from "../EstimateCard";
 import { PlantIcon, plantIconKey } from "../plantIcons";
 
 /** Everything about one plant: its growth stage, upcoming care, schedule, companions, journal and actions. */
@@ -44,13 +45,7 @@ export default function PlantSheet({ plantId, onClose }: { plantId: number | nul
             </Text>
           </View>
           {!!plant.profile && (
-            <View style={s.card}>
-              <Text style={s.label}>AI-estimated care</Text>
-              <Text style={s.body}>
-                {plant.profile.scientific_name ? `${plant.profile.scientific_name}. ` : ""}Soil checks about every {plant.profile.watering_days} days. Growth stages follow {labelOf(plant.species)}.
-              </Text>
-              <Text style={s.small}>{plant.profile.tip} These details were estimated by AI: confirm them with local guidance.</Text>
-            </View>
+            <EstimateCard plantId={plant.id} profile={plant.profile} baseLabel={labelOf(plant.species)} onChanged={() => { setVersion((v) => v + 1); app.load().catch(() => {}); }} />
           )}
           {!!plant.notes && (
             <View style={s.card}>

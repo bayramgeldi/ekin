@@ -47,6 +47,19 @@ class GardenController extends Controller
         return $this->iconResponse($v['key'], $icons->drawWhenNeeded($v['key'], $what[0], $what[1]));
     }
 
+    /**
+     * Draw one of the person's own AI-estimated plant icons again. Limited to a few a day, and only for their own plant names:
+     * the shared catalogue icons cannot be replaced from the app (an operator can with `php artisan plants:redraw`).
+     */
+    public function redrawCustomIcon(Request $r, PlantIcons $icons)
+    {
+        $v = $r->validate(['key' => 'required|string|max:70']);
+        $what = str_starts_with($v['key'], 'custom:') ? $icons->resolve($v['key'], $r->user()) : null;
+        abort_if($what === null, 404);
+
+        return $this->iconResponse($v['key'], $icons->redraw($v['key'], $what[0], $what[1]));
+    }
+
     private function iconResponse(string $key, ?string $svg)
     {
         return match (true) {

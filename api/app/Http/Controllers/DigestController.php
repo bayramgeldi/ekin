@@ -3,13 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Services\DigestService;
+use App\Services\GardenFingerprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class DigestController extends Controller
 {
     public function show(Request $r, DigestService $digest)
     {
-        return $digest->build($r->user());
+        // Kept for two minutes per person; any change to their garden gives a new key and so a fresh digest (see GardenFingerprint).
+        $user = $r->user();
+
+        return Cache::remember("digest:{$user->id}:".GardenFingerprint::for($user), now()->addMinutes(2), fn () => $digest->build($user));
     }
 
     /** Same digest with the summary rephrased by the AI (validated; falls back to the rule text). Rate limited by the route. */

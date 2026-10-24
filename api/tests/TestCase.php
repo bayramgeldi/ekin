@@ -22,7 +22,7 @@ abstract class TestCase extends BaseTestCase
         // Whatever the machine's environment says (the Docker container sets real AI settings), tests start from known AI rules;
         // a test that cares sets its own. The gate on unconfirmed accounts is off and the free allowance is roomy by default.
         $config->set(['garden.ai_require_verified' => false, 'garden.ai_free_allowance' => 200, 'garden.ai_monthly_allowance' => 200,
-            'garden.entitlement_dev_unlock' => false, 'garden.ai_base_url' => null, 'garden.ai_key' => null]);
+            'garden.entitlement_dev_unlock' => false, 'garden.ai_enabled' => true, 'garden.ai_daily_call_cap' => 0, 'garden.ai_base_url' => null, 'garden.ai_key' => null]);
 
         return $app;
     }

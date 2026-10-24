@@ -26,6 +26,7 @@ class AiController extends Controller
             'free_limit' => AiClient::allowance(),
             'pro_limit' => (int) config('garden.ai_monthly_allowance'),
             'dev_unlock' => (bool) config('garden.entitlement_dev_unlock'),
+            'service_off' => AiClient::switchedOff(),
         ];
     }
 

@@ -4,21 +4,33 @@ namespace App\Http\Controllers;
 
 use App\Models\EventAction;
 use App\Models\Plant;
+use App\Services\GardenFingerprint;
 use App\Services\PlantEvents;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class EventController extends Controller
 {
-    /** Rules-only upcoming events for every plant the user owns; the app turns these into in-app and phone reminders. */
+    /**
+     * Rules-only upcoming events for every plant the user owns; the app turns these into in-app and phone reminders. Working them out
+     * touches every plant, so the answer is kept for two minutes per person, keyed by a fingerprint of everything that can change it
+     * (plants, spaces, checks, done and snoozed events, journal entries): any change gives a new key and so a fresh answer at once.
+     */
     public function index(Request $r, PlantEvents $events)
     {
-        $all = Plant::accessibleBy($r->user())->active()->with('space')->get()->flatMap(fn ($p) => array_map(
-            fn ($e) => $e + ['plant_id' => $p->id, 'plant_name' => $p->name, 'species' => $p->species, 'space_name' => $p->space->name],
-            $events->upcoming($p)['events']
-        ))->sortBy(fn ($e) => $e['date'].$e['plant_id'].$e['id'])->values();
+        $user = $r->user();
+        $plants = Plant::accessibleBy($user)->active();
+        $fingerprint = GardenFingerprint::for($user);
 
-        return ['events' => $all];
+        return Cache::remember("events:{$user->id}:{$fingerprint}", now()->addMinutes(2), function () use ($plants, $events) {
+            $all = $plants->with('space')->get()->flatMap(fn ($p) => array_map(
+                fn ($e) => $e + ['plant_id' => $p->id, 'plant_name' => $p->name, 'species' => $p->species, 'space_name' => $p->space->name],
+                $events->upcoming($p)['events']
+            ))->sortBy(fn ($e) => $e['date'].$e['plant_id'].$e['id'])->values();
+
+            return ['events' => $all];
+        });
     }
 
     public function show(Request $r, $id, PlantEvents $events)

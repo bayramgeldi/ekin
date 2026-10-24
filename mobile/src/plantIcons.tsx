@@ -58,6 +58,12 @@ export async function loadPlantIcons(force = false) {
   }
 }
 
+/** Show a drawing straight away (for example after redrawing one) and keep a copy on the phone. */
+export function putPlantIcon(key: string, svg: string) {
+  publish({ ...icons, [key]: svg });
+  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(icons)).catch(() => undefined);
+}
+
 /** The drawing key of a plant: its AI-estimated name's key if it has one, otherwise its catalogue species. */
 export const plantIconKey = (plant: Pick<Plant, "species" | "profile">) => plant.profile?.icon_key ?? plant.species;
 

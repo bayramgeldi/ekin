@@ -41,10 +41,25 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [x] **Add plants from a photo and AI-estimated care** for plants outside the 35-plant catalogue, plus extra AI planting ideas for your area checked against the same climate rules. Not yet: trees, vines and shrubs as AI ideas (only annual-style crops are proposed), a "this estimate was wrong, fix it" editor, and review of the estimates by someone who knows horticulture.
 - [x] **AI-drawn plant icons, made on demand** and shared by everyone, with vector icons instead of emoji. Not yet: a way to redraw an icon you dislike, and a review of the drawings for recognisability.
 - [x] **AI behind a confirmed account, a free monthly allowance and a paywall.** Done: confirmed email or Google required, free versus Pro allowances, plan on each account, the verify prompt and paywall sheet. Not done: real purchases (a payment provider such as RevenueCat, App Store and Play products, receipt or webhook handling that sets `plan` and `plan_expires_at`, restore purchases, and a development build to test them), pricing, and the legal pages stores require.
-- [ ] **Review privacy copy (S).** One page covering what leaves the device: Open-Meteo, Google Maps, Firebase, Expo's push service and the AI endpoint.
+- [x] **AI cost guard.** `AI_ENABLED` kill switch and `AI_DAILY_CALL_CAP` (default 3,000 provider calls a day, counting people and icon drawing), reported in `GET /ai/usage` as `service_off`, with a log warning `ai.daily_cap_reached` to alert on.
+- [x] **Correct an AI estimate and redraw its picture.** Edit the name, days between soil checks, light and tip of an AI-estimated plant (the schedule is rebuilt); redraw your own estimated plant's picture (5 a day); operators can redraw a catalogue icon with `php artisan plants:redraw tomato`.
+- [x] **Backup verification covers the new tables** (`plant_profiles`, `plant_icons`, `ai_usage`).
+- [ ] **Review privacy copy (S).** A plain-language draft of what is stored and what leaves the device is in [PRIVACY.md](PRIVACY.md); it needs a legal and product review, an in-app privacy page and store-listing wording.
 - [ ] **Configure email delivery (S).** Reset and verification codes go to the API log until a mail provider is set.
 - [ ] **Push credentials for real builds (M).** Expo Go works for development; store builds need Apple and Google push credentials in EAS.
 - [ ] **Horticulture review (M).** Maintenance schedules, companion hints and the symptom checker's causes and suggestions are general guidance.
+
+## Next: AI, accounts and money
+
+- [ ] **Real subscriptions (L).** A payment provider (for example RevenueCat), App Store and Play products, receipt or webhook handling that sets `plan` and `plan_expires_at`, restore purchases, pricing, store-required legal pages, and a development build to test (Expo Go cannot make purchases).
+- [ ] **Measure photo identification on real photos (M).** Collect about 30 real plant photos (common, unusual, bad light) and record how often the name and the estimated care are right. Only generated images have been tried.
+- [ ] **Trees, vines and shrubs as AI ideas (M).** AI planting ideas only propose annual-style crops today; perennials need a different climate check (winter hardiness, years to first harvest).
+- [ ] **Review of AI-drawn pictures (S).** Look at all 35 and flag unflattering ones for `plants:redraw`; consider a prompt tweak or a second pass that checks the drawing.
+- [ ] **Security pass before launch (M).** Per-account as well as per-IP rate limits on every AI and upload route, a review of the upload paths, and a check that account deletion removes everything the new features store.
+- [ ] **Notifications that explain themselves (S).** Show the reason ("frost tonight, your potted fig is exposed") using the events data.
+- [ ] **App size and speed (S).** Measure startup and bundle size now that SVG, image picker and manipulator are in.
+- [ ] **Accessibility (M).** Screen-reader labels (the new icon-only elements need them), text scaling, contrast.
+- [x] **Cache the weekly digest too (S).** Same fingerprint approach as `/events` (`GardenFingerprint`).
 
 ## Next: finish what shipped
 
@@ -52,18 +67,16 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [ ] **Trees in the planting calendar (M).** Planting windows for trees (bare-root season, container planting) and pollination partners (apples and pears often need a second variety nearby).
 - [ ] **Yearly records for trees (S).** A harvest total per year and a comparison of one tree's years, building on the harvest log and the archive.
 - [ ] **Climate-aware seasons (M).** Seasons are fixed calendar months. Shift them with local climate history (for example a cold highland versus a mild coast) and let users adjust a phase by logging what they see.
-
 - [ ] **Better lifecycle data (M).** Stage timings are one pattern per type of crop. Add variety-specific timings, sowing method (seed or transplant) and indoor versus outdoor adjustments, and review them with a horticulture specialist.
 - [ ] **Charts across seasons (S).** Compare harvests and growth between archived plants of the same species.
 - [ ] **Archive housekeeping (S).** Search and filter the archive, and an option to hide old archived plants from insights.
-
 - [ ] **Onboarding follow-ups (S).** Keep wizard answers if the app closes mid-flow; give new Google sign-ins a first-run checklist.
 - [ ] **Edit a plot outline properly (S).** Show the saved outline when editing and let users move the space's pin.
 - [ ] **AI advice in notifications (S).** Notifications use rule advice; reuse cached AI text when present.
 - [ ] **Event notifications for members (S).** Shared plants notify every member; consider per-person mute and quiet hours.
 - [ ] **Transfer or archive shared spaces (S).** Today only the owner can delete a space and deleting an owner's account removes it for members.
 - [ ] **Client interaction tests (M).** New screens are only typechecked and bundled; write interaction tests to run deliberately.
-- [ ] **Cheaper `/events` and digest (S).** Both compute events per plant on every request; cache per user for a few minutes.
+- [x] **Cheaper `/events` (S).** Kept for two minutes per person, keyed by a fingerprint of everything that can change it, so any change shows at once. The digest is not cached yet.
 - [ ] **Offline changes (M).** The snapshot is read-only; queue completions and journal entries and replay them when back online.
 
 ## Next: reliability and operations

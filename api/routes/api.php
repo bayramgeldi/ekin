@@ -46,6 +46,7 @@ Route::middleware(['token', 'ai.block', 'throttle:120,1,api'])->group(function (
     // Garden
     Route::get('/catalogue', [GardenController::class, 'catalogue']);
     Route::post('/plant-icons/custom', [GardenController::class, 'drawCustomIcon'])->middleware('throttle:20,1,plant-icon-custom');
+    Route::post('/plant-icons/custom/redraw', [GardenController::class, 'redrawCustomIcon'])->middleware('throttle:5,1440,plant-icon-redraw');
     Route::get('/garden', [GardenController::class, 'show']);
     Route::post('/spaces', [SpaceController::class, 'store']);
     Route::patch('/spaces/{id}', [SpaceController::class, 'update']);
@@ -55,6 +56,7 @@ Route::middleware(['token', 'ai.block', 'throttle:120,1,api'])->group(function (
     Route::post('/plants/identify', [AiController::class, 'identify'])->middleware('throttle:5,1,identify');
     Route::post('/plants', [PlantController::class, 'store']);
     Route::patch('/plants/{id}', [PlantController::class, 'update']);
+    Route::patch('/plants/{id}/profile', [PlantController::class, 'updateProfile']);
     Route::delete('/plants/{id}', [PlantController::class, 'destroy']);
     Route::post('/plants/{id}/restore', [PlantController::class, 'restore']);
     Route::post('/plants/{id}/archive', [PlantController::class, 'archive']);

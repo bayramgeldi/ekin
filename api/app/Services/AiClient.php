@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\AiUsage;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Talks to any OpenAI-compatible chat API: Gemini by default, or a local server such as LM Studio.
@@ -84,6 +86,7 @@ class AiClient
         try {
             $body = $this->body($messages, $schema, $options);
             $json = $this->client($timeout)->post($this->url(), $body)->throw()->json();
+            self::countCall();
             $answer = $json['choices'][0]['message']['content'] ?? null;
             $text = is_string($answer) && trim($answer) !== '' ? trim($answer) : null;
             if ($text !== null) {
@@ -108,6 +111,7 @@ class AiClient
         try {
             $body = $this->body($messages, null) + ['stream' => true, 'stream_options' => ['include_usage' => true]];
             $stream = $this->client($timeout)->withOptions(['stream' => true])->post($this->url(), $body)->throw()->toPsrResponse()->getBody();
+            self::countCall();
             $text = '';
             $usage = null;
             $buffer = '';
@@ -146,9 +150,46 @@ class AiClient
         }
     }
 
+    private static function todayKey(): string
+    {
+        return 'ai-calls:'.now()->toDateString();
+    }
+
+    /** Every request that reaches the provider is counted for the day, whoever asked (people, icon drawing, anything). */
+    private static function countCall(): void
+    {
+        $key = self::todayKey();
+        Cache::add($key, 0, now()->addDays(2));
+        Cache::increment($key);
+    }
+
+    public static function callsToday(): int
+    {
+        return (int) Cache::get(self::todayKey(), 0);
+    }
+
+    /** The day's overall cost guard: AI_ENABLED is a kill switch, AI_DAILY_CALL_CAP stops everything for the day once reached. */
+    public static function switchedOff(): bool
+    {
+        if (! config('garden.ai_enabled')) {
+            return true;
+        }
+        $cap = (int) config('garden.ai_daily_call_cap');
+        if ($cap > 0 && self::callsToday() >= $cap) {
+            // One warning a day is enough to act on; the log line is what an alert should watch for.
+            if (Cache::add('ai-cap-logged:'.now()->toDateString(), true, now()->addDays(2))) {
+                Log::warning('ai.daily_cap_reached', ['cap' => $cap]);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
     private function ready(array $messages): bool
     {
-        if (! config('garden.ai_base_url') || ! config('garden.ai_model')) {
+        if (! config('garden.ai_base_url') || ! config('garden.ai_model') || self::switchedOff()) {
             return false;
         }
 

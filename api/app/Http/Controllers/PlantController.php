@@ -66,6 +66,29 @@ class PlantController extends Controller
         return response()->json($plant->load('tasks', 'profile'), 201);
     }
 
+    /**
+     * Correct the AI's estimate for a plant outside the catalogue (its name, how often to check the soil, light, the tip). The care
+     * schedule is rebuilt from the corrected values. Plants from the catalogue have hand-written rules and nothing to correct.
+     */
+    public function updateProfile(Request $r, $id, CarePlanner $planner)
+    {
+        $plant = $this->owned($r, $id);
+        abort_if($plant->archived_at, 422, 'Restore this plant to the garden before editing it.');
+        $profile = $plant->profile;
+        abort_if($profile === null, 422, 'This plant uses the built-in care rules, so there is no estimate to correct.');
+        $v = $r->validate(['label' => 'sometimes|required|string|max:80', 'scientific_name' => 'sometimes|nullable|string|max:100',
+            'watering_days' => 'sometimes|required|integer|between:1,30', 'light' => ['sometimes', 'required', Rule::in(PlantProfiles::LIGHT)],
+            'tip' => 'sometimes|required|string|max:240']);
+        DB::transaction(function () use ($plant, $profile, $v, $planner) {
+            // A person's own correction is no longer "the AI's guess": its confidence label goes.
+            $profile->fill($v + ['confidence' => null])->save();
+            $plant->load('space.user');
+            $planner->reschedule($plant);
+        });
+
+        return $plant->fresh('tasks', 'profile');
+    }
+
     public function update(Request $r, $id, CarePlanner $planner)
     {
         $plant = $this->owned($r, $id);
