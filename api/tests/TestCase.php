@@ -24,6 +24,10 @@ abstract class TestCase extends BaseTestCase
         $config->set(['garden.ai_require_verified' => false, 'garden.ai_free_allowance' => 200, 'garden.ai_monthly_allowance' => 200,
             'garden.entitlement_dev_unlock' => false, 'garden.ai_enabled' => true, 'garden.ai_daily_call_cap' => 0, 'garden.ai_base_url' => null, 'garden.ai_key' => null]);
 
+        // No test may reach Firebase. Without this the real client is built from a credentials file, which exists on this machine's
+        // container but not in CI, so tests that touch Google sign-in or account deletion passed locally and failed there.
+        $app->instance(\Kreait\Firebase\Contract\Auth::class, \Mockery::mock(\Kreait\Firebase\Contract\Auth::class)->shouldIgnoreMissing());
+
         return $app;
     }
 }

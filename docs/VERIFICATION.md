@@ -188,3 +188,11 @@ Checked on 20 October 2026. New: an AI kill switch and daily call cap; correctin
 Results: the API suite passes 178 tests with 1 skipped on in-memory SQLite (2,859 assertions) and all 179 on PostgreSQL. New tests cover the kill switch and the cap (icon drawing counts, a new day resets, 0 means no cap), estimate corrections (schedule follows, partial updates, validation, owner only, catalogue plants refused), redraw (replaces, failure keeps the old drawing, own estimated names only, daily limit) and the operator command, and the caches (served from cache, any change through the app refreshes at once, per person). A fresh backup was taken from the live database and `verify-backup.sh` restored it with matching counts for all nine tables.
 
 Not verified: the new correction card and redraw button on a phone (typechecked only), the cap under real traffic, and cache behaviour with several app servers (it uses the file cache of one server).
+
+## Linux dry run of CI and line endings
+
+Checked on 24 October 2026. The CI steps were run from a clean clone inside Linux containers (Node 22 for the app, the API image for the server), because the workflow has never run on GitHub and this machine is case-insensitive.
+
+Results: the app steps all passed on Linux (clean install, typecheck, Expo dependency check, the four logic tests, web, iOS and Android exports). The API suite found four tests that passed here only because a Firebase credentials file exists in the local container: they failed in a clean environment with a server error. Tests now bind a fake Firebase client (`tests/TestCase.php`), after which the full suite passed on Linux with SQLite and 178 passed locally. The clean run also showed `.env` read warnings from `artisan test`, so CI now copies `.env.example` first. Line endings: the repository was already stored as LF apart from one file; `.gitattributes` now has `* text=auto` with scripts pinned to LF, and `git add --renormalize` changed only that one file.
+
+Not verified: the PostgreSQL job in CI (it needs the service container and a hosts entry), and the real GitHub run.

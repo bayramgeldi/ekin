@@ -34,8 +34,8 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 
 ## Now: needs a person
 
-- [ ] **Verify on real devices (L).** Nothing in the app UI has been seen or run on a phone. Priorities: the new tab layout and sheets, notification permission and the Checked/Done/Snooze buttons, push registration, the guided checker flow, the calendar, sharing with a second phone, undo, the offline banner, Google sign-in, Maps, the plot map and the share sheet for export.
-- [ ] **Check the first CI run (S).** The workflow has never executed on GitHub.
+- [ ] **Verify on real devices (L).** Nothing in the app UI has been seen or run on a phone. Work through [DEVICE_TESTING.md](DEVICE_TESTING.md) and send the failures.
+- [ ] **Check the first CI run (S).** It has still never executed on GitHub. The same steps were dry-run on Linux from a clean clone (mobile: install, typecheck, logic tests, three exports; API: install and tests) and that found and fixed tests that only passed on this machine; the PostgreSQL job was not dry-run.
 - [x] **Hosted AI (Gemini)**, streamed answers, photo check, a monthly allowance and usage log. Built and checked on the live stack with a real key; see [GEMINI_PLAN.md](GEMINI_PLAN.md). Still yours: set a Google Cloud budget alert, confirm the project is paid-tier, and try the photo picker and camera on a phone.
 - [ ] **Move the Firebase service-account file out of the project folder (S).** It is gitignored but sits in the repository root; rotate it if it was ever shared.
 - [x] **Add plants from a photo and AI-estimated care** for plants outside the 35-plant catalogue, plus extra AI planting ideas for your area checked against the same climate rules. Not yet: trees, vines and shrubs as AI ideas (only annual-style crops are proposed), a "this estimate was wrong, fix it" editor, and review of the estimates by someone who knows horticulture.
@@ -78,6 +78,8 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [ ] **Client interaction tests (M).** New screens are only typechecked and bundled; write interaction tests to run deliberately.
 - [x] **Cheaper `/events` (S).** Kept for two minutes per person, keyed by a fingerprint of everything that can change it, so any change shows at once. The digest is not cached yet.
 - [ ] **Offline changes (M).** The snapshot is read-only; queue completions and journal entries and replay them when back online.
+
+- [ ] **Google sign-in without credentials should say so (S).** If the Firebase service-account file is missing, Google sign-in and account deletion fail with a server error instead of a clear message.
 
 ## Next: reliability and operations
 

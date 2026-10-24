@@ -1,2 +1,10 @@
-# Shell scripts must keep LF line endings, including on Windows checkouts
+# Keep line endings consistent: text files are stored with LF in the repository (Windows checkouts may show CRLF).
+* text=auto
+# Shell scripts and Docker entrypoints must stay LF even on Windows checkouts.
 *.sh text eol=lf
+docker-entrypoint.sh text eol=lf
+# Binary files
+*.png binary
+*.jpg binary
+*.ico binary
+*.dump binary

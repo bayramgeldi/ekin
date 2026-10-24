@@ -40,6 +40,8 @@ jobs:
           coverage: none
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Create the environment file (artisan test reads it)
+        run: cp .env.example .env
       - name: Tests on in-memory SQLite
         run: php artisan test
       - name: Make the PostgreSQL test service reachable under its Compose name
