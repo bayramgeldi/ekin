@@ -12,7 +12,8 @@
         "php": "^8.4",
         "kreait/firebase-php": "^8.6",
         "laravel/framework": "^12.0",
-        "laravel/tinker": "^2.10.1"
+        "laravel/tinker": "^2.10.1",
+        "resend/resend-php": "^1.17"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

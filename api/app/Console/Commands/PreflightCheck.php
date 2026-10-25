@@ -41,7 +41,11 @@ class PreflightCheck extends Command
         $credentials = config('firebase.credentials');
         $add('Firebase credentials file is readable', ! $production || ($credentials && is_readable($credentials)), 'warn', 'Mount the service-account JSON and set FIREBASE_CREDENTIALS to its path: Google sign-in and account deletion need it.');
         $add('AI key is set', ! $production || (bool) config('garden.ai_key'), 'warn', 'Set AI_API_KEY (AI features fall back to rule text without it).');
-        $add('Mail is configured', ! $production || ! in_array(config('mail.default'), ['log', 'array'], true), 'warn', 'Set MAIL_MAILER and its credentials: confirmation and reset codes are only written to the log otherwise.');
+        $mailer = config('mail.default');
+        $mailReady = ! in_array($mailer, ['log', 'array'], true)
+            && ($mailer !== 'resend' || (bool) config('services.resend.key'))
+            && ($mailer !== 'smtp' || (config('mail.mailers.smtp.host') && config('mail.mailers.smtp.host') !== '127.0.0.1'));
+        $add('Mail is configured', ! $production || $mailReady, 'warn', 'Set MAIL_MAILER=resend with RESEND_API_KEY (or smtp with its host and credentials): confirmation and reset codes are only written to the log otherwise.');
         $add('Daily AI cap is set', ! $production || (int) config('garden.ai_daily_call_cap') > 0, 'warn', 'Set AI_DAILY_CALL_CAP so a runaway cannot spend without limit.');
 
         $this->table(['Check', 'Result', 'What to do'], array_map(fn ($r) => array_slice($r, 0, 3), $rows));

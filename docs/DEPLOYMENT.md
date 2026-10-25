@@ -28,7 +28,7 @@ Files in this repository that matter:
 
 - [ ] Domain `myekin.com` registered and on Cloudflare DNS.
 - [ ] A Hetzner Cloud account.
-- [ ] A transactional email provider account (Resend, Postmark, Mailgun or SES) with the domain's SPF and DKIM records added. Confirmation codes need this: AI is locked behind a confirmed email.
+- [ ] A Resend account with `myekin.com` added and verified (its SPF and DKIM records in Cloudflare, set to DNS only) and an API key with sending access. Set `MAIL_MAILER=resend` and `RESEND_API_KEY`; any SMTP provider also works (`MAIL_MAILER=smtp` plus host and credentials). Confirmation codes need this: AI is locked behind a confirmed email.
 - [ ] Firebase service-account JSON (Google sign-in and account deletion), kept out of the repository.
 - [ ] A paid-tier Google AI (Gemini) key and a Google Cloud budget alert.
 - [ ] An S3-compatible bucket for database backups (Hetzner Object Storage or Backblaze B2) and its access keys.

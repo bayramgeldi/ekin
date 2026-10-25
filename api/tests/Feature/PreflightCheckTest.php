@@ -24,6 +24,14 @@ class PreflightCheckTest extends TestCase
         $this->artisan('ekin:check')->assertFailed()->expectsOutputToContain('APP_DEBUG is off');
     }
 
+    public function test_resend_counts_as_configured_only_with_a_key_and_the_transport_is_installed(): void
+    {
+        $this->app['env'] = 'production';
+        config(['app.debug' => false, 'mail.default' => 'resend', 'services.resend.key' => 're_test_dummy']);
+        $this->assertInstanceOf(\Illuminate\Mail\Transport\ResendTransport::class, app('mail.manager')->mailer('resend')->getSymfonyTransport());
+        $this->artisan('ekin:check')->assertSuccessful();
+    }
+
     public function test_warnings_alone_do_not_fail_the_check(): void
     {
         $this->app['env'] = 'production';

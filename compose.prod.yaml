@@ -28,6 +28,7 @@ services:
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-ekin-6480a}
       FIREBASE_CREDENTIALS: /run/secrets/firebase-admin
       MAIL_MAILER: ${MAIL_MAILER:-log}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
