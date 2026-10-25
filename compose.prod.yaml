@@ -1,0 +1,101 @@
+# Production layout: the API (web), the scheduler and PostgreSQL. Coolify can deploy this file directly ("Docker Compose" resource),
+# or you can create the three resources separately; docs/DEPLOYMENT.md explains both. Settings come from the environment
+# (see .env.production.example); nothing secret is written here.
+services:
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    environment: &app-environment
+      APP_NAME: Ekin
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: ${APP_URL:?set APP_URL, for example https://api.myekin.com}
+      APP_KEY: ${APP_KEY:?set APP_KEY}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-*}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_DATABASE: ${DB_DATABASE:-ekin}
+      DB_USERNAME: ${DB_USERNAME:-ekin}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      CACHE_STORE: ${CACHE_STORE:-database}
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-ekin-6480a}
+      FIREBASE_CREDENTIALS: /run/secrets/firebase-admin
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Ekin}
+      AI_BASE_URL: ${AI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gemini-3.1-flash-lite}
+      AI_REASONING: ${AI_REASONING-minimal}
+      AI_ICON_MODEL: ${AI_ICON_MODEL:-gemini-3.6-flash}
+      AI_MAX_TOKENS: ${AI_MAX_TOKENS:-1024}
+      AI_TIMEOUT: ${AI_TIMEOUT:-40}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      AI_DAILY_CALL_CAP: ${AI_DAILY_CALL_CAP:-3000}
+      AI_REQUIRE_VERIFIED: ${AI_REQUIRE_VERIFIED:-true}
+      AI_FREE_MONTHLY_ALLOWANCE: ${AI_FREE_MONTHLY_ALLOWANCE:-20}
+      AI_MONTHLY_ALLOWANCE: ${AI_MONTHLY_ALLOWANCE:-200}
+      AI_PHOTO_UNITS: ${AI_PHOTO_UNITS:-3}
+      ENTITLEMENT_DEV_UNLOCK: "false"
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      RUN_MIGRATIONS: "true"
+      PREFLIGHT_STRICT: ${PREFLIGHT_STRICT:-false}
+    secrets:
+      - firebase-admin
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # The same image, running the scheduler (reminder pushes every five minutes, daily housekeeping). No domain, no migrations.
+  scheduler:
+    build:
+      context: ./api
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      <<: *app-environment
+      RUN_MIGRATIONS: "false"
+    # The image's health check probes the web port, which the scheduler does not serve.
+    healthcheck:
+      disable: true
+    secrets:
+      - firebase-admin
+    depends_on:
+      api:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-ekin}
+      POSTGRES_USER: ${DB_USERNAME:-ekin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres-data:
+
+secrets:
+  firebase-admin:
+    file: ${FIREBASE_CREDENTIALS_FILE:-./firebase-adminsdk.json}

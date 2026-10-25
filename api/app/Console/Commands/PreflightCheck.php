@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+class PreflightCheck extends Command
+{
+    protected $signature = 'ekin:check';
+
+    protected $description = 'Check that the settings this server needs are in place (run it after every deploy)';
+
+    public function handle(): int
+    {
+        $production = app()->environment('production');
+        $rows = [];
+        $add = function (string $name, bool $ok, string $level, string $hint) use (&$rows) {
+            $rows[] = [$name, $ok ? 'ok' : ($level === 'critical' ? 'FAIL' : 'warn'), $ok ? '' : $hint, $level, $ok];
+        };
+
+        $add('APP_KEY is set', (bool) config('app.key'), 'critical', 'Generate one with `php artisan key:generate --show` and set APP_KEY.');
+        $add('APP_DEBUG is off', ! config('app.debug') || ! $production, 'critical', 'Set APP_DEBUG=false: debug pages leak settings and code.');
+        $add('Development unlock is off', ! config('garden.entitlement_dev_unlock') || ! $production, 'critical', 'ENTITLEMENT_DEV_UNLOCK must be false in production (it lets any account grant itself Pro).');
+        try {
+            DB::select('select 1');
+            $add('Database is reachable', true, 'critical', '');
+        } catch (\Throwable) {
+            $add('Database is reachable', false, 'critical', 'Check DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME and DB_PASSWORD.');
+        }
+        try {
+            Cache::put('ekin-check', '1', 30);
+            $add('Cache store works', Cache::get('ekin-check') === '1', 'critical', 'Check CACHE_STORE (database needs the cache tables from the migrations).');
+        } catch (\Throwable) {
+            $add('Cache store works', false, 'critical', 'Check CACHE_STORE (database needs the cache tables from the migrations).');
+        }
+        $add('APP_URL uses https', ! $production || str_starts_with((string) config('app.url'), 'https://'), 'warn', 'Set APP_URL=https://api.your-domain.');
+        $add('Cache is shared and lasting', ! $production || ! in_array(config('cache.default'), ['file', 'array'], true), 'warn', 'Use CACHE_STORE=database (or redis): the file cache is not shared between containers and is lost on redeploy.');
+        $add('Proxies are trusted', ! $production || (bool) env('TRUSTED_PROXIES'), 'warn', 'Set TRUSTED_PROXIES=* (Caddy trusts private ranges already) so rate limits see the real client address.');
+        $credentials = config('firebase.credentials');
+        $add('Firebase credentials file is readable', ! $production || ($credentials && is_readable($credentials)), 'warn', 'Mount the service-account JSON and set FIREBASE_CREDENTIALS to its path: Google sign-in and account deletion need it.');
+        $add('AI key is set', ! $production || (bool) config('garden.ai_key'), 'warn', 'Set AI_API_KEY (AI features fall back to rule text without it).');
+        $add('Mail is configured', ! $production || ! in_array(config('mail.default'), ['log', 'array'], true), 'warn', 'Set MAIL_MAILER and its credentials: confirmation and reset codes are only written to the log otherwise.');
+        $add('Daily AI cap is set', ! $production || (int) config('garden.ai_daily_call_cap') > 0, 'warn', 'Set AI_DAILY_CALL_CAP so a runaway cannot spend without limit.');
+
+        $this->table(['Check', 'Result', 'What to do'], array_map(fn ($r) => array_slice($r, 0, 3), $rows));
+        $failed = array_filter($rows, fn ($r) => ! $r[4] && $r[3] === 'critical');
+
+        return $failed === [] ? self::SUCCESS : self::FAILURE;
+    }
+}

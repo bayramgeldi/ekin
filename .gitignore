@@ -20,3 +20,4 @@ api/database/*.dump
 
 # Database backups
 backups/
+!.env.production.example

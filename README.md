@@ -80,6 +80,10 @@ Configure these in the root `.env` beside `compose.yaml` (defaults are in `compo
 
 Recreate the API container after changing configuration with `docker compose up -d api`. Plant notes, questions, plant and space details, forecast summaries and photos are sent to Google; exact coordinates and account details are excluded.
 
+## Deploying
+
+A production image (FrankenPHP, non-root, no dev packages), a production compose file, an environment template and a step-by-step guide for Hetzner with Coolify are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `php artisan ekin:check` verifies the production settings after every deploy.
+
 ## Run API without Docker
 
 Install PHP 8.4, Composer 2, and PHP extensions including PostgreSQL/PDO (and SQLite/PDO for legacy imports and fast unit tests), mbstring, DOM/XML, tokenizer, ctype, fileinfo, and curl.

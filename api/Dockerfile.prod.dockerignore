@@ -1,0 +1,11 @@
+vendor
+.env
+.env.*
+node_modules
+.git
+database/*.sqlite
+tests
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*

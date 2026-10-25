@@ -83,9 +83,9 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 
 ## Next: reliability and operations
 
-- [ ] **Production runtime (M).** Replace `artisan serve` with php-fpm or FrankenPHP behind HTTPS. Four worker processes remove the worst blocking in development but are not a production server.
+- [x] **Production runtime.** FrankenPHP image (`api/Dockerfile.prod`), production entrypoint, `compose.prod.yaml`, `.env.production.example`, `php artisan ekin:check`, and [DEPLOYMENT.md](DEPLOYMENT.md) for Hetzner with Coolify. Still to do: staging environment, error tracking, uptime monitor, a second server or failover.
 - [ ] **Queue slow work (M).** Move AI calls and climate fetches to a Redis queue with job status.
-- [ ] **Scheduled backups (S).** `scripts/backup-db.sh` exists; run it on a schedule and copy backups off the machine.
+- [ ] **Scheduled backups (S).** Use Coolify's scheduled PostgreSQL backups to S3 (see DEPLOYMENT.md) and test a restore into a throwaway database.
 - [ ] **Error tracking and metrics (M).** Outside-service calls are logged; add error reporting and dashboards, including push delivery failures.
 - [ ] **Web push (M).** Notifications on the web companion.
 

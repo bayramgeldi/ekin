@@ -1,0 +1,183 @@
+# Deploying the Ekin API on Hetzner with Coolify
+
+This guide takes you from an empty Hetzner account to the API running at `https://api.myekin.com`, with the scheduler, PostgreSQL, backups and the first checks. It was written against the production image in this repository, which was built and run locally (migrations, streaming, preflight checks, icon drawing) before this guide was written. The Coolify screens were not available to test, so menu names may differ slightly between Coolify versions; the settings themselves are what matter.
+
+## What gets deployed
+
+```
+Phone app  ──HTTPS──►  Cloudflare DNS  ──►  Hetzner server
+                                              └─ Coolify proxy (Caddy/Traefik, HTTPS certificates)
+                                                    ├─ api        FrankenPHP serving Laravel on port 8080
+                                                    ├─ scheduler  same image, `php artisan schedule:work` (push reminders)
+                                                    └─ PostgreSQL 17 (Coolify database resource, scheduled backups to S3)
+Outside services: Gemini (AI), Open-Meteo (weather), Firebase (Google sign-in), Expo (push), your mail provider
+```
+
+Files in this repository that matter:
+
+| File | What it is |
+| --- | --- |
+| `api/Dockerfile.prod` | The production image: FrankenPHP, no dev packages, runs as a normal user, health check on `/up` |
+| `api/docker/Caddyfile`, `php-prod.ini` | Web server and PHP settings (no response compression and no output buffering, so streamed AI answers arrive word by word) |
+| `api/docker/entrypoint-prod.sh` | Caches config and routes, optionally migrates, runs `php artisan ekin:check`, then starts the process |
+| `.env.production.example` | Every setting, with comments |
+| `compose.prod.yaml` | The same layout as one Docker Compose file (quick staging, or a local production test) |
+| `php artisan ekin:check` | A preflight that lists what is missing or unsafe; run after every deploy |
+
+## 0. Before you start
+
+- [ ] Domain `myekin.com` registered and on Cloudflare DNS.
+- [ ] A Hetzner Cloud account.
+- [ ] A transactional email provider account (Resend, Postmark, Mailgun or SES) with the domain's SPF and DKIM records added. Confirmation codes need this: AI is locked behind a confirmed email.
+- [ ] Firebase service-account JSON (Google sign-in and account deletion), kept out of the repository.
+- [ ] A paid-tier Google AI (Gemini) key and a Google Cloud budget alert.
+- [ ] An S3-compatible bucket for database backups (Hetzner Object Storage or Backblaze B2) and its access keys.
+- [ ] An Expo account and access token (push notifications).
+- [ ] The repository on GitHub, with this code on `main`.
+
+## 1. The server
+
+1. Hetzner Cloud: new project `ekin`, new server `ekin-prod`.
+   - Type **CPX22** (2 vCPU, 4 GB RAM) while Coolify runs on the same machine. A 2 GB machine is tight because Coolify itself needs about 1 GB.
+   - Location Falkenstein, Nuremberg or Helsinki. Image Ubuntu 24.04. Add your SSH public key. Turn on **Backups**.
+2. Hetzner **Firewall**: inbound TCP 22 (restrict to your own IP if it is stable), 80 and 443. Nothing else. Attach it to the server.
+3. Note the server's public IPv4 address.
+4. Log in once as root and secure the box:
+   ```bash
+   apt update && apt -y upgrade
+   adduser deploy && usermod -aG sudo deploy
+   rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+   # /etc/ssh/sshd_config: PermitRootLogin no, PasswordAuthentication no  (then: systemctl restart ssh)
+   apt -y install unattended-upgrades fail2ban
+   ```
+   Leave `ufw` off: Docker manages its own rules and the Hetzner firewall already limits the ports.
+
+## 2. Cloudflare DNS
+
+Add these records for `myekin.com`:
+
+| Type | Name | Content | Proxy status |
+| --- | --- | --- | --- |
+| A | `coolify` | server IPv4 | **DNS only** (grey cloud) |
+| A | `api` | server IPv4 | **DNS only** (grey cloud) at first |
+
+Keep both grey until everything works: Coolify obtains Let's Encrypt certificates over plain HTTP validation, and the orange proxy interferes with that. Turning the proxy on later is covered in section 8.
+
+## 3. Install Coolify
+
+1. As the `deploy` user, run the install command from the official Coolify docs (it installs Docker and Coolify). Do not copy install commands from anywhere else.
+2. Open `http://<server-ip>:8000` **once**, create the admin account with a strong, unique password and turn on two-factor authentication. (Port 8000 is not in the Hetzner firewall, so reach it with an SSH tunnel: `ssh -L 8000:localhost:8000 deploy@<ip>` and open `http://localhost:8000`.)
+3. Settings → set the instance domain to `https://coolify.myekin.com`. Coolify then gets HTTPS for its own panel. After that works, use only the domain.
+4. Add your S3-compatible storage (Storages → Add) for backups.
+5. Connect GitHub (Sources) so Coolify can pull the repository and redeploy on push.
+
+## 4. Create the resources
+
+Create one project `Ekin` with a `production` environment, then:
+
+### 4a. PostgreSQL
+
+New resource → Database → **PostgreSQL 17**. Name it `ekin-db`. Database `ekin`, user `ekin`, a long random password. Keep it internal (no public port). Turn on **scheduled backups** to your S3 storage (daily, keep about 14), and run one backup manually. Copy the database's **internal hostname** from its page: that is your `DB_HOST`.
+
+### 4b. The API (web)
+
+New resource → Application → your GitHub repository, branch `main`.
+- Build pack: **Dockerfile**. Base directory `/api`. Dockerfile location `/Dockerfile.prod`.
+- Port: **8080**. Domain: `https://api.myekin.com`.
+- Health check: path `/up`.
+- Environment variables: everything in `.env.production.example`, filled in. Mark secrets as secret. `RUN_MIGRATIONS=true` on this app only. Generate `APP_KEY` once:
+  ```bash
+  docker compose exec api php artisan key:generate --show   # from your development stack; it only prints a value
+  ```
+
+  Keep that value forever and back it up. Losing it signs everyone out.
+- Firebase file: Storages / Persistent storage → add a **file mount**: destination `/run/secrets/firebase-admin`, content = the service-account JSON. Then `FIREBASE_CREDENTIALS=/run/secrets/firebase-admin`.
+
+### 4c. The scheduler
+
+Same repository, base directory and Dockerfile as the API, but:
+- **No domain, no exposed port.**
+- Start command: `php artisan schedule:work`
+- **Same** environment variables, but `RUN_MIGRATIONS=false`.
+- Same Firebase file mount.
+- Turn the health check **off**: the image's check probes the web port, which the scheduler does not serve.
+
+The scheduler sends push reminders every five minutes and prunes old tokens daily. If it is not running, nobody gets reminders.
+
+### The compose alternative
+
+For a quick staging copy, create one **Docker Compose** resource from `compose.prod.yaml` instead (it contains the API, scheduler and PostgreSQL). Give the `api` service the domain on port 8080. Its database has no managed backups, so for production use 4a to 4c.
+
+## 5. First deploy and checks
+
+1. Deploy the database, then the API, then the scheduler.
+2. Open the API's deployment log. You should see config, routes and events cached, migrations running, and the **preflight table**. Every line should say `ok`; a `warn` tells you exactly what to set. Set `PREFLIGHT_STRICT=true` later to make a critical problem stop the start.
+3. From your computer:
+   ```bash
+   curl https://api.myekin.com/up                     # 200
+   curl https://api.myekin.com/                       # {"application":"Ekin",...}
+   curl -i https://api.myekin.com/api/catalogue       # 401 (needs sign-in): proves routing and HTTPS work
+   ```
+4. In the app (a build pointing at the production URL, section 9): register, confirm the email (the code arrives by email), add a plant, ask the helper something and watch the answer stream in, open the plant list and see pictures appear.
+5. In Coolify, open the scheduler's logs. Every five minutes it should run `ekin:send-reminders`.
+6. Run the preflight by hand any time: `docker exec <api container> php artisan ekin:check`.
+
+## 6. Backups and restoring
+
+- **Daily:** the scheduled Coolify backup to S3 (4a). **Weekly:** a Hetzner server backup is already on.
+- **Test a restore before you need one.** Download a backup and restore it into a throwaway database:
+  ```bash
+  createdb ekin_restore_test
+  pg_restore --no-owner -d ekin_restore_test ekin-backup.dump
+  psql ekin_restore_test -c "select count(*) from users"
+  dropdb ekin_restore_test
+  ```
+- **Restore for real:** stop the API and scheduler in Coolify, restore into the production database (`pg_restore --clean --if-exists --no-owner -d ekin <file>`), start the API (migrations bring it up to date), then the scheduler.
+- **Before any deploy that includes a migration:** take a manual backup first. Migrations only move forward.
+
+## 7. Updating and rolling back
+
+- Push to `main` and redeploy in Coolify (or turn on auto-deploy). Migrations run on the API's start; the scheduler picks up the new image when it restarts.
+- A bad code deploy: in Coolify, redeploy the previous successful deployment of both the API and the scheduler.
+- A bad migration: restore the backup you took before deploying, then redeploy the old code.
+
+## 8. Cloudflare proxy (optional, later)
+
+Turn the `api` record orange once all checks pass if you want Cloudflare's DDoS protection and caching of static assets (the API itself should not be cached).
+- SSL/TLS mode: **Full (strict)**.
+- Streaming answers work through the proxy, but Cloudflare closes a connection that sends nothing for about 100 seconds. Our AI limit is 40 seconds, so this is fine. Re-run the streaming check from section 5 after switching.
+- Keep `coolify.myekin.com` grey, or restrict it with Cloudflare Access.
+- Rate limits: with the proxy on, the real client address arrives in the `CF-Connecting-IP` header and Laravel's forwarded headers; `TRUSTED_PROXIES=*` handles the usual case. Check the limits still count per client, not per Cloudflare address.
+
+## 9. Pointing the app at production
+
+`mobile/eas.json` already sets `EXPO_PUBLIC_API_URL=https://api.myekin.com/api` for the `preview` and `production` profiles. For each build you also need:
+- Apple and Google developer accounts and the app identifiers (`com.ekin.app` is set).
+- Firebase files (`google-services.json`, `GoogleService-Info.plist`) and the Google sign-in client ids as EAS secrets or local files that are not committed.
+- Expo push credentials created through EAS (`eas credentials`).
+- The Google Maps keys for the map screens.
+Then `eas build --profile preview --platform all` for a test build.
+
+## 10. Security checklist
+
+- [ ] `APP_DEBUG=false`, `APP_ENV=production` (the preflight checks both).
+- [ ] `ENTITLEMENT_DEV_UNLOCK=false` (the app also ignores it in production).
+- [ ] Hetzner firewall allows only 22, 80, 443; SSH is key-only; root login is off.
+- [ ] Coolify admin has two-factor authentication; its panel is only on its HTTPS domain.
+- [ ] No secrets in the repository: the `.env` files and the Firebase JSON are ignored by git (check with `git status` before every push).
+- [ ] Database not exposed publicly; strong password.
+- [ ] Google Cloud budget alert and `AI_DAILY_CALL_CAP` set.
+- [ ] An uptime monitor on `https://api.myekin.com/up` (Coolify has a one-click Uptime Kuma), and an alert on the log line `ai.daily_cap_reached`.
+- [ ] Backups restored successfully at least once.
+
+## 11. What this does not cover yet
+
+- **No staging environment.** Create a second Coolify environment with its own `api-staging` subdomain and database before risky changes.
+- **No error tracking.** Add Sentry (or similar) before real users arrive.
+- **One server.** The cache is now in the database so a second API container would work, but there is no load balancer, no replica database and no automatic failover.
+- **Slow work runs inside requests.** AI and climate calls hold a web worker for their duration; a queue is on the roadmap.
+- **Payments** (Stripe or in-app purchase) are not built; the paywall's plan fields are ready for a webhook to set.
+
+## Rough cost
+
+CPX22 about €20 a month (or CPX12 about €12 with Coolify elsewhere), plus about 20% for server backups, plus S3 storage for database backups (cents), plus Gemini usage (cents per active user), plus your mail provider's free tier. The domain is separate.

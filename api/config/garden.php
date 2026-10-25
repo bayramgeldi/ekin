@@ -23,7 +23,7 @@ return [
     'ai_monthly_allowance' => (int) env('AI_MONTHLY_ALLOWANCE', 200),
     'ai_require_verified' => (bool) env('AI_REQUIRE_VERIFIED', true),
     // Development only: lets a signed-in test account switch itself to Pro without paying (the paywall's test button).
-    'entitlement_dev_unlock' => (bool) env('ENTITLEMENT_DEV_UNLOCK', false),
+    'entitlement_dev_unlock' => (bool) env('ENTITLEMENT_DEV_UNLOCK', false) && env('APP_ENV') !== 'production',
     'ai_photo_units' => (int) env('AI_PHOTO_UNITS', 3),
     // Annual crops, herbs and houseplants (crops.php plus the entries below) and long-lived trees, vines and shrubs (perennials.php).
     'species' => array_replace_recursive(require __DIR__.'/crops.php', [

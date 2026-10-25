@@ -1,7 +1,6 @@
 <?php
 
+use App\Http\Controllers\RootController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return ['application' => 'Ekin', 'api' => '/api', 'health' => '/up'];
-});
+Route::get('/', RootController::class);

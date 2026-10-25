@@ -1,0 +1,24 @@
+{
+	# TLS is handled by the platform's proxy (Coolify), so this server speaks plain HTTP inside the container.
+	auto_https off
+	skip_install_trust
+	frankenphp
+	order php_server before file_server
+	servers {
+		# The proxy in front is on a private network; trust its forwarded headers so Laravel sees https and the real client address.
+		trusted_proxies static private_ranges
+	}
+}
+
+:8080 {
+	root * /app/public
+	log {
+		output stderr
+		format console
+	}
+	request_body {
+		max_size 12MB
+	}
+	# No response compression here on purpose: it would buffer the streamed (server-sent events) AI answers.
+	php_server
+}
