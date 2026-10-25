@@ -7,11 +7,6 @@
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "backgroundColor": "#f6f7f0",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#f6f7f0"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ekin.app"
@@ -44,7 +39,16 @@
           "color": "#35573d"
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#f6f7f0"
+        }
+      ]
     ],
     "web": {
       "bundler": "metro",
