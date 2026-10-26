@@ -23,6 +23,7 @@ class PreflightCheck extends Command
         $add('APP_KEY is set', (bool) config('app.key'), 'critical', 'Generate one with `php artisan key:generate --show` and set APP_KEY.');
         $add('APP_DEBUG is off', ! config('app.debug') || ! $production, 'critical', 'Set APP_DEBUG=false: debug pages leak settings and code.');
         $add('Development unlock is off', ! config('garden.entitlement_dev_unlock') || ! $production, 'critical', 'ENTITLEMENT_DEV_UNLOCK must be false in production (it lets any account grant itself Pro).');
+        $add('Database is PostgreSQL', ! $production || config('database.default') === 'pgsql', 'warn', 'Set DB_CONNECTION=pgsql: Ekin is built and tested for PostgreSQL in production; SQLite is for the fast tests only.');
         try {
             DB::select('select 1');
             $add('Database is reachable', true, 'critical', '');

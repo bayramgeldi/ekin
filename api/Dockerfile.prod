@@ -3,7 +3,7 @@
 # The same image runs the web process and the scheduler (see docker/entrypoint-prod.sh and docs/DEPLOYMENT.md).
 FROM dunglas/frankenphp:1-php8.4-bookworm AS app
 
-RUN install-php-extensions pdo_pgsql pdo_sqlite mbstring dom xml xmlwriter opcache fileinfo zip intl
+RUN install-php-extensions pdo_pgsql mbstring dom xml xmlwriter opcache fileinfo zip intl
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app

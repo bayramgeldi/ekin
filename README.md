@@ -14,7 +14,7 @@ From this folder:
 docker compose up --build
 ```
 
-The API runs at `http://localhost:8000/api`; health check: `http://localhost:8000/up`. PostgreSQL starts as a private Docker service; the API waits for database readiness, runs migrations, and generates an app key. PostgreSQL records persist in `postgres-data`; the app key and any legacy SQLite snapshot remain in `garden-data`. Do not remove these volumes. PostgreSQL does not expose a host port. Local-only credentials can be overridden with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in a root `.env` file.
+The API runs at `http://localhost:8000/api`; health check: `http://localhost:8000/up`. PostgreSQL starts as a private Docker service; the API waits for database readiness, runs migrations, and generates an app key. PostgreSQL records persist in `postgres-data`; the app key remains in `garden-data`. Do not remove these volumes. PostgreSQL does not expose a host port. Local-only credentials can be overridden with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in a root `.env` file.
 
 In another terminal:
 
@@ -90,7 +90,7 @@ A production image (FrankenPHP, non-root, no dev packages), a production compose
 
 ## Run API without Docker
 
-Install PHP 8.4, Composer 2, and PHP extensions including PostgreSQL/PDO (and SQLite/PDO for legacy imports and fast unit tests), mbstring, DOM/XML, tokenizer, ctype, fileinfo, and curl.
+Install PHP 8.4, Composer 2, and PHP extensions including PostgreSQL/PDO (and SQLite/PDO for the fast unit tests), mbstring, DOM/XML, tokenizer, ctype, fileinfo, and curl.
 
 ```sh
 cd api
@@ -125,7 +125,7 @@ Continuous integration (`.github/workflows/ci.yml`) runs the same checks on GitH
 
 `compose.override.yaml` (loaded automatically) mounts the API source into the container, so PHP edits take effect immediately with no rebuild and `docker compose exec api php artisan test` always runs your current code. Rebuild with `docker compose up -d --build api` only after changing `composer.json`, `composer.lock` or the Dockerfile.
 
-Fast API tests use in-memory SQLite. PostgreSQL integration tests run against a separate disposable service:
+Fast API tests use in-memory SQLite; the application itself runs only on PostgreSQL. The whole suite is also run against PostgreSQL, which is what CI does. PostgreSQL integration tests run against a separate disposable service:
 
 ```sh
 docker compose --profile test up -d --wait postgres-test
@@ -135,7 +135,6 @@ docker compose --profile test stop postgres-test
 
 The test bootstrap overrides all database credentials, and the guard refuses application databases. PostgreSQL test storage uses tmpfs, not the application volume. No UI tests are run. Dependency lockfiles are included for PHP and JavaScript.
 
-For existing SQLite installations, stop the old API and back up `/data/garden.sqlite` before cutover. Build the new image, start PostgreSQL, then run `docker compose run --rm --no-deps api php artisan ekin:import-sqlite /data/garden.sqlite` before starting the API. The importer requires an empty migrated PostgreSQL database, verifies every record, resets ID sequences, and leaves the source unchanged. See [migration details](docs/POSTGRESQL.md).
 
 ## Current limits
 

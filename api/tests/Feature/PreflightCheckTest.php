@@ -41,6 +41,14 @@ class PreflightCheckTest extends TestCase
         $this->artisan('ekin:check')->assertSuccessful();
     }
 
+    public function test_the_database_engine_is_reported_but_only_as_a_warning(): void
+    {
+        $this->app['env'] = 'production';
+        config(['app.debug' => false, 'session.driver' => 'database']);
+        // On the SQLite test run this is a warning, on the PostgreSQL run it is ok; neither stops the start.
+        $this->artisan('ekin:check')->expectsOutputToContain('Database is PostgreSQL')->assertSuccessful();
+    }
+
     public function test_warnings_alone_do_not_fail_the_check(): void
     {
         $this->app['env'] = 'production';
