@@ -1,5 +1,7 @@
 {
-  "cli": { "appVersionSource": "remote" },
+  "cli": {
+    "appVersionSource": "remote"
+  },
   "build": {
     "development": {
       "developmentClient": true,
@@ -7,12 +9,37 @@
     },
     "preview": {
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_API_URL": "https://api.myekin.com/api" }
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.myekin.com/api",
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyCSinIsyYqoh3AucSJdDXuiYsRoUOQUYLk",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "ekin-6480a.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "ekin-6480a",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:475011492942:ios:a134ad36a9207c9722e71f",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "475011492942-on3u7a85biupebsjntviohbkogubo96h.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "475011492942-jig8u5g17p0nm5riu08ceefbrrdvra61.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY": "AIzaSyCH-ynjedeBVuagDvBx8vp2eTel2iyVV38",
+        "EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY": "AIzaSyDuXASPB5JELjvDxqQ6h3e3l7yJ0VrDO4A"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://api.myekin.com/api" }
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.myekin.com/api",
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyCSinIsyYqoh3AucSJdDXuiYsRoUOQUYLk",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "ekin-6480a.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "ekin-6480a",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:475011492942:ios:a134ad36a9207c9722e71f",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "475011492942-on3u7a85biupebsjntviohbkogubo96h.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "475011492942-jig8u5g17p0nm5riu08ceefbrrdvra61.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY": "AIzaSyCH-ynjedeBVuagDvBx8vp2eTel2iyVV38",
+        "EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY": "AIzaSyDuXASPB5JELjvDxqQ6h3e3l7yJ0VrDO4A"
+      }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {}
+  }
 }
