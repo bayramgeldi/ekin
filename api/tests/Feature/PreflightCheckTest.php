@@ -49,6 +49,28 @@ class PreflightCheckTest extends TestCase
         $this->artisan('ekin:check')->expectsOutputToContain('Database is PostgreSQL')->assertSuccessful();
     }
 
+    public function test_the_firebase_file_must_be_a_service_account_for_the_same_project(): void
+    {
+        $dir = sys_get_temp_dir();
+        $good = $dir.'/ekin-firebase-good.json';
+        $other = $dir.'/ekin-firebase-other.json';
+        $junk = $dir.'/ekin-firebase-junk.json';
+        file_put_contents($good, json_encode(['type' => 'service_account', 'project_id' => 'ekin-test', 'private_key' => 'k', 'client_email' => 'a@b.c']));
+        file_put_contents($other, json_encode(['type' => 'service_account', 'project_id' => 'someone-else', 'private_key' => 'k', 'client_email' => 'a@b.c']));
+        file_put_contents($junk, 'not json');
+        config(['firebase.project_id' => 'ekin-test']);
+        foreach ([[$good, false], [$other, true], [$junk, true]] as [$file, $flagged]) {
+            config(['firebase.credentials' => $file]);
+            $result = $this->artisan('ekin:check');
+            $result->assertSuccessful(); // only ever a warning
+            if ($flagged) {
+                $result->expectsOutputToContain('Firebase file');
+            }
+        }
+        $this->assertSame('someone-else', json_decode(file_get_contents($other), true)['project_id']);
+        array_map('unlink', [$good, $other, $junk]);
+    }
+
     public function test_warnings_alone_do_not_fail_the_check(): void
     {
         $this->app['env'] = 'production';

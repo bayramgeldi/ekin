@@ -209,6 +209,26 @@ A back office for you: who is using Ekin, plans, AI use and cost, plant pictures
 - Admin cookies last `SESSION_LIFETIME` minutes (120 by default); lower it if you like.
 - If you lose your authenticator and recovery codes: on the server clear the secret with `php artisan tinker` (`User::where('email','you@myekin.com')->first()->forceFill(['app_authentication_secret'=>null,'app_authentication_recovery_codes'=>null])->save();`) and set it up again at the next sign-in.
 
+## Firebase (Google sign-in and account deletion)
+
+The backend uses Firebase in two places: it **verifies the Google sign-in token** the app sends, and it **deletes the Google identity** when someone deletes their account. Both need a service-account key.
+
+1. **Create a key for production.** Firebase console → Project settings → Service accounts → **Generate new private key**. Use a new key rather than the development one, and delete the development key later (Google Cloud console → IAM and admin → Service accounts → Keys). Never commit the file.
+2. **Mount it in Coolify** on the API application (and the scheduler, which ignores it): Persistent storage → add a **file mount**, destination `/run/secrets/firebase-admin`, content = the whole JSON.
+3. **Variables** on the API application:
+   ```
+   FIREBASE_PROJECT_ID=ekin-6480a
+   FIREBASE_CREDENTIALS=/run/secrets/firebase-admin
+   ```
+   `FIREBASE_PROJECT_ID` must equal the `project_id` inside the JSON. Redeploy, then check the preflight lines "Firebase credentials file is readable" and "Firebase file matches the project".
+4. **Firebase console settings** (not in the server):
+   - Authentication → Sign-in method: **Google** enabled, with a support email.
+   - Authentication → Settings → Authorized domains: add `myekin.com` (and the API host if the web companion signs in).
+   - Project settings → your Android app: package `com.ekin.app` with the **SHA-1 and SHA-256** fingerprints of every key that signs a build (the EAS keystore for store builds; Expo's development key for development builds).
+   - Project settings → your iOS app: bundle id `com.ekin.app`; then download `GoogleService-Info.plist` again if you changed anything.
+5. **App side** (EAS secrets or local files, never committed): `google-services.json`, `GoogleService-Info.plist`, `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, and the web client id used for sign-in. Google sign-in does not work in Expo Go on a phone; use a development build.
+6. **Least privilege:** the service account can read and manage all Firebase users. Keep the file only on the server, and rotate it if it was ever shared.
+
 ## Troubleshooting email
 
 1. **Run the built-in test** in Coolify's Terminal for the API application:

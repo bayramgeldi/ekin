@@ -41,6 +41,18 @@ class PreflightCheck extends Command
         $add('Proxies are trusted', ! $production || (bool) env('TRUSTED_PROXIES'), 'warn', 'Set TRUSTED_PROXIES=* (Caddy trusts private ranges already) so rate limits see the real client address.');
         $credentials = config('firebase.credentials');
         $add('Firebase credentials file is readable', ! $production || ($credentials && is_readable($credentials)), 'warn', 'Mount the service-account JSON and set FIREBASE_CREDENTIALS to its path: Google sign-in and account deletion need it.');
+        // The service-account file must belong to the same Firebase project the app is set up for, or Google sign-in tokens are rejected.
+        $firebaseOk = true;
+        $firebaseHint = '';
+        if ($credentials && is_readable($credentials)) {
+            $json = json_decode((string) file_get_contents($credentials), true);
+            if (! is_array($json) || ($json['type'] ?? null) !== 'service_account' || empty($json['private_key']) || empty($json['client_email'])) {
+                [$firebaseOk, $firebaseHint] = [false, 'The Firebase file is not a service-account key (download a new private key under Project settings, Service accounts).'];
+            } elseif (($json['project_id'] ?? null) !== config('firebase.project_id')) {
+                [$firebaseOk, $firebaseHint] = [false, 'The Firebase file is for project "'.($json['project_id'] ?? '?').'" but FIREBASE_PROJECT_ID is "'.config('firebase.project_id').'".'];
+            }
+        }
+        $add('Firebase file matches the project', $firebaseOk, 'warn', $firebaseHint);
         $add('AI key is set', ! $production || (bool) config('garden.ai_key'), 'warn', 'Set AI_API_KEY (AI features fall back to rule text without it).');
         $mailer = config('mail.default');
         $mailReady = ! in_array($mailer, ['log', 'array'], true)
