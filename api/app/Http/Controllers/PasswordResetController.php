@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /** Code-based password reset suited to a mobile app: a six-digit code is emailed and entered in the app. */
@@ -35,8 +36,13 @@ class PasswordResetController extends Controller
             $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             DB::table('password_reset_tokens')->updateOrInsert(['email' => $user->email], ['token' => Hash::make($code), 'created_at' => now()]);
             Cache::forget($this->attemptsKey($user->email));
-            Mail::raw("Your Ekin password reset code is $code. It expires in ".self::VALID_MINUTES." minutes. If you did not ask for it, you can ignore this email.",
-                fn ($m) => $m->to($user->email)->subject('Your Ekin reset code'));
+            try {
+                Mail::raw("Your Ekin password reset code is $code. It expires in ".self::VALID_MINUTES." minutes. If you did not ask for it, you can ignore this email.",
+                    fn ($m) => $m->to($user->email)->subject('Your Ekin reset code'));
+            } catch (\Throwable $e) {
+                // Same answer either way, so this cannot be used to find out which emails have accounts; the cause goes to the log.
+                Log::error('mail.failed', ['kind' => 'password-reset', 'error' => $e::class.': '.$e->getMessage()]);
+            }
         }
 
         return response()->json(['message' => 'If that email has an account, a reset code is on its way.'], 202);

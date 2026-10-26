@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /** Confirms that a person controls their email address, using a six-digit code like the password reset flow. */
@@ -29,8 +30,15 @@ class EmailVerificationController extends Controller
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         DB::table('email_verifications')->updateOrInsert(['email' => $user->email], ['token' => Hash::make($code), 'created_at' => now()]);
         Cache::forget($this->attemptsKey($user->email));
-        Mail::raw("Your Ekin verification code is $code. It expires in ".self::VALID_MINUTES." minutes. If you did not create an Ekin account, you can ignore this email.",
-            fn ($m) => $m->to($user->email)->subject('Verify your Ekin email'));
+        try {
+            Mail::raw("Your Ekin verification code is $code. It expires in ".self::VALID_MINUTES." minutes. If you did not create an Ekin account, you can ignore this email.",
+                fn ($m) => $m->to($user->email)->subject('Verify your Ekin email'));
+        } catch (\Throwable $e) {
+            // The provider's own message (for example an unverified domain) goes to the log, never the code or the address.
+            Log::error('mail.failed', ['kind' => 'email-verification', 'error' => $e::class.': '.$e->getMessage()]);
+
+            return response()->json(['message' => 'We could not send the email right now. Please try again in a few minutes.'], 503);
+        }
 
         return response()->json(['message' => 'A verification code is on its way.'], 202);
     }

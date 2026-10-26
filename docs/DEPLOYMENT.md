@@ -209,6 +209,23 @@ A back office for you: who is using Ekin, plans, AI use and cost, plant pictures
 - Admin cookies last `SESSION_LIFETIME` minutes (120 by default); lower it if you like.
 - If you lose your authenticator and recovery codes: on the server clear the secret with `php artisan tinker` (`User::where('email','you@myekin.com')->first()->forceFill(['app_authentication_secret'=>null,'app_authentication_recovery_codes'=>null])->save();`) and set it up again at the next sign-in.
 
+## Troubleshooting email
+
+1. **Run the built-in test** in Coolify's Terminal for the API application:
+   ```bash
+   php artisan ekin:mail-test your-real-address@example.com
+   ```
+   It prints the mailer, the from address and whether a Resend key is present (only its first characters and length), sends one email and, if it fails, shows the provider's own error with a hint. Success only means the provider accepted the message.
+2. **Check the preflight** in the deployment log (or `php artisan ekin:check`): "Mail is configured" must be `ok`.
+3. **Variables changed? Redeploy.** The configuration is cached when the container starts, so a new `RESEND_API_KEY` or `MAIL_MAILER` only applies after a redeploy.
+4. **Typical causes**
+   - The domain is not "Verified" in Resend (its DNS records must be in Cloudflare, set to DNS only), or `MAIL_FROM_ADDRESS` is not an address on that verified domain.
+   - The API key was created without sending access, was copied with a space, or was removed.
+   - The free plan's limit (100 a day) was reached.
+   - The message was accepted but filtered as spam: look in the spam folder and at Resend's Emails page, which shows delivered, bounced or complained.
+5. **Where errors appear.** A failed confirmation email now answers the app with "We could not send the email right now" (HTTP 503), and every failed send writes a `mail.failed` line with the provider's message (never the code or the address) to the application log in Coolify. A failed password-reset email still answers the same as any other request, so it cannot reveal which emails have accounts, and is only visible in the log.
+6. Confirmation requests are limited to 3 a minute per account, so repeated taps will show a rate-limit message.
+
 ## 12. What this does not cover yet
 
 
