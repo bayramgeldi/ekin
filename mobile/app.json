@@ -9,7 +9,10 @@
     "backgroundColor": "#f6f7f0",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ekin.app"
+      "bundleIdentifier": "com.ekin.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.ekin.app",
@@ -53,6 +56,11 @@
     "web": {
       "bundler": "metro",
       "favicon": "./assets/icon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "468e68db-4533-4b98-9b23-59f00f5424dc"
+      }
     }
   }
 }
