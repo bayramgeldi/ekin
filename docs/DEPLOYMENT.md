@@ -170,7 +170,47 @@ Then `eas build --profile preview --platform all` for a test build.
 - [ ] An uptime monitor on `https://api.myekin.com/up` (Coolify has a one-click Uptime Kuma), and an alert on the log line `ai.daily_cap_reached`.
 - [ ] Backups restored successfully at least once.
 
-## 11. What this does not cover yet
+## 11. The admin panel (Filament)
+
+A back office for you: who is using Ekin, plans, AI use and cost, plant pictures and an audit log. It is off until you turn it on, it needs a confirmed email plus an authenticator app for every admin, and it should live on its own host.
+
+**What you can do in it**
+- **Dashboard:** people, sign-ups, confirmed accounts, Pro plans, plants, spaces; today's AI calls against the daily cap, whether AI is on, this month's uses and tokens; charts of sign-ups, AI use per day and AI use by feature.
+- **Users:** search and filter (plan, unconfirmed, Google, admins); see plan, AI use this month, counts; grant Pro for 30, 90 or 365 days, end Pro, confirm an email by hand, delete an account (needs a typed reason; removes everything, including the Google identity).
+- **Plants and spaces:** read only. Notes, coordinates, passwords and photos are never shown.
+- **AI use:** every charged AI call (feature, uses, tokens; never the question or the answer), with filters and totals.
+- **Plant pictures:** see every AI-drawn picture, redraw one or delete it so it is drawn again.
+- **Audit log:** every admin action, with who, what, to whom and when (also written to the server log as `admin.action`).
+- It cannot make anyone an admin: that is only possible on the server with `php artisan ekin:make-admin`.
+
+**Turn it on**
+1. Cloudflare DNS: add an `A` record `admin` for `myekin.com` pointing to the server (DNS only at first).
+2. Coolify: on the **API application**, add `https://admin.myekin.com` as a second domain (domains are comma separated; both go to port 8080).
+3. API application variables (and the same on the scheduler, which ignores them):
+   ```
+   ADMIN_ENABLED=true
+   ADMIN_DOMAIN=admin.myekin.com
+   SESSION_DRIVER=database
+   SESSION_LIFETIME=120
+   SESSION_SECURE_COOKIE=true
+   ```
+   With `ADMIN_DOMAIN` set the panel answers only on that host; `https://api.myekin.com/admin` returns 404.
+4. Redeploy the API. In the log the preflight table must show "Admin sessions are lasting", "Admin panel has its own host" and "Session cookie is secure" as `ok`.
+5. Make yourself an admin. Register in the app with the email you want and confirm it, then run in Coolify's **Terminal** for the API application:
+   ```bash
+   php artisan ekin:make-admin you@myekin.com
+   ```
+   (No account yet? `php artisan ekin:make-admin you@myekin.com --create` asks for a password of at least 12 characters and creates a confirmed admin.) To remove admin access later add `--revoke`.
+6. Open `https://admin.myekin.com`, sign in with that email and password, and set up the authenticator app when asked (scan the QR code, save the recovery codes somewhere safe). Every later sign-in asks for the six-digit code.
+
+**Lock it down further (recommended)**
+- Put `admin.myekin.com` behind **Cloudflare Access** (free for small teams): only your Google account or email may even reach the sign-in page.
+- Turn the orange proxy on for it and keep SSL mode **Full (strict)**.
+- Admin cookies last `SESSION_LIFETIME` minutes (120 by default); lower it if you like.
+- If you lose your authenticator and recovery codes: on the server clear the secret with `php artisan tinker` (`User::where('email','you@myekin.com')->first()->forceFill(['app_authentication_secret'=>null,'app_authentication_recovery_codes'=>null])->save();`) and set it up again at the next sign-in.
+
+## 12. What this does not cover yet
+
 
 - **No staging environment.** Create a second Coolify environment with its own `api-staging` subdomain and database before risky changes.
 - **No error tracking.** Add Sentry (or similar) before real users arrive.

@@ -22,7 +22,12 @@ services:
       DB_USERNAME: ${DB_USERNAME:-ekin}
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
       CACHE_STORE: ${CACHE_STORE:-database}
-      SESSION_DRIVER: array
+      # The admin panel signs people in with a cookie session, which must survive restarts and be shared: database, not array.
+      SESSION_DRIVER: ${SESSION_DRIVER:-database}
+      SESSION_LIFETIME: ${SESSION_LIFETIME:-120}
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
+      ADMIN_ENABLED: ${ADMIN_ENABLED:-false}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-}
       QUEUE_CONNECTION: sync
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-ekin-6480a}

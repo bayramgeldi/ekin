@@ -27,15 +27,24 @@ class PreflightCheckTest extends TestCase
     public function test_resend_counts_as_configured_only_with_a_key_and_the_transport_is_installed(): void
     {
         $this->app['env'] = 'production';
-        config(['app.debug' => false, 'mail.default' => 'resend', 'services.resend.key' => 're_test_dummy']);
+        config(['app.debug' => false, 'session.driver' => 'database', 'mail.default' => 'resend', 'services.resend.key' => 're_test_dummy']);
         $this->assertInstanceOf(\Illuminate\Mail\Transport\ResendTransport::class, app('mail.manager')->mailer('resend')->getSymfonyTransport());
+        $this->artisan('ekin:check')->assertSuccessful();
+    }
+
+    public function test_the_admin_panel_needs_lasting_sessions_in_production(): void
+    {
+        $this->app['env'] = 'production';
+        config(['app.debug' => false, 'garden.admin_enabled' => true, 'session.driver' => 'array']);
+        $this->artisan('ekin:check')->assertFailed()->expectsOutputToContain('Admin sessions are lasting');
+        config(['session.driver' => 'database']);
         $this->artisan('ekin:check')->assertSuccessful();
     }
 
     public function test_warnings_alone_do_not_fail_the_check(): void
     {
         $this->app['env'] = 'production';
-        config(['app.debug' => false, 'garden.entitlement_dev_unlock' => false, 'app.url' => 'http://example.test', 'mail.default' => 'log']);
+        config(['app.debug' => false, 'session.driver' => 'database', 'garden.entitlement_dev_unlock' => false, 'app.url' => 'http://example.test', 'mail.default' => 'log']);
         $this->artisan('ekin:check')->assertSuccessful();
     }
 }

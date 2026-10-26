@@ -8,6 +8,7 @@ use App\Models\Plant;
 use App\Models\Space;
 use App\Services\ApiTokens;
 use App\Services\CarePlanner;
+use App\Services\AccountRemoval;
 use App\Services\FirebaseIdentityVerifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,18 +71,7 @@ class AccountController extends Controller
             $byGoogle = hash_equals($user->firebase_uid, $identity['uid']);
         }
         abort_unless($byPassword || $byGoogle, 403, 'Confirm with your password or Google account to delete your account.');
-        $firebaseUid = $user->firebase_uid;
-        // Foreign keys cascade to tokens, spaces, plants, care tasks and event actions.
-        $user->delete();
-        // Also remove the Google/Firebase identity. Best effort: the local deletion has already succeeded and must not fail
-        // because Firebase is unreachable, so a failure is logged (without the identity) for an operator to follow up.
-        if ($firebaseUid) {
-            try {
-                app(\Kreait\Firebase\Contract\Auth::class)->deleteUser($firebaseUid);
-            } catch (\Throwable) {
-                \Illuminate\Support\Facades\Log::warning('firebase.delete_user.failed');
-            }
-        }
+        app(AccountRemoval::class)->delete($user);
 
         return response()->noContent();
     }

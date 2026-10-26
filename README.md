@@ -80,6 +80,10 @@ Configure these in the root `.env` beside `compose.yaml` (defaults are in `compo
 
 Recreate the API container after changing configuration with `docker compose up -d api`. Plant notes, questions, plant and space details, forecast summaries and photos are sent to Google; exact coordinates and account details are excluded.
 
+## Admin panel
+
+A Filament admin panel (`ADMIN_ENABLED=true`, then `php artisan ekin:make-admin you@example.com`) shows people, plans, AI use and cost, plant pictures and an audit log, and lets an admin grant or end Pro, confirm an email by hand or delete an account. Admins need a confirmed email and an authenticator app; the panel can live on its own host (`ADMIN_DOMAIN`). It never shows notes, coordinates, passwords or photos. Locally it is at `http://localhost:8000/admin`. Details and hardening are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Deploying
 
 A production image (FrankenPHP, non-root, no dev packages), a production compose file, an environment template and a step-by-step guide for Hetzner with Coolify are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `php artisan ekin:check` verifies the production settings after every deploy.

@@ -27,6 +27,7 @@
         <env name="AI_BASE_URL" value="" force="true"/>
         <env name="AI_API_KEY" value="" force="true"/>
         <env name="AI_REQUIRE_VERIFIED" value="false" force="true"/>
+        <env name="ADMIN_ENABLED" value="true" force="true"/>
         <env name="AI_FREE_MONTHLY_ALLOWANCE" value="200" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>

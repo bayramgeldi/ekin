@@ -13,6 +13,11 @@ return [
     // AI_DAILY_CALL_CAP stops all AI for the rest of the day once that many provider calls were made (0 means no cap).
     'ai_enabled' => (bool) env('AI_ENABLED', true),
     'ai_daily_call_cap' => (int) env('AI_DAILY_CALL_CAP', 3000),
+    // Admin panel (Filament). Off unless ADMIN_ENABLED=true. With ADMIN_DOMAIN set the panel only answers on that host (for example
+    // admin.myekin.com); without it, it lives at /admin on the API's own host. Admins need a confirmed email and an authenticator app.
+    'admin_enabled' => (bool) env('ADMIN_ENABLED', false),
+    'admin_domain' => env('ADMIN_DOMAIN') ?: null,
+    'admin_path' => env('ADMIN_PATH', 'admin'),
     // The model that draws the shared plant icons (a one-off job, so a stronger and slightly dearer model is worth it).
     'ai_icon_model' => env('AI_ICON_MODEL', 'gemini-3.6-flash'),
     // Longest a single AI call may take, in seconds.

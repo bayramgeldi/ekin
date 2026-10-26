@@ -84,6 +84,7 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 ## Next: reliability and operations
 
 - [x] **Production runtime.** FrankenPHP image (`api/Dockerfile.prod`), production entrypoint, `compose.prod.yaml`, `.env.production.example`, `php artisan ekin:check`, and [DEPLOYMENT.md](DEPLOYMENT.md) for Hetzner with Coolify. Still to do: staging environment, error tracking, uptime monitor, a second server or failover.
+- [x] **Admin panel (Filament 5).** Dashboard (people, plans, AI cost guard, charts), users with support actions (grant or end Pro, confirm email, delete account), read-only plants, spaces and AI use, plant pictures with redraw, and an audit log. Admins are made only with `ekin:make-admin`, need a confirmed email and an authenticator app, and the panel can live on its own host. Not yet: a way to turn AI on or off from the panel (it is still an environment setting), an admin view of support requests, charts of revenue (no payments yet), and a staging copy.
 - [ ] **Queue slow work (M).** Move AI calls and climate fetches to a Redis queue with job status.
 - [ ] **Scheduled backups (S).** Use Coolify's scheduled PostgreSQL backups to S3 (see DEPLOYMENT.md) and test a restore into a throwaway database.
 - [ ] **Error tracking and metrics (M).** Outside-service calls are logged; add error reporting and dashboards, including push delivery failures.

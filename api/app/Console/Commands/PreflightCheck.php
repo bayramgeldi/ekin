@@ -46,6 +46,11 @@ class PreflightCheck extends Command
             && ($mailer !== 'resend' || (bool) config('services.resend.key'))
             && ($mailer !== 'smtp' || (config('mail.mailers.smtp.host') && config('mail.mailers.smtp.host') !== '127.0.0.1'));
         $add('Mail is configured', ! $production || $mailReady, 'warn', 'Set MAIL_MAILER=resend with RESEND_API_KEY (or smtp with its host and credentials): confirmation and reset codes are only written to the log otherwise.');
+        if (config('garden.admin_enabled')) {
+            $add('Admin sessions are lasting', ! $production || in_array(config('session.driver'), ['database', 'redis', 'file'], true), 'critical', 'Set SESSION_DRIVER=database: the admin panel cannot keep anyone signed in with the array or cookie driver.');
+            $add('Admin panel has its own host', ! $production || (bool) config('garden.admin_domain'), 'warn', 'Set ADMIN_DOMAIN (for example admin.myekin.com) so the panel does not live on the API host.');
+            $add('Session cookie is secure', ! $production || (bool) config('session.secure'), 'warn', 'Set SESSION_SECURE_COOKIE=true so the admin cookie is only sent over https.');
+        }
         $add('Daily AI cap is set', ! $production || (int) config('garden.ai_daily_call_cap') > 0, 'warn', 'Set AI_DAILY_CALL_CAP so a runaway cannot spend without limit.');
 
         $this->table(['Check', 'Result', 'What to do'], array_map(fn ($r) => array_slice($r, 0, 3), $rows));

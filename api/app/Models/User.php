@@ -4,11 +4,15 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -58,6 +62,50 @@ class User extends Authenticatable
         return $this->plan === 'pro' && ($this->plan_expires_at === null || $this->plan_expires_at->isFuture());
     }
 
+    /**
+     * Only admins with a confirmed email may open the admin panel. The is_admin flag is not mass assignable and can only be
+     * changed with `php artisan ekin:make-admin`, so nothing in the app or the panel can grant it.
+     */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return (bool) $this->is_admin && $this->email_verified_at !== null;
+    }
+
+    public function getAppAuthenticationSecret(): ?string
+    {
+        return $this->app_authentication_secret;
+    }
+
+    public function saveAppAuthenticationSecret(?string $secret): void
+    {
+        $this->forceFill(['app_authentication_secret' => $secret])->save();
+    }
+
+    public function getAppAuthenticationHolderName(): string
+    {
+        return $this->email;
+    }
+
+    public function getAppAuthenticationRecoveryCodes(): ?array
+    {
+        return $this->app_authentication_recovery_codes;
+    }
+
+    public function saveAppAuthenticationRecoveryCodes(?array $codes): void
+    {
+        $this->forceFill(['app_authentication_recovery_codes' => $codes])->save();
+    }
+
+    public function spaces()
+    {
+        return $this->hasMany(Space::class);
+    }
+
+    public function aiUsages()
+    {
+        return $this->hasMany(AiUsage::class);
+    }
+
     public function pushTokens()
     {
         return $this->hasMany(PushToken::class);
@@ -67,6 +115,9 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'firebase_uid',
+        'is_admin',
+        'app_authentication_secret',
+        'app_authentication_recovery_codes',
     ];
 
     /**
@@ -81,6 +132,9 @@ class User extends Authenticatable
             'weekly_digest' => 'boolean',
             'ai_explanations' => 'boolean',
             'plan_expires_at' => 'datetime',
+            'is_admin' => 'boolean',
+            'app_authentication_secret' => 'encrypted',
+            'app_authentication_recovery_codes' => 'encrypted:array',
             'planting_reminders' => 'boolean',
             'digest_sent_at' => 'datetime',
             'reminder_hour' => 'integer',
