@@ -75,7 +75,7 @@ export default function PlantEvents({ plantId, defaultOpen = false }: { plantId:
             <View key={event.id} style={styles.event}>
               <View style={styles.row}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <MaterialCommunityIcons name={icon[event.type]} size={18} color="#4f8a4b" />
+                  <MaterialCommunityIcons name={icon[event.type]} size={18} color="#5E8C3A" />
                   <Text style={[styles.title, { flex: 1 }]}>{event.title}</Text>
                 </View>
                 <Text style={[styles.small, event.overdue && styles.due]}>{when(event.date, data.today, event.overdue)}</Text>
@@ -91,7 +91,7 @@ export default function PlantEvents({ plantId, defaultOpen = false }: { plantId:
                   <Text style={styles.buttonText}>{explaining ? "Asking AI… up to 90 seconds" : "Explain with AI"}</Text>
                 </Pressable>
               )}
-              {explaining && <ActivityIndicator color="#31523d" />}
+              {explaining && <ActivityIndicator color="#1F3A2A" />}
             </>
           )}
         </View>
@@ -101,15 +101,15 @@ export default function PlantEvents({ plantId, defaultOpen = false }: { plantId:
 }
 
 const styles = StyleSheet.create({
-  box: { gap: 10, paddingTop: 6, borderTopWidth: 1, borderTopColor: "#e1e6d9" },
-  toggle: { fontSize: 14, fontWeight: "600", color: "#31523d", paddingVertical: 6 },
-  event: { backgroundColor: "#f4f7ee", borderRadius: 12, padding: 12, gap: 4 },
+  box: { gap: 10, paddingTop: 6, borderTopWidth: 1, borderTopColor: "#DDD2B8" },
+  toggle: { fontSize: 14, fontWeight: "600", color: "#1F3A2A", paddingVertical: 6 },
+  event: { backgroundColor: "#FBF7EC", borderRadius: 12, padding: 12, gap: 4 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  title: { flex: 1, fontSize: 14, fontWeight: "600", color: "#2c4432" },
-  body: { fontSize: 13, lineHeight: 19, color: "#41513d" },
-  small: { fontSize: 12, lineHeight: 18, color: "#77806f" },
-  due: { color: "#a15c33", fontWeight: "700" },
-  error: { backgroundColor: "#fcebe5", color: "#983e30", padding: 10, borderRadius: 10, lineHeight: 20 },
-  button: { backgroundColor: "#edf1e7", paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, alignSelf: "flex-start" },
-  buttonText: { color: "#31523d", fontSize: 13, fontWeight: "600" },
+  title: { flex: 1, fontSize: 14, fontWeight: "600", color: "#261D14" },
+  body: { fontSize: 13, lineHeight: 19, color: "#4E4234" },
+  small: { fontSize: 12, lineHeight: 18, color: "#7C6D58" },
+  due: { color: "#B5651D", fontWeight: "700" },
+  error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 10, borderRadius: 10, lineHeight: 20 },
+  button: { backgroundColor: "#EBE2CC", paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, alignSelf: "flex-start" },
+  buttonText: { color: "#1F3A2A", fontSize: 13, fontWeight: "600" },
 });

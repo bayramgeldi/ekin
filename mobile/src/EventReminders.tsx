@@ -32,7 +32,7 @@ export default function EventReminders({ events, onDone, onSnooze, disabled = fa
           <View key={`${event.plant_id}:${event.id}`} style={styles.card}>
             <View style={styles.row}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <MaterialCommunityIcons name={icon[event.type]} size={18} color="#4f8a4b" />
+                <MaterialCommunityIcons name={icon[event.type]} size={18} color="#5E8C3A" />
                 <Text style={[styles.title, { flex: 1 }]}>{event.plant_name}: {event.title}</Text>
               </View>
               <Text style={[styles.small, (label === "Overdue" || label === "Today") && styles.due]}>{label}</Text>
@@ -53,15 +53,15 @@ export default function EventReminders({ events, onDone, onSnooze, disabled = fa
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, borderWidth: 1, borderColor: "#e0e5d8", borderRadius: 16, backgroundColor: "#fff", gap: 6 },
+  card: { padding: 16, borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 16, backgroundColor: "#fff", gap: 6 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  title: { flex: 1, fontSize: 15, fontWeight: "600", color: "#2c4432" },
-  body: { fontSize: 14, lineHeight: 21, color: "#41513d" },
-  small: { fontSize: 12, lineHeight: 18, color: "#77806f" },
-  due: { color: "#a15c33", fontWeight: "700" },
+  title: { flex: 1, fontSize: 15, fontWeight: "600", color: "#261D14" },
+  body: { fontSize: 14, lineHeight: 21, color: "#4E4234" },
+  small: { fontSize: 12, lineHeight: 18, color: "#7C6D58" },
+  due: { color: "#B5651D", fontWeight: "700" },
   actions: { flexDirection: "row", gap: 8, marginTop: 4 },
-  action: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: "#edf1e7" },
-  actionText: { color: "#31523d", fontSize: 13, fontWeight: "600" },
-  primary: { backgroundColor: "#35573d" },
+  action: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: "#EBE2CC" },
+  actionText: { color: "#1F3A2A", fontSize: 13, fontWeight: "600" },
+  primary: { backgroundColor: "#1F3A2A" },
   primaryText: { color: "#fff", fontSize: 13, fontWeight: "600" },
 });

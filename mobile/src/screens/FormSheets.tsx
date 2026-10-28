@@ -45,7 +45,7 @@ export default function FormSheets({ forms, catalogue, spaces, busy, error, noti
         </Text>
       )}
       {!!notice && <Text style={s.notice}>{notice}</Text>}
-      {busy && <ActivityIndicator color="#31523d" />}
+      {busy && <ActivityIndicator color="#1F3A2A" />}
       {form === "space" ? (
         <>
           <Field label="Space name" placeholder="Kitchen windowsill, terrace pot…" value={sp.name} onChange={sp.setName} />

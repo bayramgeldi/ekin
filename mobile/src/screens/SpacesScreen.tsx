@@ -12,7 +12,7 @@ export default function SpacesScreen() {
     <>
       {!app.garden.spaces.length && (
         <View style={s.empty}>
-          <MaterialCommunityIcons name="flower-outline" size={56} color="#4f8a4b" />
+          <MaterialCommunityIcons name="flower-outline" size={56} color="#5E8C3A" />
           <Text style={s.sectionTitle}>Give your plants a place.</Text>
           <Text style={[s.muted, { textAlign: "center" }]}>One windowsill or an entire garden.</Text>
           <Button title="Add a growing space" onPress={app.openSpaceForm} />
@@ -23,7 +23,7 @@ export default function SpacesScreen() {
         return (
           <View key={space.id} style={s.card}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <MaterialCommunityIcons name={space.kind === "pot" ? "pot-outline" : "grass"} size={24} color="#4f8a4b" />
+              <MaterialCommunityIcons name={space.kind === "pot" ? "pot-outline" : "grass"} size={24} color="#5E8C3A" />
               <Text style={s.sectionTitle}>{space.name}</Text>
             </View>
             {!owner && <Text style={s.notice}>Shared with you by {space.owner_name ?? "its owner"}.</Text>}

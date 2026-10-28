@@ -105,10 +105,10 @@ export default function Preferences({ user, onChanged }: { user: User; onChanged
 
 const styles = StyleSheet.create({
   card: { backgroundColor: "#fff", borderRadius: 18, padding: 18, gap: 12 },
-  heading: { fontSize: 18, fontWeight: "700", color: "#233b2a" },
+  heading: { fontSize: 18, fontWeight: "700", color: "#261D14" },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14 },
-  switchText: { fontSize: 15, fontWeight: "600", color: "#2c4432" },
-  muted: { fontSize: 13, color: "#727d6e", lineHeight: 19 },
-  error: { backgroundColor: "#fcebe5", color: "#983e30", padding: 14, borderRadius: 12, lineHeight: 22 },
-  input: { borderWidth: 1, borderColor: "#dbe1d4", borderRadius: 14, paddingHorizontal: 15, paddingVertical: 13, minHeight: 50, fontSize: 18, letterSpacing: 4, color: "#2c4432", backgroundColor: "#fff" },
+  switchText: { fontSize: 15, fontWeight: "600", color: "#261D14" },
+  muted: { fontSize: 13, color: "#7C6D58", lineHeight: 19 },
+  error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 14, borderRadius: 12, lineHeight: 22 },
+  input: { borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 14, paddingHorizontal: 15, paddingVertical: 13, minHeight: 50, fontSize: 18, letterSpacing: 4, color: "#261D14", backgroundColor: "#fff" },
 });

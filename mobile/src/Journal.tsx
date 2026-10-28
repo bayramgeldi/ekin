@@ -81,7 +81,7 @@ export default function Journal({ plantId, readOnly = false, version = 0 }: { pl
       {!items && !error && <SkeletonRows count={3} />}
       {items?.map((item) => (
         <View key={item.id} style={styles.item}>
-          <MaterialCommunityIcons name={ICON[item.type]} size={22} color="#4f8a4b" />
+          <MaterialCommunityIcons name={ICON[item.type]} size={22} color="#5E8C3A" />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.body}>{item.body}</Text>
             <Text style={styles.meta}>
@@ -102,17 +102,17 @@ export default function Journal({ plantId, readOnly = false, version = 0 }: { pl
 
 const styles = StyleSheet.create({
   box: { gap: 10, backgroundColor: "#fff", borderRadius: 18, padding: 16 },
-  heading: { fontSize: 18, fontWeight: "700", color: "#233b2a" },
+  heading: { fontSize: 18, fontWeight: "700", color: "#261D14" },
   kinds: { flexDirection: "row", gap: 8 },
-  kind: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 18, backgroundColor: "#e9efe0", minHeight: 40, justifyContent: "center" },
-  kindOn: { backgroundColor: "#35573d" },
-  kindText: { fontSize: 14, fontWeight: "600", color: "#31523d" },
-  input: { borderWidth: 1, borderColor: "#dbe1d4", borderRadius: 14, padding: 12, fontSize: 16, minHeight: 70, textAlignVertical: "top", color: "#2c4432", backgroundColor: "#fff" },
-  add: { alignSelf: "flex-start", backgroundColor: "#35573d", borderRadius: 14, paddingHorizontal: 18, paddingVertical: 12, minHeight: 46, justifyContent: "center" },
+  kind: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 18, backgroundColor: "#EBE2CC", minHeight: 40, justifyContent: "center" },
+  kindOn: { backgroundColor: "#1F3A2A" },
+  kindText: { fontSize: 14, fontWeight: "600", color: "#1F3A2A" },
+  input: { borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 14, padding: 12, fontSize: 16, minHeight: 70, textAlignVertical: "top", color: "#261D14", backgroundColor: "#fff" },
+  add: { alignSelf: "flex-start", backgroundColor: "#1F3A2A", borderRadius: 14, paddingHorizontal: 18, paddingVertical: 12, minHeight: 46, justifyContent: "center" },
   addText: { color: "#fff", fontSize: 15, fontWeight: "600" },
-  item: { flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#e1e6d7" },
-  body: { fontSize: 15, lineHeight: 21, color: "#2c4432" },
-  meta: { fontSize: 12, color: "#8b9484" },
-  remove: { fontSize: 16, color: "#a33126", paddingHorizontal: 4 },
-  error: { fontSize: 13, color: "#983e30" },
+  item: { flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#DDD2B8" },
+  body: { fontSize: 15, lineHeight: 21, color: "#261D14" },
+  meta: { fontSize: 12, color: "#A39581" },
+  remove: { fontSize: 16, color: "#A8412A", paddingHorizontal: 4 },
+  error: { fontSize: 13, color: "#A8412A" },
 });

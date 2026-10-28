@@ -99,9 +99,9 @@ export default function EstimateCard({ plantId, profile, baseLabel, onChanged }:
 
 const styles = StyleSheet.create({
   card: { backgroundColor: "#fff", borderRadius: 18, padding: 18, gap: 10 },
-  label: { fontSize: 14, fontWeight: "700", color: "#40513b" },
-  body: { fontSize: 15, lineHeight: 22, color: "#2c4432" },
-  small: { fontSize: 13, lineHeight: 19, color: "#727d6e" },
-  error: { backgroundColor: "#fcebe5", color: "#983e30", padding: 12, borderRadius: 12, lineHeight: 20 },
+  label: { fontSize: 14, fontWeight: "700", color: "#4E4234" },
+  body: { fontSize: 15, lineHeight: 22, color: "#261D14" },
+  small: { fontSize: 13, lineHeight: 19, color: "#7C6D58" },
+  error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 12, borderRadius: 12, lineHeight: 20 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

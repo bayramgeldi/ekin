@@ -46,7 +46,7 @@ export default function PlantSuggestions({ spaces, initialSpace, onChoose, onCho
       <TextInput accessibilityLabel="Planned planting date" value={date} onChangeText={(value) => { reset(); setDate(value); }} placeholder="YYYY-MM-DD" style={styles.input} />
       <Text style={styles.small}>Choose today through the next 12 months in your space’s timezone. Recommendations do not create plants or reminders.</Text>
       {button("Find plants", suggest, busy || !space || !/^\d{4}-\d{2}-\d{2}$/.test(date))}
-      {busy && <View><ActivityIndicator color="#31523d" /><Text>Checking growing conditions and asking AI. This usually takes a few seconds.</Text></View>}
+      {busy && <View><ActivityIndicator color="#1F3A2A" /><Text>Checking growing conditions and asking AI. This usually takes a few seconds.</Text></View>}
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       {result && <>
         <View style={styles.card}>
@@ -92,12 +92,12 @@ export default function PlantSuggestions({ spaces, initialSpace, onChoose, onCho
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 14 }, title: { fontSize: 30, color: "#244b34", fontWeight: "700" },
-  heading: { fontSize: 17, fontWeight: "700", color: "#244b34" },
-  card: { padding: 18, backgroundColor: "#fffdf6", borderRadius: 18, gap: 10 },
+  stack: { gap: 14 }, title: { fontSize: 30, color: "#1F3A2A", fontWeight: "700" },
+  heading: { fontSize: 17, fontWeight: "700", color: "#1F3A2A" },
+  card: { padding: 18, backgroundColor: "#FBF7EC", borderRadius: 18, gap: 10 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { padding: 12, borderWidth: 1, borderColor: "#c9cfbf", borderRadius: 12 }, selected: { backgroundColor: "#dce8ce" },
-  input: { borderWidth: 1, borderColor: "#c9cfbf", padding: 12, borderRadius: 10, backgroundColor: "white" },
-  button: { backgroundColor: "#31523d", padding: 13, borderRadius: 12, alignSelf: "flex-start" }, buttonText: { color: "white", fontWeight: "600" },
-  small: { fontSize: 13, color: "#596450", lineHeight: 19 }, error: { color: "#a33126" }, caution: { color: "#80551b", lineHeight: 20 },
+  chip: { padding: 12, borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 12 }, selected: { backgroundColor: "#dce8ce" },
+  input: { borderWidth: 1, borderColor: "#DDD2B8", padding: 12, borderRadius: 10, backgroundColor: "white" },
+  button: { backgroundColor: "#1F3A2A", padding: 13, borderRadius: 12, alignSelf: "flex-start" }, buttonText: { color: "white", fontWeight: "600" },
+  small: { fontSize: 13, color: "#4E4234", lineHeight: 19 }, error: { color: "#A8412A" }, caution: { color: "#B5651D", lineHeight: 20 },
 });

@@ -57,13 +57,13 @@ export default function WhySchedule({ plantId }: { plantId: number }) {
 
 const styles = StyleSheet.create({
   box: { gap: 8, paddingTop: 4 },
-  toggle: { fontSize: 14, fontWeight: "600", color: "#31523d", paddingVertical: 4 },
-  row: { flexDirection: "row", justifyContent: "space-between", gap: 12, backgroundColor: "#f4f7ee", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
-  label: { flex: 1, fontSize: 13, color: "#41513d" },
-  change: { fontSize: 13, fontWeight: "600", color: "#41513d" },
-  up: { color: "#2f6b3d" },
-  down: { color: "#a15c33" },
-  result: { fontSize: 14, fontWeight: "700", color: "#233b2a" },
-  small: { fontSize: 12, color: "#77806f", lineHeight: 18 },
-  error: { fontSize: 13, color: "#983e30" },
+  toggle: { fontSize: 14, fontWeight: "600", color: "#1F3A2A", paddingVertical: 4 },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: 12, backgroundColor: "#FBF7EC", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
+  label: { flex: 1, fontSize: 13, color: "#4E4234" },
+  change: { fontSize: 13, fontWeight: "600", color: "#4E4234" },
+  up: { color: "#1F3A2A" },
+  down: { color: "#B5651D" },
+  result: { fontSize: 14, fontWeight: "700", color: "#261D14" },
+  small: { fontSize: 12, color: "#7C6D58", lineHeight: 18 },
+  error: { fontSize: 13, color: "#A8412A" },
 });

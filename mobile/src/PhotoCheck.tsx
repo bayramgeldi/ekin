@@ -112,14 +112,14 @@ export default function PhotoCheck({ plants, initialPlantId }: { plants: PlantWi
 
 const styles = StyleSheet.create({
   card: { backgroundColor: "#fff", borderRadius: 18, padding: 18, gap: 12 },
-  title: { fontSize: 20, fontWeight: "800", color: "#233b2a" },
-  label: { fontSize: 14, fontWeight: "700", color: "#40513b" },
-  muted: { fontSize: 14, color: "#727d6e", lineHeight: 20 },
-  body: { fontSize: 16, lineHeight: 24, color: "#2c4432" },
-  small: { fontSize: 12, lineHeight: 18, color: "#77806f" },
-  error: { backgroundColor: "#fcebe5", color: "#983e30", padding: 14, borderRadius: 12, lineHeight: 22 },
+  title: { fontSize: 20, fontWeight: "800", color: "#261D14" },
+  label: { fontSize: 14, fontWeight: "700", color: "#4E4234" },
+  muted: { fontSize: 14, color: "#7C6D58", lineHeight: 20 },
+  body: { fontSize: 16, lineHeight: 24, color: "#261D14" },
+  small: { fontSize: 12, lineHeight: 18, color: "#7C6D58" },
+  error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 14, borderRadius: 12, lineHeight: 22 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  preview: { width: "100%", aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: "#e0e5d8" },
-  answer: { backgroundColor: "#edf2e7", borderRadius: 16, padding: 16, gap: 6 },
-  eyebrow: { fontSize: 11, fontWeight: "700", letterSpacing: 1.2, color: "#55734e" },
+  preview: { width: "100%", aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: "#DDD2B8" },
+  answer: { backgroundColor: "#EBE2CC", borderRadius: 16, padding: 16, gap: 6 },
+  eyebrow: { fontSize: 11, fontWeight: "700", letterSpacing: 1.2, color: "#6B7F45" },
 });

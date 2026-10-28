@@ -110,5 +110,5 @@ export function PlantIcon({ species, iconKey, size = 32 }: { species: string; ic
     if (!svg) requestIcon(key);
   }, [key, svg]);
   if (svg) return <SvgXml xml={svg} width={size} height={size} />;
-  return <MaterialCommunityIcons name={FALLBACK[species] ?? "sprout"} size={Math.round(size * 0.9)} color="#4f8a4b" />;
+  return <MaterialCommunityIcons name={FALLBACK[species] ?? "sprout"} size={Math.round(size * 0.9)} color="#5E8C3A" />;
 }

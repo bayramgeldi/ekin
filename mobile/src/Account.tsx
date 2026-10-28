@@ -19,7 +19,7 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onSig
   const button = (title: string, onPress: () => void, opts: { quiet?: boolean; danger?: boolean; disabled?: boolean } = {}) => (
     <Pressable accessibilityRole="button" disabled={busy || opts.disabled} onPress={onPress}
       style={[styles.button, opts.quiet && styles.quiet, opts.danger && styles.danger, (busy || opts.disabled) && { opacity: 0.5 }]}>
-      <Text style={[styles.buttonText, opts.quiet && { color: "#31523d" }]}>{title}</Text>
+      <Text style={[styles.buttonText, opts.quiet && { color: "#1F3A2A" }]}>{title}</Text>
     </Pressable>
   );
   return (
@@ -64,16 +64,16 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onSig
 
 const styles = StyleSheet.create({
   stack: { gap: 16 },
-  heroTitle: { fontSize: 32, fontWeight: "600", letterSpacing: -1, color: "#263e2c" },
-  card: { padding: 20, borderWidth: 1, borderColor: "#e0e5d8", borderRadius: 18, backgroundColor: "#fff", gap: 10 },
-  heading: { fontSize: 18, fontWeight: "600", color: "#2c4432" },
-  body: { fontSize: 15, lineHeight: 23, color: "#41513d" },
-  muted: { fontSize: 14, color: "#727d6e" },
-  small: { fontSize: 12, lineHeight: 18, color: "#77806f" },
-  label: { fontSize: 13, fontWeight: "600", color: "#40513b" },
-  input: { borderWidth: 1, borderColor: "#dbe1d4", borderRadius: 12, padding: 14, fontSize: 16, backgroundColor: "#fafbf6", color: "#2c4432" },
-  button: { backgroundColor: "#35573d", paddingHorizontal: 20, paddingVertical: 14, borderRadius: 12, alignSelf: "flex-start" },
-  quiet: { backgroundColor: "#edf1e7" },
-  danger: { backgroundColor: "#a33126" },
+  heroTitle: { fontSize: 32, fontWeight: "600", letterSpacing: -1, color: "#261D14" },
+  card: { padding: 20, borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 18, backgroundColor: "#fff", gap: 10 },
+  heading: { fontSize: 18, fontWeight: "600", color: "#261D14" },
+  body: { fontSize: 15, lineHeight: 23, color: "#4E4234" },
+  muted: { fontSize: 14, color: "#7C6D58" },
+  small: { fontSize: 12, lineHeight: 18, color: "#7C6D58" },
+  label: { fontSize: 13, fontWeight: "600", color: "#4E4234" },
+  input: { borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 12, padding: 14, fontSize: 16, backgroundColor: "#FBF7EC", color: "#261D14" },
+  button: { backgroundColor: "#1F3A2A", paddingHorizontal: 20, paddingVertical: 14, borderRadius: 12, alignSelf: "flex-start" },
+  quiet: { backgroundColor: "#EBE2CC" },
+  danger: { backgroundColor: "#A8412A" },
   buttonText: { color: "#fff", fontSize: 13, fontWeight: "600" },
 });

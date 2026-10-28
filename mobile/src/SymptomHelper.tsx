@@ -15,9 +15,9 @@ const QUESTIONS: { field: keyof Omit<SymptomAnswers, "symptom">; label: string }
   { field: "pests_seen", label: "Can you see any insects?" },
 ];
 const PILL: Record<string, { text: string; color: string }> = {
-  high: { text: "Strong match", color: "#2f6b3d" },
+  high: { text: "Strong match", color: "#1F3A2A" },
   medium: { text: "Possible match", color: "#8a6a1c" },
-  low: { text: "Weaker match", color: "#6f7a69" },
+  low: { text: "Weaker match", color: "#7C6D58" },
 };
 
 /** Guided questions about what is wrong with a plant, ending in ranked possible causes and what to check first. */
@@ -154,7 +154,7 @@ export default function SymptomHelper({ plants, initialPlantId }: { plants: Plan
             </View>
           ))}
           <Text style={styles.disclaimer}>{result.disclaimer}</Text>
-          {busy && <ActivityIndicator color="#31523d" />}
+          {busy && <ActivityIndicator color="#1F3A2A" />}
           <View style={styles.row}>
             {result.mode !== "ai" && result.enough_information && (
               <Button secondary disabled={busy} title="Explain with AI" onPress={() => check("symptoms/explain")} />
@@ -169,21 +169,21 @@ export default function SymptomHelper({ plants, initialPlantId }: { plants: Plan
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: "800", color: "#233b2a", letterSpacing: -0.4 },
-  label: { fontSize: 14, fontWeight: "700", color: "#40513b" },
-  muted: { fontSize: 14, color: "#727d6e", lineHeight: 20 },
-  error: { backgroundColor: "#fcebe5", color: "#983e30", padding: 14, borderRadius: 12, lineHeight: 22 },
-  option: { backgroundColor: "#fff", borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, minHeight: 50, justifyContent: "center", borderWidth: 1.5, borderColor: "#e0e5d8" },
-  optionOn: { backgroundColor: "#35573d", borderColor: "#35573d" },
-  optionText: { fontSize: 16, color: "#2c4432", fontWeight: "500" },
+  title: { fontSize: 22, fontWeight: "800", color: "#261D14", letterSpacing: -0.4 },
+  label: { fontSize: 14, fontWeight: "700", color: "#4E4234" },
+  muted: { fontSize: 14, color: "#7C6D58", lineHeight: 20 },
+  error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 14, borderRadius: 12, lineHeight: 22 },
+  option: { backgroundColor: "#fff", borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, minHeight: 50, justifyContent: "center", borderWidth: 1.5, borderColor: "#DDD2B8" },
+  optionOn: { backgroundColor: "#1F3A2A", borderColor: "#1F3A2A" },
+  optionText: { fontSize: 16, color: "#261D14", fontWeight: "500" },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" },
-  summary: { backgroundColor: "#edf2e7", borderRadius: 16, padding: 16, gap: 6 },
-  eyebrow: { fontSize: 11, fontWeight: "700", letterSpacing: 1.2, color: "#55734e" },
-  summaryText: { fontSize: 16, lineHeight: 24, color: "#2c4432" },
+  summary: { backgroundColor: "#EBE2CC", borderRadius: 16, padding: 16, gap: 6 },
+  eyebrow: { fontSize: 11, fontWeight: "700", letterSpacing: 1.2, color: "#6B7F45" },
+  summaryText: { fontSize: 16, lineHeight: 24, color: "#261D14" },
   cause: { backgroundColor: "#fff", borderRadius: 16, padding: 16, gap: 4 },
-  causeTitle: { flex: 1, fontSize: 17, fontWeight: "700", color: "#233b2a" },
+  causeTitle: { flex: 1, fontSize: 17, fontWeight: "700", color: "#261D14" },
   pill: { fontSize: 12, fontWeight: "700" },
-  sub: { fontSize: 12, fontWeight: "700", letterSpacing: 0.5, color: "#6f7a69", marginTop: 8, textTransform: "uppercase" },
-  bullet: { fontSize: 14, lineHeight: 21, color: "#41513d" },
-  disclaimer: { fontSize: 12, lineHeight: 18, color: "#77806f" },
+  sub: { fontSize: 12, fontWeight: "700", letterSpacing: 0.5, color: "#7C6D58", marginTop: 8, textTransform: "uppercase" },
+  bullet: { fontSize: 14, lineHeight: 21, color: "#4E4234" },
+  disclaimer: { fontSize: 12, lineHeight: 18, color: "#7C6D58" },
 });

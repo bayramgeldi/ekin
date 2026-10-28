@@ -13,6 +13,7 @@ import * as Location from "expo-location";
 import { api, PlantSuggestion, SuggestionResult } from "./api";
 import PlotMap from "./PlotMap";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { serif } from "./theme";
 import { PlantIcon } from "./plantIcons";
 
 export type SpaceDraft = {
@@ -44,19 +45,19 @@ function Primary({ title, onPress, disabled = false, quiet = false }: { title: s
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
       style={[o.button, quiet && o.quiet, disabled && { opacity: 0.5 }]}>
-      <Text style={[o.buttonText, quiet && { color: "#31523d" }]}>{title}</Text>
+      <Text style={[o.buttonText, quiet && { color: "#1F3A2A" }]}>{title}</Text>
     </Pressable>
   );
 }
 function Option({ icon, title, hint, selected, onPress }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; title: string; hint: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[o.option, selected && o.optionOn]}>
-      <MaterialCommunityIcons name={icon} size={30} color={selected ? "#31523d" : "#6f7a69"} />
+      <MaterialCommunityIcons name={icon} size={30} color={selected ? "#1F3A2A" : "#7C6D58"} />
       <View style={{ flex: 1 }}>
         <Text style={o.optionTitle}>{title}</Text>
         <Text style={o.muted}>{hint}</Text>
       </View>
-      <Text style={{ fontSize: 20, color: selected ? "#31523d" : "#c9cfbf" }}>{selected ? "●" : "○"}</Text>
+      <Text style={{ fontSize: 20, color: selected ? "#1F3A2A" : "#DDD2B8" }}>{selected ? "●" : "○"}</Text>
     </Pressable>
   );
 }
@@ -163,7 +164,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
 
   return (
     <ScrollView contentContainerStyle={o.page} keyboardShouldPersistTaps="handled">
-      <Text style={o.brand}>✳ Ekin</Text>
+      <Text style={o.brand}>Ekin</Text>
       {step > 0 && (
         <View style={{ gap: 8 }}>
           <View style={o.bar}><View style={[o.barFill, { width: `${(step / STEPS) * 100}%` }]} /></View>
@@ -177,9 +178,11 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
 
       {step === 0 && (
         <View style={o.stack}>
-          <MaterialCommunityIcons name="sprout" size={68} color="#4f8a4b" />
-          <Text style={o.title}>A little care.{"\n"}A lot of growth.</Text>
-          <Text style={o.body}>Tell us where you’d like to grow and we’ll show what suits your space and season — before you create an account.</Text>
+          <View style={o.hero}>
+            <MaterialCommunityIcons name="sprout" size={64} color="#E9A23B" />
+            <Text style={[o.title, { color: "#FBF7EC", fontSize: 40, lineHeight: 46 }]}>A little care.{"\n"}A lot of growth.</Text>
+            <Text style={[o.body, { color: "#C9D6C4" }]}>Tell us where you’d like to grow and we’ll show what suits your space and season — before you create an account.</Text>
+          </View>
           <Primary title="Get started" onPress={() => setStep(1)} />
           <Primary quiet title="I already have an account" onPress={onSignInInstead} />
           <Text style={o.small}>Takes about a minute. Nothing is saved until the last step.</Text>
@@ -243,7 +246,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
           <Text style={o.body}>Matched to your light, container and today’s date. Pick one to start with, or skip.</Text>
           {loadingPicks && (
             <View style={o.stack}>
-              <ActivityIndicator color="#31523d" />
+              <ActivityIndicator color="#1F3A2A" />
               <Text style={o.muted}>Checking growing conditions…</Text>
             </View>
           )}
@@ -264,9 +267,9 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
                     <Text style={o.optionTitle}>{item.label}</Text>
                     <Text style={o.muted}>{item.difficulty} · {item.suitability === "good_fit" ? "good fit" : "conditional fit"} · harvest in about {item.harvest_days.join("–")} days</Text>
                     <Text style={o.small}>{item.planting_method}</Text>
-                    {!!item.warnings[0] && <Text style={[o.small, { color: "#80551b" }]}>{item.warnings[0]}</Text>}
+                    {!!item.warnings[0] && <Text style={[o.small, { color: "#B5651D" }]}>{item.warnings[0]}</Text>}
                   </View>
-                  <Text style={{ fontSize: 20, color: d.species === item.species ? "#31523d" : "#c9cfbf" }}>{d.species === item.species ? "●" : "○"}</Text>
+                  <Text style={{ fontSize: 20, color: d.species === item.species ? "#1F3A2A" : "#DDD2B8" }}>{d.species === item.species ? "●" : "○"}</Text>
                 </Pressable>
               ))}
               {!picks.length && <Text style={o.body}>{result.warnings[result.warnings.length - 1]}</Text>}
@@ -306,24 +309,25 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
 const o = StyleSheet.create({
   page: { padding: 22, paddingBottom: 48, gap: 18, maxWidth: 560, width: "100%", alignSelf: "center" },
   stack: { gap: 14 },
-  brand: { fontSize: 20, fontWeight: "700", color: "#31523d" },
-  title: { fontSize: 32, fontWeight: "600", letterSpacing: -1, color: "#263e2c", lineHeight: 39 },
-  heading: { fontSize: 18, fontWeight: "600", color: "#2c4432", marginTop: 6 },
-  body: { fontSize: 16, lineHeight: 24, color: "#41513d" },
-  muted: { fontSize: 13, lineHeight: 19, color: "#727d6e" },
-  small: { fontSize: 12, lineHeight: 18, color: "#77806f" },
-  label: { fontSize: 13, fontWeight: "600", color: "#40513b" },
-  input: { borderWidth: 1, borderColor: "#dbe1d4", borderRadius: 12, padding: 14, fontSize: 16, backgroundColor: "#fafbf6", color: "#2c4432" },
-  button: { backgroundColor: "#35573d", paddingHorizontal: 22, paddingVertical: 15, borderRadius: 14, alignItems: "center" },
-  quiet: { backgroundColor: "#edf1e7" },
+  brand: { fontSize: 26, fontFamily: serif, fontStyle: "italic", fontWeight: "700", letterSpacing: -0.4, color: "#1F3A2A" },
+  hero: { backgroundColor: "#1F3A2A", borderRadius: 26, padding: 26, gap: 16 },
+  title: { fontSize: 32, fontFamily: serif, fontWeight: "600", letterSpacing: -1, color: "#261D14", lineHeight: 39 },
+  heading: { fontSize: 20, fontFamily: serif, fontWeight: "600", color: "#261D14", marginTop: 6 },
+  body: { fontSize: 16, lineHeight: 24, color: "#4E4234" },
+  muted: { fontSize: 13, lineHeight: 19, color: "#7C6D58" },
+  small: { fontSize: 12, lineHeight: 18, color: "#7C6D58" },
+  label: { fontSize: 12, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: "#4E4234" },
+  input: { borderWidth: 1.5, borderColor: "#DDD2B8", borderRadius: 18, padding: 15, fontSize: 16, backgroundColor: "#FFFCF4", color: "#261D14" },
+  button: { backgroundColor: "#1F3A2A", paddingHorizontal: 22, paddingVertical: 16, borderRadius: 999, alignItems: "center" },
+  quiet: { backgroundColor: "transparent", borderWidth: 1.5, borderColor: "#DDD2B8" },
   buttonText: { color: "#fff", fontSize: 15, fontWeight: "600" },
-  option: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: "#e0e5d8", backgroundColor: "#fff" },
-  optionOn: { borderColor: "#35573d", backgroundColor: "#f1f6ea" },
-  optionTitle: { fontSize: 16, fontWeight: "600", color: "#2c4432" },
-  bar: { height: 6, borderRadius: 3, backgroundColor: "#e4e9dc", overflow: "hidden" },
-  barFill: { height: 6, backgroundColor: "#35573d" },
+  option: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: "#DDD2B8", backgroundColor: "#FFFCF4" },
+  optionOn: { borderColor: "#1F3A2A", backgroundColor: "#EBE2CC" },
+  optionTitle: { fontSize: 17, fontFamily: serif, fontWeight: "600", color: "#261D14" },
+  bar: { height: 6, borderRadius: 3, backgroundColor: "#EBE2CC", overflow: "hidden" },
+  barFill: { height: 6, backgroundColor: "#E9A23B" },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  card: { padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: "#e0e5d8", backgroundColor: "#fff", gap: 6 },
-  error: { backgroundColor: "#fcebe5", color: "#983e30", padding: 14, borderRadius: 12, lineHeight: 22 },
-  notice: { backgroundColor: "#e9f0df", color: "#385a35", padding: 14, borderRadius: 12, lineHeight: 22 },
+  card: { padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: "#DDD2B8", backgroundColor: "#FFFCF4", gap: 6 },
+  error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 14, borderRadius: 12, lineHeight: 22 },
+  notice: { backgroundColor: "#EBE2CC", color: "#1F3A2A", padding: 14, borderRadius: 12, lineHeight: 22 },
 });

@@ -42,7 +42,7 @@ export default function PasswordReset({ initialEmail, onDone, onCancel }: {
 
   const button = (title: string, onPress: () => void, disabled = false, quiet = false) => (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.button, quiet && styles.quiet, disabled && { opacity: 0.5 }]}>
-      <Text style={[styles.buttonText, quiet && { color: "#31523d" }]}>{title}</Text>
+      <Text style={[styles.buttonText, quiet && { color: "#1F3A2A" }]}>{title}</Text>
     </Pressable>
   );
   const field = (label: string, value: string, onChange: (v: string) => void, extra: object = {}) => (
@@ -79,12 +79,12 @@ export default function PasswordReset({ initialEmail, onDone, onCancel }: {
 
 const styles = StyleSheet.create({
   stack: { gap: 12 },
-  title: { fontSize: 20, fontWeight: "600", color: "#2c4432" },
-  label: { fontSize: 13, fontWeight: "600", color: "#40513b" },
-  input: { borderWidth: 1, borderColor: "#dbe1d4", borderRadius: 12, padding: 14, fontSize: 16, backgroundColor: "#fafbf6", color: "#2c4432" },
-  button: { backgroundColor: "#35573d", paddingHorizontal: 20, paddingVertical: 14, borderRadius: 12, alignSelf: "flex-start" },
-  quiet: { backgroundColor: "#edf1e7" },
+  title: { fontSize: 20, fontWeight: "600", color: "#261D14" },
+  label: { fontSize: 13, fontWeight: "600", color: "#4E4234" },
+  input: { borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 12, padding: 14, fontSize: 16, backgroundColor: "#FBF7EC", color: "#261D14" },
+  button: { backgroundColor: "#1F3A2A", paddingHorizontal: 20, paddingVertical: 14, borderRadius: 12, alignSelf: "flex-start" },
+  quiet: { backgroundColor: "#EBE2CC" },
   buttonText: { color: "#fff", fontSize: 13, fontWeight: "600" },
-  error: { backgroundColor: "#fcebe5", color: "#983e30", padding: 14, borderRadius: 12, lineHeight: 22 },
-  notice: { backgroundColor: "#e9f0df", color: "#385a35", padding: 14, borderRadius: 12, lineHeight: 22 },
+  error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 14, borderRadius: 12, lineHeight: 22 },
+  notice: { backgroundColor: "#EBE2CC", color: "#1F3A2A", padding: 14, borderRadius: 12, lineHeight: 22 },
 });

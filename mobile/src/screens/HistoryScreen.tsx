@@ -35,7 +35,7 @@ export default function HistoryScreen({ onOpen }: { onOpen: (plantId: number) =>
   if (!rows.length) {
     return (
       <View style={s.empty}>
-        <MaterialCommunityIcons name="archive-outline" size={56} color="#8b9484" />
+        <MaterialCommunityIcons name="archive-outline" size={56} color="#A39581" />
         <Text style={s.sectionTitle}>Nothing archived yet.</Text>
         <Text style={[s.muted, { textAlign: "center" }]}>
           When a plant finishes its season, archive it from its page. Its checks, harvests and notes are kept here so you can learn from them.

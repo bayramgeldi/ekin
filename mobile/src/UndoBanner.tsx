@@ -11,7 +11,7 @@ export default function UndoBanner({ message, onUndo, onDismiss, seconds = 8 }: 
     return () => clearTimeout(timer);
   }, [message]);
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 72 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 92 }]}>
       <View style={styles.bar} accessibilityLiveRegion="polite">
         <Text style={styles.text} numberOfLines={2}>{message}</Text>
         <Pressable accessibilityRole="button" onPress={() => { tap(); onUndo(); }} hitSlop={10}>
@@ -27,8 +27,8 @@ export default function UndoBanner({ message, onUndo, onDismiss, seconds = 8 }: 
 
 const styles = StyleSheet.create({
   wrap: { position: "absolute", left: 16, right: 16, alignItems: "center" },
-  bar: { flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: "#233b2a", borderRadius: 16, paddingHorizontal: 18, paddingVertical: 14, maxWidth: 560, width: "100%", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: "#261D14", borderRadius: 16, paddingHorizontal: 18, paddingVertical: 14, maxWidth: 560, width: "100%", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   text: { flex: 1, color: "#fff", fontSize: 14 },
-  undo: { color: "#bfe3a8", fontSize: 15, fontWeight: "800" },
-  close: { color: "#9db79a", fontSize: 15 },
+  undo: { color: "#F2C66D", fontSize: 15, fontWeight: "800" },
+  close: { color: "#B8A98F", fontSize: 15 },
 });

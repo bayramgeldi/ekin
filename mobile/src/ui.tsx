@@ -4,16 +4,17 @@ import { useEffect, useRef } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
+import { palette as p, radius, serif } from "./theme";
 
 export const colors = {
-  ink: "#233b2a",
-  green: "#35573d",
-  greenSoft: "#e7eedc",
-  muted: "#6f7a69",
-  line: "#e3e8da",
-  bg: "#f6f7f0",
-  card: "#ffffff",
-  danger: "#a33126",
+  ink: p.ink,
+  green: p.forest,
+  greenSoft: p.sunk,
+  muted: p.muted,
+  line: p.line,
+  bg: p.paper,
+  card: p.surface,
+  danger: p.clay,
 };
 
 // Light haptics on phones; harmless no-ops on the web or when the device does not support them.
@@ -27,43 +28,46 @@ export const success = () => {
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 export type TabItem<K extends string> = { key: K; label: string; icon: IconName; iconActive: IconName; badge?: number };
 
-/** Bottom tab bar that respects the home indicator, like a native app. */
+/** Floating pill tab bar that sits above the home indicator. The active tab grows a marigold label. */
 export function TabBar<K extends string>({ tabs, active, onChange }: { tabs: TabItem<K>[]; active: K | null; onChange: (key: K) => void }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
-      {tabs.map((tab) => {
-        const selected = tab.key === active;
-        return (
-          <Pressable
-            key={tab.key}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected }}
-            onPress={() => { tap(); onChange(tab.key); }}
-            style={styles.tab}
-          >
-            <View>
-              <Ionicons name={selected ? tab.iconActive : tab.icon} size={25} color={selected ? colors.green : "#8b9484"} />
-              {!!tab.badge && (
-                <View style={styles.badge}><Text style={styles.badgeText}>{tab.badge > 9 ? "9+" : tab.badge}</Text></View>
-              )}
-            </View>
-            <Text style={[styles.tabLabel, selected && { color: colors.green, fontWeight: "700" }]}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View pointerEvents="box-none" style={[styles.tabWrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      <View style={styles.tabBar} accessibilityRole="tablist">
+        {tabs.map((tab) => {
+          const selected = tab.key === active;
+          return (
+            <Pressable
+              key={tab.key}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected }}
+              onPress={() => { tap(); onChange(tab.key); }}
+              style={[styles.tab, selected && styles.tabOn]}
+            >
+              <View>
+                <Ionicons name={selected ? tab.iconActive : tab.icon} size={22} color={selected ? p.forest : "#B9C9B6"} />
+                {!!tab.badge && (
+                  <View style={styles.badge}><Text style={styles.badgeText}>{tab.badge > 9 ? "9+" : tab.badge}</Text></View>
+                )}
+              </View>
+              {selected && <Text style={styles.tabLabel}>{tab.label}</Text>}
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 /** Large-title header below the status bar, with an optional back control and one action on the right. */
-export function ScreenHeader({ title, subtitle, onBack, backLabel = "Back", right }: {
+export function ScreenHeader({ title, subtitle, onBack, backLabel = "Back", right, eyebrow }: {
   title: string;
   subtitle?: string;
   onBack?: () => void;
   backLabel?: string;
   right?: React.ReactNode;
+  eyebrow?: string;
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -71,7 +75,7 @@ export function ScreenHeader({ title, subtitle, onBack, backLabel = "Back", righ
       <View style={styles.headerRow}>
         {onBack ? (
           <Pressable accessibilityRole="button" onPress={() => { tap(); onBack(); }} hitSlop={12} style={styles.back}>
-            <Ionicons name="chevron-back" size={22} color={colors.green} />
+            <Ionicons name="chevron-back" size={20} color={p.forest} />
             <Text style={styles.backText}>{backLabel}</Text>
           </Pressable>
         ) : (
@@ -79,6 +83,7 @@ export function ScreenHeader({ title, subtitle, onBack, backLabel = "Back", righ
         )}
         <View>{right}</View>
       </View>
+      {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
       <Text style={styles.largeTitle}>{title}</Text>
       {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
     </View>
@@ -89,7 +94,7 @@ export function RoundButton({ icon, label, onPress }: { icon: IconName; label: s
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); onPress(); }} hitSlop={8}
       style={({ pressed }) => [styles.round, pressed && { opacity: 0.7 }]}>
-      <Ionicons name={icon} size={24} color="#fff" />
+      <Ionicons name={icon} size={24} color={p.forest} />
     </Pressable>
   );
 }
@@ -132,14 +137,14 @@ export function Sheet({ visible, title, onClose, action, closeLabel = "Cancel", 
 /** Tappable list row with a leading icon badge and a chevron. */
 export function ListRow({ icon, title, subtitle, meta, onPress }: { icon: React.ReactNode; title: string; subtitle?: string; meta?: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={() => { tap(); onPress(); }} style={({ pressed }) => [styles.row, pressed && { backgroundColor: "#f2f5ea" }]}>
+    <Pressable accessibilityRole="button" onPress={() => { tap(); onPress(); }} style={({ pressed }) => [styles.row, pressed && { backgroundColor: "#FBF7EC" }]}>
       <View style={styles.rowIcon}>{icon}</View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.rowTitle} numberOfLines={1}>{title}</Text>
         {!!subtitle && <Text style={styles.rowSub} numberOfLines={1}>{subtitle}</Text>}
         {!!meta && <Text style={styles.rowMeta} numberOfLines={1}>{meta}</Text>}
       </View>
-      <Ionicons name="chevron-forward" size={18} color="#b4bbab" />
+      <Ionicons name="chevron-forward" size={18} color={p.faint} />
     </Pressable>
   );
 }
@@ -176,7 +181,7 @@ export function Skeleton({ height = 16, width = "100%", radius = 8 }: { height?:
     loop.start();
     return () => loop.stop();
   }, [opacity]);
-  return <Animated.View style={{ height, width, borderRadius: radius, backgroundColor: "#e3e9d8", opacity }} />;
+  return <Animated.View style={{ height, width, borderRadius: radius, backgroundColor: p.sunk, opacity }} />;
 }
 
 /** Several skeleton rows, for lists that are still loading. */
@@ -209,34 +214,37 @@ export function Group({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  tabBar: { flexDirection: "row", backgroundColor: "#fdfdf9", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#d9dfcf", paddingTop: 8 },
-  tab: { flex: 1, alignItems: "center", gap: 3, minHeight: 48, justifyContent: "center" },
-  tabLabel: { fontSize: 11, color: "#8b9484", fontWeight: "500" },
-  badge: { position: "absolute", top: -4, right: -10, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: "#c2542f", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  tabWrap: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", paddingHorizontal: 16 },
+  tabBar: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: p.forest, borderRadius: radius.pill, padding: 6, maxWidth: 440, width: "100%", justifyContent: "space-between", shadowColor: "#1b130a", shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
+  tab: { flexDirection: "row", alignItems: "center", gap: 7, minHeight: 46, minWidth: 46, paddingHorizontal: 13, justifyContent: "center", borderRadius: radius.pill },
+  tabOn: { backgroundColor: p.marigold },
+  tabLabel: { fontSize: 13, color: p.forest, fontWeight: "800" },
+  badge: { position: "absolute", top: -6, right: -9, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: p.clay, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 1.5, borderColor: p.forest },
   badgeText: { color: "#fff", fontSize: 10, fontWeight: "700" },
-  header: { paddingHorizontal: 20, paddingBottom: 10, backgroundColor: colors.bg, gap: 2 },
+  header: { paddingHorizontal: 22, paddingBottom: 12, backgroundColor: p.paper, gap: 2 },
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 40 },
-  brand: { fontSize: 15, fontWeight: "800", color: colors.green, letterSpacing: 0.4 },
+  brand: { fontSize: 22, fontFamily: serif, fontStyle: "italic", fontWeight: "700", color: p.forest, letterSpacing: -0.3 },
+  eyebrow: { fontSize: 11, fontWeight: "700", letterSpacing: 1.8, color: p.muted, textTransform: "uppercase", marginTop: 6 },
   back: { flexDirection: "row", alignItems: "center", marginLeft: -6 },
-  backText: { fontSize: 16, color: colors.green },
-  largeTitle: { fontSize: 32, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
-  subtitle: { fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 2 },
-  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.green, alignItems: "center", justifyContent: "center" },
-  sheet: { flex: 1, backgroundColor: colors.bg },
-  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 16, backgroundColor: "#fdfdf9", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#d9dfcf" },
-  sheetTitle: { flex: 1, textAlign: "center", fontSize: 17, fontWeight: "700", color: colors.ink },
-  sheetSide: { fontSize: 16, color: colors.green },
-  sheetAction: { fontWeight: "700" },
+  backText: { fontSize: 15, color: p.forest, fontWeight: "600" },
+  largeTitle: { fontSize: 34, fontFamily: serif, fontWeight: "600", letterSpacing: -1, color: p.ink, lineHeight: 40, marginTop: 2 },
+  subtitle: { fontSize: 14, lineHeight: 20, color: p.muted, marginTop: 4 },
+  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: p.marigold, alignItems: "center", justifyContent: "center" },
+  sheet: { flex: 1, backgroundColor: p.paper },
+  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 16, backgroundColor: p.paper, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.line },
+  sheetTitle: { flex: 1, textAlign: "center", fontSize: 18, fontFamily: serif, fontWeight: "600", color: p.ink },
+  sheetSide: { fontSize: 16, color: p.muted },
+  sheetAction: { fontWeight: "800", color: p.forest },
   sheetBody: { padding: 20, paddingBottom: 60, gap: 14 },
-  segmented: { flexDirection: "row", backgroundColor: "#e4e9db", borderRadius: 12, padding: 3 },
-  segment: { flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderRadius: 10 },
-  segmentOn: { backgroundColor: "#fff", shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  segmentText: { fontSize: 14, fontWeight: "600", color: colors.muted },
-  group: { backgroundColor: colors.card, borderRadius: 18, overflow: "hidden" },
-  separated: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#e1e6d7" },
-  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 68 },
-  rowIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.greenSoft, alignItems: "center", justifyContent: "center" },
-  rowTitle: { fontSize: 16, fontWeight: "700", color: colors.ink },
-  rowSub: { fontSize: 13, color: colors.muted },
-  rowMeta: { fontSize: 12, color: "#8b9484" },
+  segmented: { flexDirection: "row", backgroundColor: p.sunk, borderRadius: radius.pill, padding: 4 },
+  segment: { flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
+  segmentOn: { backgroundColor: p.surface, shadowColor: "#3b2a14", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segmentText: { fontSize: 14, fontWeight: "700", color: p.muted },
+  group: { backgroundColor: p.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: p.line, overflow: "hidden" },
+  separated: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.line },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 72 },
+  rowIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: p.sunk, alignItems: "center", justifyContent: "center" },
+  rowTitle: { fontSize: 17, fontFamily: serif, fontWeight: "600", color: p.ink },
+  rowSub: { fontSize: 13, color: p.ink2 },
+  rowMeta: { fontSize: 12, color: p.muted },
 });

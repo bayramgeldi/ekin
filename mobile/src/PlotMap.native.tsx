@@ -21,11 +21,11 @@ export default function PlotMap({ latitude, longitude, onChange }: PlotMapProps)
           const next = [...points, [p.latitude, p.longitude]]; setPoints(next); onChange(next);
         }}>
         {coordinates.map((point, i) => <Marker key={i} coordinate={point} title={`Corner ${i + 1}`} />)}
-        {coordinates.length >= 2 && <Polyline coordinates={coordinates} strokeColor="#416a45" />}
-        {coordinates.length >= 3 && <Polygon coordinates={coordinates} strokeColor="#416a45" fillColor="rgba(65,106,69,0.25)" />}
+        {coordinates.length >= 2 && <Polyline coordinates={coordinates} strokeColor="#3F6B35" />}
+        {coordinates.length >= 3 && <Polygon coordinates={coordinates} strokeColor="#3F6B35" fillColor="rgba(65,106,69,0.25)" />}
       </MapView>
     </View>
     <Text>{points.length}/100 outline points · Google Maps</Text>
-    <Pressable accessibilityRole="button" onPress={() => { setPoints([]); onChange([]); }} style={{ padding: 12, alignSelf: "flex-start", backgroundColor: "#eaf0e2", borderRadius: 10 }}><Text>Clear outline</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={() => { setPoints([]); onChange([]); }} style={{ padding: 12, alignSelf: "flex-start", backgroundColor: "#EBE2CC", borderRadius: 10 }}><Text>Clear outline</Text></Pressable>
   </View>;
 }

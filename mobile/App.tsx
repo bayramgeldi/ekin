@@ -34,6 +34,7 @@ import { RoundButton, ScreenHeader, Sheet, Skeleton, SkeletonRows, TabBar, TabIt
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AiGate from "./src/AiGate";
 import { loadPlantIcons } from "./src/plantIcons";
+import { palette } from "./src/theme";
 
 const labels: Record<Page, string> = {
   garden: "My garden",
@@ -334,11 +335,11 @@ function AppScreen() {
       <View style={s.root}>
         <StatusBar style="dark" />
         <ScrollView contentContainerStyle={[s.auth, { paddingTop: insets.top + 24 }]} keyboardShouldPersistTaps="handled">
-          <Text style={s.brand}>✳ Ekin</Text>
-          <View style={s.authHero}>
-            <MaterialCommunityIcons name="sprout" size={68} color="#4f8a4b" />
-            <Text style={s.heroTitle}>A little care.{"\n"}A lot of growth.</Text>
-            <Text style={s.subtitle}>Your plants, your space, your local weather. Make growing a daily joy.</Text>
+          <View style={[s.hero, { gap: 14 }]}>
+            <Text style={[s.brand, { color: palette.marigold }]}>Ekin</Text>
+            <MaterialCommunityIcons name="sprout" size={56} color={palette.marigold} />
+            <Text style={[s.heroTitle, { color: "#FBF7EC" }]}>A little care.{"\n"}A lot of growth.</Text>
+            <Text style={[s.subtitle, { color: "#C9D6C4" }]}>Your plants, your space, your local weather. Make growing a daily joy.</Text>
           </View>
           <View style={s.card}>
             <Text style={s.sectionTitle}>Welcome back</Text>
@@ -471,6 +472,7 @@ function AppScreen() {
       <View style={s.root}>
         <StatusBar style="dark" />
         <ScreenHeader
+          eyebrow={page === "garden" ? new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : undefined}
           title={page === "garden" ? `${greeting}, ${firstName}` : labels[page]}
           subtitle={page === "garden" ? gardenSummary : undefined}
           onBack={page === "helper" || page === "history" ? () => setPage("garden") : undefined}
@@ -487,7 +489,7 @@ function AppScreen() {
           style={{ flex: 1 }}
           contentContainerStyle={s.content}
           keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#31523d" />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={palette.forest} />}
         >
           {!!offlineSince && (
             <Text style={s.notice}>
@@ -526,7 +528,7 @@ function AppScreen() {
               </View>
             </View>
           )}
-          {busy && !refreshing && <ActivityIndicator color="#31523d" />}
+          {busy && !refreshing && <ActivityIndicator color={palette.forest} />}
           {page === "garden" && <GardenScreen onOpenPlant={setDetailPlant} />}
           {page === "care" && <CareScreen />}
           {page === "spaces" && <SpacesScreen />}

@@ -108,7 +108,7 @@ export default function HistorySheet({ plantId, onClose }: { plantId: number | n
               <Text key={index} style={s.body}>• {lesson}</Text>
             ))}
             <Text style={s.small}>{history.lessons_mode === "ai" ? "Rewritten by AI from your own logs." : "Worked out from your own logs."}</Text>
-            {busy && <ActivityIndicator color="#31523d" />}
+            {busy && <ActivityIndicator color="#1F3A2A" />}
             {history.lessons_mode !== "ai" && <Button secondary disabled={busy} title="Rewrite with AI" onPress={rewrite} />}
           </View>
 
@@ -132,7 +132,7 @@ export default function HistorySheet({ plantId, onClose }: { plantId: number | n
                 <Text style={s.label}>Soil at your checks</Text>
                 <View style={styles.soilBar} accessibilityLabel={`${stats.soil.dry} dry, ${stats.soil.damp} damp, ${stats.soil.wet} wet`}>
                   {stats.soil.dry > 0 && <View style={[styles.soilPart, { flex: stats.soil.dry, backgroundColor: "#d9b36c" }]} />}
-                  {stats.soil.damp > 0 && <View style={[styles.soilPart, { flex: stats.soil.damp, backgroundColor: "#7fae6e" }]} />}
+                  {stats.soil.damp > 0 && <View style={[styles.soilPart, { flex: stats.soil.damp, backgroundColor: "#8DB86B" }]} />}
                   {stats.soil.wet > 0 && <View style={[styles.soilPart, { flex: stats.soil.wet, backgroundColor: "#5f8fb4" }]} />}
                 </View>
                 <Text style={s.small}>{stats.soil.dry} dry · {stats.soil.damp} damp · {stats.soil.wet} wet</Text>
@@ -171,9 +171,9 @@ export default function HistorySheet({ plantId, onClose }: { plantId: number | n
 
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  cell: { flexBasis: "47%", flexGrow: 1, backgroundColor: "#f4f7ee", borderRadius: 12, padding: 12, gap: 2 },
-  value: { fontSize: 24, fontWeight: "800", color: "#35573d" },
-  cellLabel: { fontSize: 11, color: "#727d6e", lineHeight: 15 },
-  soilBar: { flexDirection: "row", height: 14, borderRadius: 7, overflow: "hidden", backgroundColor: "#e4e9dc" },
+  cell: { flexBasis: "47%", flexGrow: 1, backgroundColor: "#FBF7EC", borderRadius: 12, padding: 12, gap: 2 },
+  value: { fontSize: 24, fontWeight: "800", color: "#1F3A2A" },
+  cellLabel: { fontSize: 11, color: "#7C6D58", lineHeight: 15 },
+  soilBar: { flexDirection: "row", height: 14, borderRadius: 7, overflow: "hidden", backgroundColor: "#EBE2CC" },
   soilPart: { height: 14 },
 });

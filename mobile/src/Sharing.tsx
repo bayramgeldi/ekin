@@ -134,14 +134,14 @@ export function JoinSpace({ onJoined }: { onJoined: (spaceName: string) => void 
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 17, fontWeight: "700", color: "#233b2a" },
-  person: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: "#f4f7ee", borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, minHeight: 56 },
-  name: { fontSize: 15, fontWeight: "600", color: "#2c4432" },
-  role: { fontSize: 12, color: "#727d6e", fontWeight: "600" },
-  muted: { fontSize: 13, color: "#727d6e", lineHeight: 19 },
-  error: { backgroundColor: "#fcebe5", color: "#983e30", padding: 12, borderRadius: 12, lineHeight: 21 },
-  code: { backgroundColor: "#edf2e7", borderRadius: 16, padding: 16, alignItems: "center", gap: 4 },
-  codeLabel: { fontSize: 12, fontWeight: "700", letterSpacing: 1, color: "#55734e", textTransform: "uppercase" },
-  codeText: { fontSize: 30, fontWeight: "800", letterSpacing: 4, color: "#233b2a" },
-  input: { borderWidth: 1, borderColor: "#dbe1d4", borderRadius: 14, paddingHorizontal: 15, paddingVertical: 13, minHeight: 50, fontSize: 18, letterSpacing: 2, color: "#2c4432", backgroundColor: "#fff" },
+  heading: { fontSize: 17, fontWeight: "700", color: "#261D14" },
+  person: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: "#FBF7EC", borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, minHeight: 56 },
+  name: { fontSize: 15, fontWeight: "600", color: "#261D14" },
+  role: { fontSize: 12, color: "#7C6D58", fontWeight: "600" },
+  muted: { fontSize: 13, color: "#7C6D58", lineHeight: 19 },
+  error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 12, borderRadius: 12, lineHeight: 21 },
+  code: { backgroundColor: "#EBE2CC", borderRadius: 16, padding: 16, alignItems: "center", gap: 4 },
+  codeLabel: { fontSize: 12, fontWeight: "700", letterSpacing: 1, color: "#6B7F45", textTransform: "uppercase" },
+  codeText: { fontSize: 30, fontWeight: "800", letterSpacing: 4, color: "#261D14" },
+  input: { borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 14, paddingHorizontal: 15, paddingVertical: 13, minHeight: 50, fontSize: 18, letterSpacing: 2, color: "#261D14", backgroundColor: "#fff" },
 });

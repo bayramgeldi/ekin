@@ -55,7 +55,7 @@ export default function DigestCard({ refreshKey }: { refreshKey: number }) {
           [stats.upkeep_coming, "coming up"],
         ].map(([value, label]) => (
           <View key={label} style={styles.stat}>
-            <Text style={[styles.value, label === "overdue" && Number(value) > 0 && { color: "#a15c33" }]}>{value}</Text>
+            <Text style={[styles.value, label === "overdue" && Number(value) > 0 && { color: "#B5651D" }]}>{value}</Text>
             <Text style={styles.label}>{label}</Text>
           </View>
         ))}
@@ -64,7 +64,7 @@ export default function DigestCard({ refreshKey }: { refreshKey: number }) {
       {!!error && <Text style={styles.error}>{error}</Text>}
       <View style={styles.row}>
         <Text style={styles.small}>{digest.mode === "ai" ? "Written by AI from your numbers" : "From your care history"}</Text>
-        {busy ? <ActivityIndicator color="#31523d" /> : digest.mode !== "ai" && (
+        {busy ? <ActivityIndicator color="#1F3A2A" /> : digest.mode !== "ai" && (
           <Pressable accessibilityRole="button" onPress={() => { tap(); rewrite(); }} hitSlop={8}>
             <Text style={styles.link}>Rewrite with AI</Text>
           </Pressable>
@@ -75,15 +75,15 @@ export default function DigestCard({ refreshKey }: { refreshKey: number }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, gap: 10, shadowColor: "#2b3d24", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
-  title: { fontSize: 18, fontWeight: "700", color: "#233b2a" },
+  card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, gap: 10, shadowColor: "#3B2A14", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  title: { fontSize: 18, fontWeight: "700", color: "#261D14" },
   stats: { flexDirection: "row", justifyContent: "space-between" },
   stat: { alignItems: "center", flex: 1 },
-  value: { fontSize: 24, fontWeight: "800", color: "#35573d" },
-  label: { fontSize: 11, color: "#727d6e" },
-  summary: { fontSize: 15, lineHeight: 22, color: "#41513d" },
+  value: { fontSize: 24, fontWeight: "800", color: "#1F3A2A" },
+  label: { fontSize: 11, color: "#7C6D58" },
+  summary: { fontSize: 15, lineHeight: 22, color: "#4E4234" },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  small: { fontSize: 12, color: "#8b9484", flex: 1 },
-  link: { fontSize: 13, fontWeight: "700", color: "#35573d" },
-  error: { fontSize: 13, color: "#983e30" },
+  small: { fontSize: 12, color: "#A39581", flex: 1 },
+  link: { fontSize: 13, fontWeight: "700", color: "#1F3A2A" },
+  error: { fontSize: 13, color: "#A8412A" },
 });

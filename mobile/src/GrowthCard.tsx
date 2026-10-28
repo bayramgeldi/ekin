@@ -25,8 +25,8 @@ function SeasonSection({ season, currentMonth }: { season: Season; currentMonth:
       <View style={styles.strip} accessibilityLabel="Twelve months of the year with this plant's season in each">
         {season.calendar.map((m) => (
           <View key={m.month} style={styles.stripCol}>
-            <View style={[styles.stripBar, { backgroundColor: PHASE_COLORS[m.phase] ?? "#e4e9dc" }, m.month === currentMonth && styles.stripNow]} />
-            <Text style={[styles.stripMonth, m.month === currentMonth && { color: "#233b2a", fontWeight: "800" }]}>{MONTHS[m.month - 1][0]}</Text>
+            <View style={[styles.stripBar, { backgroundColor: PHASE_COLORS[m.phase] ?? "#EBE2CC" }, m.month === currentMonth && styles.stripNow]} />
+            <Text style={[styles.stripMonth, m.month === currentMonth && { color: "#261D14", fontWeight: "800" }]}>{MONTHS[m.month - 1][0]}</Text>
           </View>
         ))}
       </View>
@@ -126,7 +126,7 @@ export default function GrowthCard({ plantId, version, onChanged }: { plantId: n
             <View style={[styles.dot, s.state === "done" && styles.dotDone, s.state === "current" && styles.dotCurrent]}>
               {s.state === "done" && <Text style={styles.tick}>✓</Text>}
             </View>
-            <Text style={[styles.stageName, s.state === "current" && { color: "#233b2a", fontWeight: "700" }]} numberOfLines={2}>{s.label}</Text>
+            <Text style={[styles.stageName, s.state === "current" && { color: "#261D14", fontWeight: "700" }]} numberOfLines={2}>{s.label}</Text>
             {s.state === "upcoming" && s.starts_on && <Text style={styles.stageWhen}>{shortDate(s.starts_on)}</Text>}
           </View>
         ))}
@@ -184,38 +184,38 @@ export default function GrowthCard({ plantId, version, onChanged }: { plantId: n
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, gap: 10, shadowColor: "#2b3d24", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, gap: 10, shadowColor: "#3B2A14", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  heading: { fontSize: 18, fontWeight: "700", color: "#233b2a" },
-  pill: { fontSize: 13, fontWeight: "700", color: "#2f6b3d", backgroundColor: "#e7eedc", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, overflow: "hidden" },
-  track: { height: 10, borderRadius: 5, backgroundColor: "#e4e9dc", overflow: "hidden" },
-  fill: { height: 10, borderRadius: 5, backgroundColor: "#35573d" },
-  body: { fontSize: 14, lineHeight: 21, color: "#41513d" },
-  small: { fontSize: 12, lineHeight: 18, color: "#77806f" },
-  label: { fontSize: 13, fontWeight: "600", color: "#40513b" },
-  focus: { backgroundColor: "#f1f6ea", borderRadius: 12, padding: 12, gap: 2 },
-  season: { backgroundColor: "#f6f3ea", borderRadius: 12, padding: 12, gap: 6 },
+  heading: { fontSize: 18, fontWeight: "700", color: "#261D14" },
+  pill: { fontSize: 13, fontWeight: "700", color: "#1F3A2A", backgroundColor: "#EBE2CC", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, overflow: "hidden" },
+  track: { height: 10, borderRadius: 5, backgroundColor: "#EBE2CC", overflow: "hidden" },
+  fill: { height: 10, borderRadius: 5, backgroundColor: "#1F3A2A" },
+  body: { fontSize: 14, lineHeight: 21, color: "#4E4234" },
+  small: { fontSize: 12, lineHeight: 18, color: "#7C6D58" },
+  label: { fontSize: 13, fontWeight: "600", color: "#4E4234" },
+  focus: { backgroundColor: "#FBF7EC", borderRadius: 12, padding: 12, gap: 2 },
+  season: { backgroundColor: "#F4EEE1", borderRadius: 12, padding: 12, gap: 6 },
   strip: { flexDirection: "row", gap: 3, marginTop: 4 },
   stripCol: { flex: 1, alignItems: "center", gap: 3 },
   stripBar: { height: 16, width: "100%", borderRadius: 4 },
-  stripNow: { borderWidth: 2, borderColor: "#233b2a" },
-  stripMonth: { fontSize: 10, color: "#8b9484" },
-  focusLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8, color: "#55734e", textTransform: "uppercase" },
+  stripNow: { borderWidth: 2, borderColor: "#261D14" },
+  stripMonth: { fontSize: 10, color: "#A39581" },
+  focusLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8, color: "#6B7F45", textTransform: "uppercase" },
   stages: { flexDirection: "row", gap: 4, marginTop: 2 },
   stage: { flex: 1, alignItems: "center", gap: 4 },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: "#cbd3c1", alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
-  dotDone: { backgroundColor: "#35573d", borderColor: "#35573d" },
-  dotCurrent: { borderColor: "#35573d", backgroundColor: "#bfe3a8" },
+  dotDone: { backgroundColor: "#1F3A2A", borderColor: "#1F3A2A" },
+  dotCurrent: { borderColor: "#1F3A2A", backgroundColor: "#F2C66D" },
   tick: { color: "#fff", fontSize: 11, fontWeight: "800" },
-  stageName: { fontSize: 10, color: "#77806f", textAlign: "center", lineHeight: 13 },
-  stageWhen: { fontSize: 9, color: "#9aa291" },
-  measure: { gap: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#e1e6d7", paddingTop: 10 },
-  log: { backgroundColor: "#35573d", borderRadius: 14, paddingHorizontal: 20, minHeight: 50, justifyContent: "center", marginTop: 6 },
+  stageName: { fontSize: 10, color: "#7C6D58", textAlign: "center", lineHeight: 13 },
+  stageWhen: { fontSize: 9, color: "#A39581" },
+  measure: { gap: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#DDD2B8", paddingTop: 10 },
+  log: { backgroundColor: "#1F3A2A", borderRadius: 14, paddingHorizontal: 20, minHeight: 50, justifyContent: "center", marginTop: 6 },
   logText: { color: "#fff", fontSize: 15, fontWeight: "600" },
   chart: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-around", gap: 6, minHeight: 110, paddingTop: 6 },
   barCol: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 3 },
-  bar: { width: "70%", maxWidth: 26, borderRadius: 6, backgroundColor: "#7fae6e" },
-  barValue: { fontSize: 10, color: "#41513d", fontWeight: "600" },
-  barDate: { fontSize: 9, color: "#9aa291" },
-  error: { fontSize: 13, color: "#983e30" },
+  bar: { width: "70%", maxWidth: 26, borderRadius: 6, backgroundColor: "#8DB86B" },
+  barValue: { fontSize: 10, color: "#4E4234", fontWeight: "600" },
+  barDate: { fontSize: 9, color: "#A39581" },
+  error: { fontSize: 13, color: "#A8412A" },
 });

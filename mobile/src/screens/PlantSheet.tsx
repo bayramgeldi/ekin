@@ -62,7 +62,7 @@ export default function PlantSheet({ plantId, onClose }: { plantId: number | nul
             <View style={s.card}>
               <Text style={s.label}>Neighbours</Text>
               {companions.good.length > 0 && <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
-                  <MaterialCommunityIcons name="leaf" size={18} color="#4f8a4b" style={{ marginTop: 2 }} />
+                  <MaterialCommunityIcons name="leaf" size={18} color="#5E8C3A" style={{ marginTop: 2 }} />
                   <Text style={[s.body, { flex: 1 }]}>Grows well with {companions.good.map(labelOf).join(", ")}.</Text>
                 </View>}
               {companions.avoid.length > 0 && <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>

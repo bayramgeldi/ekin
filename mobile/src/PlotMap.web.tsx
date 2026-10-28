@@ -35,8 +35,8 @@ export default function PlotMap({ latitude, longitude, onChange }: PlotMapProps)
     mapsLibrary(key).then(({ Map, Polygon, Polyline, Circle }) => {
       if (disposed || !host.current) return;
       map = new Map(host.current, { center: { lat: latitude, lng: longitude }, zoom: 18, mapTypeId: "hybrid", streetViewControl: false, fullscreenControl: false, mapTypeControl: false });
-      polygon = new Polygon({ map, strokeColor: "#416a45", fillColor: "#416a45", fillOpacity: .25, clickable: false });
-      line = new Polyline({ map, strokeColor: "#416a45", clickable: false });
+      polygon = new Polygon({ map, strokeColor: "#3F6B35", fillColor: "#3F6B35", fillOpacity: .25, clickable: false });
+      line = new Polyline({ map, strokeColor: "#3F6B35", clickable: false });
       clear.current = () => {
         points = []; dots.forEach((dot) => dot.setMap(null)); dots.length = 0;
         polygon?.setPath([]); line?.setPath([]); setCount(0); change.current([]);
@@ -48,7 +48,7 @@ export default function PlotMap({ latitude, longitude, onChange }: PlotMapProps)
         points = [...points, [lat, lng]];
         const path = points.map(([lat, lng]) => ({ lat, lng }));
         polygon?.setPath(points.length >= 3 ? path : []); line?.setPath(path);
-        dots.push(new Circle({ map, center: { lat, lng }, radius: .6, strokeColor: "#fff", fillColor: "#416a45", fillOpacity: 1, clickable: false }));
+        dots.push(new Circle({ map, center: { lat, lng }, radius: .6, strokeColor: "#fff", fillColor: "#3F6B35", fillOpacity: 1, clickable: false }));
         setCount(points.length); change.current(points.map((p) => [...p]));
       });
     }).catch(() => { if (!disposed) setError("Google Maps is unavailable. Check your connection and Maps configuration."); });
@@ -63,6 +63,6 @@ export default function PlotMap({ latitude, longitude, onChange }: PlotMapProps)
     <div ref={host} role="application" aria-label="Google map: tap the corners of your growing area" style={{ width: "100%", height: 300, borderRadius: 16, overflow: "hidden" }} />
     {!!error && <Text accessibilityRole="alert">{error}</Text>}
     <Text>{count}/100 outline points · Google Maps</Text>
-    <Pressable accessibilityRole="button" onPress={() => clear.current()} style={{ padding: 12, alignSelf: "flex-start", borderRadius: 10, backgroundColor: "#eaf0e2" }}><Text>Clear outline</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={() => clear.current()} style={{ padding: 12, alignSelf: "flex-start", borderRadius: 10, backgroundColor: "#EBE2CC" }}><Text>Clear outline</Text></Pressable>
   </View>;
 }

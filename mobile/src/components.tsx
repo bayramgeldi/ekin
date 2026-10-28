@@ -49,7 +49,7 @@ export function Button({
         pressed && { opacity: 0.8 },
       ]}
     >
-      <Text style={[s.buttonText, secondary && { color: "#31523d" }]}>
+      <Text style={[s.buttonText, secondary && { color: "#1F3A2A" }]}>
         {title}
       </Text>
     </Pressable>
@@ -109,7 +109,7 @@ export function Choices({
           }}
           style={[s.chip, value === v && s.chipActive]}
         >
-          <Text style={{ color: value === v ? "#fff" : "#31523d", fontSize: 15, fontWeight: "600" }}>
+          <Text style={{ color: value === v ? "#fff" : "#1F3A2A", fontSize: 15, fontWeight: "600" }}>
             {labels?.[v] ?? v}
           </Text>
         </Pressable>

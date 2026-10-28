@@ -39,9 +39,9 @@ export default function ArchivePanel({ plantName, busy, onConfirm, onCancel }: {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, gap: 10 },
-  heading: { fontSize: 18, fontWeight: "700", color: "#233b2a" },
-  muted: { fontSize: 13, lineHeight: 19, color: "#727d6e" },
-  label: { fontSize: 13, fontWeight: "600", color: "#40513b" },
-  input: { borderWidth: 1, borderColor: "#dbe1d4", borderRadius: 14, padding: 12, fontSize: 16, minHeight: 70, textAlignVertical: "top", color: "#2c4432", backgroundColor: "#fff" },
+  heading: { fontSize: 18, fontWeight: "700", color: "#261D14" },
+  muted: { fontSize: 13, lineHeight: 19, color: "#7C6D58" },
+  label: { fontSize: 13, fontWeight: "600", color: "#4E4234" },
+  input: { borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 14, padding: 12, fontSize: 16, minHeight: 70, textAlignVertical: "top", color: "#261D14", backgroundColor: "#fff" },
   row: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
 });

@@ -58,7 +58,7 @@ export default function AiGate({ goToAccount, onPlanChanged }: { goToAccount: ()
     <Sheet visible={reason !== null} title={(reason ?? lastReason.current) === "verify" ? "Confirm your account" : "Ekin Pro"} closeLabel="Not now" onClose={close}>
       {reason === "verify" && (
         <View style={styles.stack}>
-          <MaterialCommunityIcons name="email-check-outline" size={48} color="#4f8a4b" />
+          <MaterialCommunityIcons name="email-check-outline" size={48} color="#5E8C3A" />
           <Text style={styles.title}>Confirm your email to use AI</Text>
           <Text style={styles.body}>
             AI features (the plant helper, photo checks, plant identification and AI planting ideas) are free to try once your account is confirmed. Confirm your email address, or sign in with Google, and they unlock straight away.
@@ -75,7 +75,7 @@ export default function AiGate({ goToAccount, onPlanChanged }: { goToAccount: ()
       )}
       {reason === "limit" && (
         <View style={styles.stack}>
-          <MaterialCommunityIcons name="star-circle-outline" size={48} color="#4f8a4b" />
+          <MaterialCommunityIcons name="star-circle-outline" size={48} color="#5E8C3A" />
           <Text style={styles.title}>{isPro ? "You are on Pro" : usage && usage.used >= usage.limit ? "You have used your free AI for this month" : "Get more with Ekin Pro"}</Text>
           {!!usage && (
             <Text style={styles.body}>
@@ -86,7 +86,7 @@ export default function AiGate({ goToAccount, onPlanChanged }: { goToAccount: ()
             <Text style={styles.cardTitle}>Ekin Pro{usage ? ` · ${usage.pro_limit} AI uses a month` : ""}</Text>
             {PERKS.map((perk) => (
               <View key={perk} style={styles.perk}>
-                <MaterialCommunityIcons name="check-circle" size={18} color="#4f8a4b" style={{ marginTop: 2 }} />
+                <MaterialCommunityIcons name="check-circle" size={18} color="#5E8C3A" style={{ marginTop: 2 }} />
                 <Text style={[styles.body, { flex: 1 }]}>{perk}</Text>
               </View>
             ))}
@@ -108,11 +108,11 @@ export default function AiGate({ goToAccount, onPlanChanged }: { goToAccount: ()
 
 const styles = StyleSheet.create({
   stack: { gap: 14, alignItems: "stretch" },
-  title: { fontSize: 22, fontWeight: "800", color: "#233b2a" },
-  body: { fontSize: 15, lineHeight: 22, color: "#41513d" },
-  small: { fontSize: 13, lineHeight: 19, color: "#727d6e" },
-  card: { backgroundColor: "#edf2e7", borderRadius: 16, padding: 16, gap: 10 },
-  cardTitle: { fontSize: 17, fontWeight: "700", color: "#2c4432" },
+  title: { fontSize: 22, fontWeight: "800", color: "#261D14" },
+  body: { fontSize: 15, lineHeight: 22, color: "#4E4234" },
+  small: { fontSize: 13, lineHeight: 19, color: "#7C6D58" },
+  card: { backgroundColor: "#EBE2CC", borderRadius: 16, padding: 16, gap: 10 },
+  cardTitle: { fontSize: 17, fontWeight: "700", color: "#261D14" },
   perk: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
-  error: { backgroundColor: "#fcebe5", color: "#983e30", padding: 14, borderRadius: 12, lineHeight: 22 },
+  error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 14, borderRadius: 12, lineHeight: 22 },
 });
