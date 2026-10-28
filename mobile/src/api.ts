@@ -111,6 +111,16 @@ export type AiUsage = {
   dev_unlock: boolean;
 };
 export type Garden = { user: User; spaces: Space[]; archived_count?: number };
+/** Open-data details for a plant name (GBIF, Wikipedia, Wikimedia Commons), as returned by GET /plant-lookup. */
+export type PlantLookup = {
+  query: string;
+  status: "found" | "not_found" | "unavailable";
+  plant?: { scientific_name: string; common_name: string | null; family: string | null; rank: string; gbif_key: number };
+  summary?: { text: string; description: string | null; source_url: string; license: string } | null;
+  /** Only present when the photo's licence allows reuse; show the author and licence beside it. */
+  image?: { url: string; width: number | null; height: number | null; license: string; license_url: string | null; author: string | null; source_url: string } | null;
+  sources?: { name: string; url: string; license: string }[];
+};
 export type Catalogue = Record<
   string,
   { label: string; days: number; tip: string; type?: "annual" | "houseplant" | "tree" | "shrub" | "vine"; companions?: { good: string[]; avoid: string[] } }

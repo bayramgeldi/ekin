@@ -11,6 +11,7 @@ import { Sheet } from "../ui";
 import WhySchedule from "../WhySchedule";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import EstimateCard from "../EstimateCard";
+import PlantAbout from "../PlantAbout";
 import { PlantIcon, plantIconKey } from "../plantIcons";
 
 /** Everything about one plant: its growth stage, upcoming care, schedule, companions, journal and actions. */
@@ -47,6 +48,7 @@ export default function PlantSheet({ plantId, onClose }: { plantId: number | nul
           {!!plant.profile && (
             <EstimateCard plantId={plant.id} profile={plant.profile} baseLabel={labelOf(plant.species)} onChanged={() => { setVersion((v) => v + 1); app.load().catch(() => {}); }} />
           )}
+          <PlantAbout query={plant.profile?.scientific_name || plant.profile?.label || labelOf(plant.species)} />
           {!!plant.notes && (
             <View style={s.card}>
               <Text style={s.label}>Notes</Text>
