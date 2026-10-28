@@ -13,6 +13,7 @@ use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PlantController;
+use App\Http\Controllers\PlantLookupController;
 use App\Http\Controllers\PushTokenController;
 use App\Http\Controllers\SharingController;
 use App\Http\Controllers\SpaceController;
@@ -53,6 +54,7 @@ Route::middleware(['token', 'ai.block', 'throttle:120,1,api'])->group(function (
     Route::delete('/spaces/{id}', [SpaceController::class, 'destroy']);
     Route::post('/spaces/{id}/restore', [SpaceController::class, 'restore']);
     Route::get('/spaces/{id}/calendar', [SuggestionController::class, 'calendar'])->middleware('throttle:20,1,calendar');
+    Route::get('/plant-lookup', [PlantLookupController::class, 'show'])->middleware('throttle:30,1,plant-lookup');
     Route::post('/plants/identify', [AiController::class, 'identify'])->middleware('throttle:5,1,identify');
     Route::post('/plants', [PlantController::class, 'store']);
     Route::patch('/plants/{id}', [PlantController::class, 'update']);
