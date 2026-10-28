@@ -28,17 +28,19 @@ class PlantLookupTest extends TestCase
 
     private function tomato(string $license = 'CC BY-SA 3.0'): void
     {
+        $upload = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/'.self::FILE.'?utm_source=en.wikipedia.org&utm_campaign=api';
         Http::fake([
-            'api.gbif.org/v1/species/match*' => Http::response(['matchType' => 'NONE']),
-            'api.gbif.org/v1/species/search*' => Http::response(['results' => [[
-                'key' => 2930137, 'canonicalName' => 'Solanum lycopersicum', 'family' => 'Solanaceae', 'rank' => 'SPECIES',
-                'vernacularNames' => [['vernacularName' => 'tomate', 'language' => 'spa'], ['vernacularName' => 'garden tomato', 'language' => 'eng']],
-            ]]]),
+            // "tomato" is no scientific name; Wikipedia's page for it names the taxon, which GBIF then confirms.
+            'api.gbif.org/v1/species/match*' => fn ($request) => Http::response(str_contains($request->url(), 'lycopersicum')
+                ? ['matchType' => 'EXACT', 'kingdom' => 'Plantae', 'usageKey' => 2930137, 'canonicalName' => 'Solanum lycopersicum', 'family' => 'Solanaceae', 'rank' => 'SPECIES']
+                : ['matchType' => 'NONE']),
+            'en.wikipedia.org/w/rest.php/v1/search/page*' => Http::response(['pages' => [['key' => 'Tomato', 'title' => 'Tomato']]]),
+            'www.wikidata.org/*' => Http::response(['claims' => ['P225' => [['mainsnak' => ['datavalue' => ['value' => 'Solanum lycopersicum']]]]]]),
             'en.wikipedia.org/api/rest_v1/page/summary/*' => Http::response([
-                'type' => 'standard', 'title' => 'Tomato', 'description' => 'Edible berry', 'extract' => 'The tomato is the edible berry of the plant Solanum lycopersicum.',
+                'type' => 'standard', 'title' => 'Tomato', 'wikibase_item' => 'Q23501', 'description' => 'Edible berry', 'extract' => 'The tomato is the edible berry of the plant Solanum lycopersicum.',
                 'content_urls' => ['desktop' => ['page' => 'https://en.wikipedia.org/wiki/Tomato']],
-                'thumbnail' => ['source' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/'.self::FILE.'/330px-'.self::FILE],
-                'originalimage' => ['source' => 'https://upload.wikimedia.org/wikipedia/commons/a/ab/'.self::FILE],
+                'thumbnail' => ['source' => 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/'.self::FILE.'/330px-'.self::FILE.'?utm_source=en.wikipedia.org'],
+                'originalimage' => ['source' => $upload],
             ]),
             'commons.wikimedia.org/*' => Http::response(['query' => ['pages' => ['123' => ['imageinfo' => [[
                 'thumburl' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/'.self::FILE.'/640px-'.self::FILE, 'thumbwidth' => 640, 'thumbheight' => 480,
@@ -53,7 +55,7 @@ class PlantLookupTest extends TestCase
         $this->tomato();
         $r = $this->withToken($this->token())->getJson('/api/plant-lookup?q=Tomato')->assertOk()->assertJsonPath('status', 'found');
         $r->assertJsonPath('plant.scientific_name', 'Solanum lycopersicum')
-            ->assertJsonPath('plant.common_name', 'Garden Tomato')
+            ->assertJsonPath('plant.common_name', 'Tomato')
             ->assertJsonPath('plant.family', 'Solanaceae')
             ->assertJsonPath('summary.license', 'CC BY-SA 4.0')
             ->assertJsonPath('image.license', 'CC BY-SA 3.0')
@@ -70,7 +72,7 @@ class PlantLookupTest extends TestCase
         ]);
         $r = $this->withToken($this->token())->getJson('/api/plant-lookup?q=Ocimum%20basilicum')->assertOk();
         $r->assertJsonPath('plant.scientific_name', 'Ocimum basilicum')->assertJsonPath('plant.common_name', null)->assertJsonPath('summary', null)->assertJsonPath('image', null);
-        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/species/search'));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'rest.php/v1/search'));
     }
 
     public function test_a_photo_without_a_reusable_licence_is_left_out(): void
@@ -83,11 +85,17 @@ class PlantLookupTest extends TestCase
 
     public function test_something_that_is_not_a_plant_is_not_found_and_remembered_for_a_day(): void
     {
-        Http::fake(['api.gbif.org/v1/species/match*' => Http::response(['matchType' => 'NONE']), 'api.gbif.org/v1/species/search*' => Http::response(['results' => []])]);
+        Http::fake([
+            'api.gbif.org/v1/species/match*' => Http::response(['matchType' => 'NONE']),
+            'en.wikipedia.org/w/rest.php/v1/search/page*' => Http::response(['pages' => [['key' => 'Toaster']]]),
+            'en.wikipedia.org/api/rest_v1/page/summary/*' => Http::response(['type' => 'standard', 'title' => 'Toaster', 'wikibase_item' => 'Q15145', 'extract' => 'A toaster is a small appliance.']),
+            'www.wikidata.org/*' => Http::response(['claims' => []]),
+        ]);
         $token = $this->token();
         $this->withToken($token)->getJson('/api/plant-lookup?q=toaster')->assertOk()->assertJsonPath('status', 'not_found');
+        $sent = count(Http::recorded());
         $this->withToken($token)->getJson('/api/plant-lookup?q=Toaster')->assertOk()->assertJsonPath('status', 'not_found');
-        Http::assertSentCount(2);
+        $this->assertCount($sent, Http::recorded());
     }
 
     public function test_an_answer_is_cached_whatever_the_spelling_of_the_query(): void

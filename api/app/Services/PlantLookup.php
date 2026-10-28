@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Looks a plant up by common or scientific name in open data: GBIF confirms it is a plant and gives its accepted scientific name and
- * family, Wikipedia gives a short summary, and Wikimedia Commons gives one photo, but only when its licence allows reuse (CC or public
+ * Looks a plant up by common or scientific name in open data. A scientific name is matched in GBIF directly; a common name goes through
+ * Wikipedia's search, whose page names the taxon (via Wikidata) that GBIF then confirms is a plant and gives its family. Wikipedia gives
+ * a short summary, and Wikimedia Commons gives one photo, but only when its licence allows reuse (CC or public
  * domain), with the author and licence so the app can credit it. Answers are kept for 30 days, "not found" for a day, and a failure
  * (an upstream down or slow) is never kept, so the next request tries again.
  */
@@ -16,8 +17,9 @@ class PlantLookup
 {
     private const GBIF = 'https://api.gbif.org/v1';
     private const WIKIPEDIA = 'https://en.wikipedia.org/api/rest_v1/page/summary/';
+    private const WIKIPEDIA_SEARCH = 'https://en.wikipedia.org/w/rest.php/v1/search/page';
+    private const WIKIDATA = 'https://www.wikidata.org/w/api.php';
     private const COMMONS = 'https://commons.wikimedia.org/w/api.php';
-    private const PLANTAE = 6;
 
     /** Lower-case, letters, digits, spaces, hyphens and apostrophes only, so one plant is one cache entry. Null if nothing usable is left. */
     public function normalize(string $query): ?string
@@ -53,11 +55,18 @@ class PlantLookup
 
     private function fetch(string $q): array
     {
-        $taxon = $this->taxon($q);
+        $page = null;
+        $taxon = $this->gbifMatch($q);
+        if ($taxon === null) {
+            // Not a scientific name: let Wikipedia find the page, and Wikidata tell us which taxon it is about.
+            $page = $this->searchPage($q);
+            $name = $page ? $this->taxonName($page['item']) : null;
+            $taxon = $name ? $this->gbifMatch($name, $page['title']) : null;
+        }
         if ($taxon === null) {
             return ['query' => $q, 'status' => 'not_found'];
         }
-        $page = $this->summary($taxon['scientific_name']);
+        $page ??= $this->summary($taxon['scientific_name']);
         $image = $page ? $this->image($page) : null;
         $sources = [['name' => 'GBIF Backbone Taxonomy', 'url' => 'https://www.gbif.org/species/'.$taxon['gbif_key'], 'license' => 'CC0']];
         if ($page) {
@@ -76,35 +85,48 @@ class PlantLookup
 
     private function http(): PendingRequest
     {
-        return Http::withUserAgent(config('garden.lookup_user_agent'))->acceptJson()->connectTimeout(3)->timeout(6)->retry(1, 200, throw: false);
+        return Http::withUserAgent(config('garden.lookup_user_agent'))->acceptJson()->connectTimeout(3)->timeout(6)->retry(2, 1200, fn ($e) => $e instanceof \Illuminate\Http\Client\RequestException ? in_array($e->response->status(), [429, 500, 502, 503, 504], true) : true, throw: false);
     }
 
-    /** The accepted plant taxon for a scientific or common name, or null if GBIF does not know it as a plant. */
-    private function taxon(string $q): ?array
+    /** The plant GBIF knows under this exact scientific name (species, genus or family), or null if it is unknown or not a plant. */
+    private function gbifMatch(string $name, ?string $commonName = null): ?array
     {
-        // Scientific names match exactly; anything else (a common name) goes through the vernacular-aware search.
-        $match = $this->http()->get(self::GBIF.'/species/match', ['name' => $q, 'kingdom' => 'Plantae', 'strict' => 'true'])->throw()->json();
-        if (($match['matchType'] ?? '') === 'EXACT' && ($match['kingdom'] ?? '') === 'Plantae' && isset($match['usageKey'], $match['canonicalName'])) {
-            return $this->taxonFrom($match, $match['usageKey'], $q);
+        $hit = $this->http()->get(self::GBIF.'/species/match', ['name' => $name, 'kingdom' => 'Plantae', 'strict' => 'true'])->throw()->json();
+        if (($hit['matchType'] ?? '') !== 'EXACT' || ($hit['kingdom'] ?? '') !== 'Plantae' || ! isset($hit['usageKey'], $hit['canonicalName'])) {
+            return null;
         }
-        $search = $this->http()->get(self::GBIF.'/species/search', ['q' => $q, 'highertaxonKey' => self::PLANTAE, 'rank' => 'SPECIES', 'status' => 'ACCEPTED', 'datasetKey' => 'd7dddbf4-2cf0-4f39-9b2a-bb099caae36c', 'limit' => 1])->throw()->json('results.0');
+        $scientific = $hit['canonicalName'];
+        // The page title ("Tomato", "Basil") is the common name; a Latin title adds nothing.
+        $common = $commonName && mb_strtolower($commonName) !== mb_strtolower($scientific) ? trim(preg_replace('/\s*\(.*\)$/', '', $commonName)) : null;
 
-        return $search && isset($search['key'], $search['canonicalName']) ? $this->taxonFrom($search, $search['key'], $q) : null;
+        return ['scientific_name' => $scientific, 'common_name' => $common, 'family' => $hit['family'] ?? null, 'rank' => strtolower($hit['rank'] ?? 'species'), 'gbif_key' => $hit['usageKey']];
     }
 
-    private function taxonFrom(array $hit, int $key, string $q): array
+    /** The top Wikipedia page for a common name, with its summary and Wikidata item. */
+    private function searchPage(string $q): ?array
     {
-        $english = collect($hit['vernacularNames'] ?? [])->first(fn ($n) => ($n['language'] ?? '') === 'eng')['vernacularName'] ?? null;
-        $scientific = $hit['canonicalName'];
+        $key = $this->http()->get(self::WIKIPEDIA_SEARCH, ['q' => $q, 'limit' => 1])->throw()->json('pages.0.key');
 
-        return [
-            'scientific_name' => $scientific,
-            // The words the person typed, if they were not the Latin name, are the best common name we have.
-            'common_name' => $english ? mb_convert_case($english, MB_CASE_TITLE) : (mb_strtolower($scientific) === $q ? null : mb_convert_case($q, MB_CASE_TITLE)),
-            'family' => $hit['family'] ?? null,
-            'rank' => strtolower($hit['rank'] ?? 'species'),
-            'gbif_key' => $key,
-        ];
+        return $key ? $this->summary($key) : null;
+    }
+
+    /**
+     * The scientific name (Wikidata property P225) of a Wikidata item. A fruit or crop page ("Apple") is not itself a taxon, so one
+     * hop along "natural product of taxon" (P1582) finds the plant that bears it. Null when the item is neither.
+     */
+    private function taxonName(?string $item, bool $follow = true): ?string
+    {
+        if (! $item || ! preg_match('/^Q\d+$/', $item)) {
+            return null;
+        }
+        $claims = fn (string $property) => $this->http()->get(self::WIKIDATA, ['action' => 'wbgetclaims', 'format' => 'json', 'entity' => $item, 'property' => $property])->throw()->json("claims.$property.0.mainsnak.datavalue.value");
+        $name = $claims('P225');
+        if (is_string($name) && $name !== '') {
+            return $name;
+        }
+        $source = $follow ? $claims('P1582') : null;
+
+        return is_array($source) ? $this->taxonName($source['id'] ?? null, false) : null;
     }
 
     private function summary(string $title): ?array
@@ -119,6 +141,8 @@ class PlantLookup
         }
 
         return [
+            'title' => $page['title'] ?? $title,
+            'item' => $page['wikibase_item'] ?? null,
             'text' => $page['extract'],
             'description' => $page['description'] ?? null,
             'url' => $page['content_urls']['desktop']['page'] ?? 'https://en.wikipedia.org/wiki/'.rawurlencode(str_replace(' ', '_', $page['title'] ?? $title)),
@@ -129,7 +153,7 @@ class PlantLookup
     /** The Commons file name inside an upload.wikimedia.org image address (original or thumbnail), or null for anything else. */
     private function commonsFile(string $url): ?string
     {
-        if (! preg_match('#^https://upload\.wikimedia\.org/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^/]+)#', $url, $m)) {
+        if (! preg_match('#^https://(?:upload|thumb)\.wikimedia\.org/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^/?]+)#', $url, $m)) {
             return null;
         }
 
