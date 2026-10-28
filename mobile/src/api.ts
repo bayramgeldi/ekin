@@ -118,7 +118,7 @@ export type PlantLookup = {
   plant?: { scientific_name: string; common_name: string | null; family: string | null; rank: string; gbif_key: number };
   summary?: { text: string; description: string | null; source_url: string; license: string } | null;
   /** Only present when the photo's licence allows reuse; show the author and licence beside it. */
-  image?: { url: string; width: number | null; height: number | null; license: string; license_url: string | null; author: string | null; source_url: string } | null;
+  image?: { url: string; /** A bigger version for the full-screen view (older cached answers do not have one). */ large_url?: string | null; width: number | null; height: number | null; license: string; license_url: string | null; author: string | null; source_url: string } | null;
   sources?: { name: string; url: string; license: string }[];
 };
 export type Catalogue = Record<

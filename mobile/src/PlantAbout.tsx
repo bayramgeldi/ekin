@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import PhotoViewer from "./PhotoViewer";
 import { LookupTarget, usePlantLookup } from "./plantLookup";
 import { s } from "./styles";
 import { palette, radius, serif } from "./theme";
@@ -12,6 +13,7 @@ import { Skeleton, tap } from "./ui";
 export default function PlantAbout({ target }: { target: LookupTarget }) {
   const { data, loading, notFound, failed, retry } = usePlantLookup(target);
   const [open, setOpen] = useState(false);
+  const [zoom, setZoom] = useState(false);
 
   if (failed) {
     return (
@@ -40,16 +42,18 @@ export default function PlantAbout({ target }: { target: LookupTarget }) {
   return (
     <View style={[s.card, { padding: 0, overflow: "hidden" }]}>
       {!!image && (
-        <Image
-          accessibilityLabel={`Photo of ${plant.common_name ?? plant.scientific_name}`}
-          source={{ uri: image.url }}
-          style={[styles.photo, image.width && image.height ? { aspectRatio: image.width / image.height } : null]}
-          resizeMode="cover"
-        />
+        <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Enlarge photo of ${plant.common_name ?? plant.scientific_name}`} onPress={() => { tap(); setZoom(true); }}>
+          <Image
+            source={{ uri: image.url }}
+            style={[styles.photo, image.width && image.height ? { aspectRatio: image.width / image.height } : null]}
+            resizeMode="cover"
+          />
+        </Pressable>
       )}
+      {!!image && <PhotoViewer photo={image} title={plant.common_name ? `${plant.common_name} · ${plant.scientific_name}` : plant.scientific_name} visible={zoom} onClose={() => setZoom(false)} />}
       <View style={{ padding: 20, gap: 10 }}>
         <Text style={s.label}>About this plant</Text>
-        <Text style={styles.latin}>{plant.scientific_name}</Text>
+        <Text style={styles.latin} accessibilityRole={image ? "button" : undefined} onPress={image ? () => { tap(); setZoom(true); } : undefined}>{plant.scientific_name}</Text>
         <Text style={s.muted}>
           {[plant.common_name, plant.family ? `Family ${plant.family}` : null].filter(Boolean).join(" · ")}
         </Text>

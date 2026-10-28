@@ -32,7 +32,7 @@ class PlantLookup
 
     private function key(string $normalized): string
     {
-        return 'plantlookup:v1:'.sha1($normalized);
+        return 'plantlookup:v2:'.sha1($normalized);
     }
 
     public function isCached(string $query): bool
@@ -211,6 +211,8 @@ class PlantLookup
 
         return [
             'url' => $info['thumburl'],
+            // Wikimedia serves standard thumbnail widths on demand, so a bigger picture for the full-screen view is the same address at 1280 px.
+            'large_url' => preg_replace('#/\d+px-#', '/1280px-', $info['thumburl'], 1),
             'width' => $info['thumbwidth'] ?? null,
             'height' => $info['thumbheight'] ?? null,
             'license' => $license,

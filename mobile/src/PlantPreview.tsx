@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import PhotoViewer from "./PhotoViewer";
 import { LookupTarget, usePlantLookup } from "./plantLookup";
 import { palette, radius, serif } from "./theme";
 import { Skeleton, tap } from "./ui";
@@ -14,6 +15,7 @@ const open = (url: string) => Linking.openURL(url).catch(() => {});
 export default function PlantPreview({ target, expandable = false }: { target: LookupTarget; expandable?: boolean }) {
   const { data, loading } = usePlantLookup(target);
   const [more, setMore] = useState(false);
+  const [zoom, setZoom] = useState(false);
   if (loading) {
     return (
       <View style={styles.row}>
@@ -30,9 +32,14 @@ export default function PlantPreview({ target, expandable = false }: { target: L
   return (
     <View style={{ gap: 6 }}>
       <View style={styles.row}>
-        {!!image && <Image accessibilityLabel={`Photo of ${plant.common_name ?? plant.scientific_name}`} source={{ uri: image.url }} style={styles.thumb} resizeMode="cover" />}
+        {!!image && (
+          <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Enlarge photo of ${plant.common_name ?? plant.scientific_name}`} onPress={() => { tap(); setZoom(true); }}>
+            <Image source={{ uri: image.url }} style={styles.thumb} resizeMode="cover" />
+          </Pressable>
+        )}
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={styles.latin}>{plant.scientific_name}</Text>
+          {/* The name opens the bigger picture too, when there is one. */}
+          <Text style={styles.latin} accessibilityRole={image ? "button" : undefined} onPress={image ? () => { tap(); setZoom(true); } : undefined}>{plant.scientific_name}</Text>
           {!!summary && <Text style={styles.summary} numberOfLines={more ? undefined : 3}>{summary.text}</Text>}
           {expandable && !!summary && (
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => { tap(); setMore(!more); }} hitSlop={8}>
@@ -41,6 +48,7 @@ export default function PlantPreview({ target, expandable = false }: { target: L
           )}
         </View>
       </View>
+      {!!image && <PhotoViewer photo={image} title={plant.common_name ? `${plant.common_name} · ${plant.scientific_name}` : plant.scientific_name} visible={zoom} onClose={() => setZoom(false)} />}
       <Text style={styles.credit}>
         {!!image && (
           <>

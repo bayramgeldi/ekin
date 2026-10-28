@@ -59,6 +59,7 @@ class PlantLookupTest extends TestCase
             ->assertJsonPath('plant.family', 'Solanaceae')
             ->assertJsonPath('summary.license', 'CC BY-SA 4.0')
             ->assertJsonPath('image.license', 'CC BY-SA 3.0')
+            ->assertJsonPath('image.large_url', 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/'.self::FILE.'/1280px-'.self::FILE)
             ->assertJsonPath('image.author', 'Jane & Co')
             ->assertJsonPath('image.url', 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/'.self::FILE.'/640px-'.self::FILE);
         $this->assertCount(2, $r->json('sources'));
