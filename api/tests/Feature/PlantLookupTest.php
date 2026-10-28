@@ -137,4 +137,37 @@ class PlantLookupTest extends TestCase
         $this->withToken($this->token())->getJson('/api/plant-lookup?q=tomato')->assertOk();
         Http::assertSent(fn ($request) => $request->hasHeader('User-Agent', 'Ekin-test/1.0 (a@b.c)'));
     }
+
+    public function test_a_catalogue_plant_is_looked_up_by_its_scientific_name_without_signing_in(): void
+    {
+        Http::fake([
+            'api.gbif.org/v1/species/match*' => Http::response(['matchType' => 'EXACT', 'kingdom' => 'Plantae', 'usageKey' => 2930137, 'canonicalName' => 'Solanum lycopersicum', 'family' => 'Solanaceae', 'rank' => 'SPECIES']),
+            'en.wikipedia.org/*' => Http::response([], 404),
+        ]);
+        $this->getJson('/api/plant-lookup/species/tomato')->assertOk()
+            ->assertJsonPath('species', 'tomato')->assertJsonPath('plant.scientific_name', 'Solanum lycopersicum')->assertJsonPath('plant.common_name', 'Tomato');
+        Http::assertSent(fn ($request) => str_contains(strtolower(urldecode($request->url())), 'name=solanum lycopersicum'));
+        $this->getJson('/api/plant-lookup/species/not_a_plant')->assertNotFound();
+        $this->getJson('/api/plant-lookup/species/TOMATO!')->assertNotFound();
+    }
+
+    public function test_every_catalogue_plant_has_a_scientific_name(): void
+    {
+        foreach (array_keys(config('garden.species')) as $species) {
+            $this->assertNotEmpty(config("scientific_names.$species"), "$species has no scientific name");
+        }
+    }
+
+    public function test_warming_fetches_only_what_is_not_cached_yet(): void
+    {
+        Http::fake([
+            'api.gbif.org/v1/species/match*' => Http::response(['matchType' => 'EXACT', 'kingdom' => 'Plantae', 'usageKey' => 1, 'canonicalName' => 'Any plant', 'family' => 'F', 'rank' => 'SPECIES']),
+            'en.wikipedia.org/*' => Http::response([], 404),
+        ]);
+        $this->artisan('plants:warm-lookups', ['--pause' => 0])->assertSuccessful();
+        $first = count(Http::recorded());
+        $this->assertGreaterThan(30, $first);
+        $this->artisan('plants:warm-lookups', ['--pause' => 0])->assertSuccessful();
+        $this->assertCount($first, Http::recorded());
+    }
 }

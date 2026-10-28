@@ -13,6 +13,17 @@ class PlantLookupController extends Controller
         $v = $r->validate(['q' => 'required|string|min:2|max:60']);
         $result = $lookup->lookup($v['q']);
 
-        return response()->json($result)->header('Cache-Control', $result['status'] === 'unavailable' ? 'no-store' : 'private, max-age=3600');
+        return $this->respond($result);
+    }
+
+    /** The same for a catalogue plant by key. Public (the onboarding shows suggestions before sign-in), and bounded: only catalogue keys work. */
+    public function species(string $key, PlantLookup $lookup)
+    {
+        return $this->respond($lookup->forSpecies($key) ?? abort(404));
+    }
+
+    private function respond(array $result)
+    {
+        return response()->json($result)->header('Cache-Control', $result['status'] === 'unavailable' ? 'no-store' : 'public, max-age=3600');
     }
 }

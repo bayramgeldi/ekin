@@ -11,3 +11,5 @@ Artisan::command('inspire', function () {
 Illuminate\Support\Facades\Schedule::command('ekin:prune-tokens')->daily();
 // Push notifications for due checks, today's events, the weekly digest and the monthly planting note.
 Illuminate\Support\Facades\Schedule::command('ekin:send-reminders')->everyFiveMinutes()->withoutOverlapping();
+// Keeps the plant details for every catalogue plant in the cache, so suggestions never wait on Wikipedia or GBIF.
+Illuminate\Support\Facades\Schedule::command('plants:warm-lookups')->weekly()->withoutOverlapping();

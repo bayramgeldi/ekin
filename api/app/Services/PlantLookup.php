@@ -30,13 +30,44 @@ class PlantLookup
         return mb_strlen($q) >= 2 ? mb_substr($q, 0, 60) : null;
     }
 
+    private function key(string $normalized): string
+    {
+        return 'plantlookup:v1:'.sha1($normalized);
+    }
+
+    public function isCached(string $query): bool
+    {
+        $q = $this->normalize($query);
+
+        return $q !== null && Cache::has($this->key($q));
+    }
+
+    /**
+     * A catalogue plant by its key ("tomato"): looked up by its scientific name, so the match is exact, and labelled with the
+     * catalogue's own name. Null for a key that is not in the catalogue.
+     */
+    public function forSpecies(string $species): ?array
+    {
+        $label = config("garden.species.$species.label");
+        $scientific = config("scientific_names.$species");
+        if (! $label || ! $scientific) {
+            return null;
+        }
+        $result = $this->lookup($scientific);
+        if (($result['plant'] ?? null) !== null && $result['plant']['common_name'] === null) {
+            $result['plant']['common_name'] = $label;
+        }
+
+        return ['species' => $species] + $result;
+    }
+
     public function lookup(string $query): array
     {
         $q = $this->normalize($query);
         if ($q === null) {
             return ['query' => $query, 'status' => 'not_found'];
         }
-        $key = 'plantlookup:v1:'.sha1($q);
+        $key = $this->key($q);
         if ($cached = Cache::get($key)) {
             return $cached;
         }

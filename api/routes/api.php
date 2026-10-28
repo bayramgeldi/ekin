@@ -27,6 +27,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,
 Route::post('/auth/firebase', [FirebaseLoginController::class, 'login'])->middleware('throttle:6,1,firebase');
 Route::post('/password/forgot', [PasswordResetController::class, 'request'])->middleware('throttle:3,1,password-forgot');
 Route::post('/password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:6,1,password-reset');
+Route::get('/plant-lookup/species/{key}', [PlantLookupController::class, 'species'])->where('key', '[a-z_]{2,30}')->middleware('throttle:60,1,plant-lookup-species');
 Route::get('/plant-icons', [GardenController::class, 'icons'])->middleware('throttle:60,1,plant-icons');
 Route::post('/plant-icons', [GardenController::class, 'drawIcon'])->middleware('throttle:30,1,plant-icon-draw');
 Route::post('/plant-suggestions/preview', [SuggestionController::class, 'preview'])->middleware('throttle:plant-suggestions-preview');
@@ -54,7 +55,7 @@ Route::middleware(['token', 'ai.block', 'throttle:120,1,api'])->group(function (
     Route::delete('/spaces/{id}', [SpaceController::class, 'destroy']);
     Route::post('/spaces/{id}/restore', [SpaceController::class, 'restore']);
     Route::get('/spaces/{id}/calendar', [SuggestionController::class, 'calendar'])->middleware('throttle:20,1,calendar');
-    Route::get('/plant-lookup', [PlantLookupController::class, 'show'])->middleware('throttle:30,1,plant-lookup');
+    Route::get('/plant-lookup', [PlantLookupController::class, 'show'])->middleware('throttle:60,1,plant-lookup');
     Route::post('/plants/identify', [AiController::class, 'identify'])->middleware('throttle:5,1,identify');
     Route::post('/plants', [PlantController::class, 'store']);
     Route::patch('/plants/{id}', [PlantController::class, 'update']);
