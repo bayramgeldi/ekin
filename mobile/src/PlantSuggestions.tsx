@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { api, Space, SuggestionResult, PlantSuggestion, AiExtra } from "./api";
+import PlantPreview from "./PlantPreview";
 
 export function dateInZone(timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -61,6 +62,7 @@ export default function PlantSuggestions({ spaces, initialSpace, onChoose, onCho
           const items = result.suggestions.slice(0, limit).filter((item) => item.difficulty === difficulty);
           return items.length ? <View key={difficulty} style={styles.stack}><Text style={styles.heading}>{difficulty.toUpperCase()}</Text>{items.map((item) => <View key={item.species} style={styles.card}>
             <Text style={styles.heading}>{item.label} · {item.suitability === "good_fit" ? "Good fit" : "Conditional fit"}</Text>
+            <PlantPreview target={{ species: item.species }} expandable />
             <Text style={styles.small}>{item.difficulty_reason}</Text>
             <Text>{item.planting_method}</Text>
             <Text>Approximate first harvest: {item.harvest_days.join("–")} days</Text>
@@ -76,7 +78,7 @@ export default function PlantSuggestions({ spaces, initialSpace, onChoose, onCho
           <Text style={styles.small}>Suggested by AI for your place and season, then checked against the same climate numbers. Growing needs are estimates: confirm them with local guidance.</Text>
           {result.ai_extras.map((item) => <View key={item.name} style={styles.card}>
             <Text style={styles.heading}>{item.name} · {item.suitability === "good_fit" ? "Good fit" : "Conditional fit"} · AI-estimated</Text>
-            {!!item.scientific_name && <Text style={[styles.small, { fontStyle: "italic" }]}>{item.scientific_name}</Text>}
+            <PlantPreview target={{ name: item.scientific_name || item.name }} expandable />
             <Text>{item.planting_method}</Text>
             <Text>Approximate first harvest: {item.harvest_days.join("–")} days</Text>
             <Text style={styles.small}>Container minimum {item.min_volume_litres} L · {item.light.join(" or ")} light · care schedule follows {item.species_label}</Text>

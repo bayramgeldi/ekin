@@ -14,6 +14,7 @@ import { api, PlantSuggestion, SuggestionResult } from "./api";
 import PlotMap from "./PlotMap";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { serif } from "./theme";
+import PlantPreview from "./PlantPreview";
 import { PlantIcon } from "./plantIcons";
 
 export type SpaceDraft = {
@@ -266,6 +267,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={o.optionTitle}>{item.label}</Text>
                     <Text style={o.muted}>{item.difficulty} · {item.suitability === "good_fit" ? "good fit" : "conditional fit"} · harvest in about {item.harvest_days.join("–")} days</Text>
+                    <PlantPreview target={{ species: item.species }} />
                     <Text style={o.small}>{item.planting_method}</Text>
                     {!!item.warnings[0] && <Text style={[o.small, { color: "#B5651D" }]}>{item.warnings[0]}</Text>}
                   </View>

@@ -1,52 +1,30 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import { api, PlantLookup } from "./api";
+import { LookupTarget, usePlantLookup } from "./plantLookup";
 import { s } from "./styles";
 import { palette, radius, serif } from "./theme";
 import { Skeleton, tap } from "./ui";
-
-// Answers are kept for the session, so reopening a plant does not ask the server again. Failures are not kept.
-const seen = new Map<string, PlantLookup>();
 
 /**
  * "About this plant": a photo, the scientific name and a short summary from open data (GBIF, Wikipedia, Wikimedia Commons), with the
  * photo's author and licence and the sources shown, as their licences require. Shows nothing when the plant is not found.
  */
-export default function PlantAbout({ query }: { query: string }) {
-  const [data, setData] = useState<PlantLookup | null>(seen.get(query) ?? null);
-  const [failed, setFailed] = useState(false);
+export default function PlantAbout({ target }: { target: LookupTarget }) {
+  const { data, loading, notFound, failed, retry } = usePlantLookup(target);
   const [open, setOpen] = useState(false);
-
-  const load = useCallback(async () => {
-    setFailed(false);
-    setData(null);
-    try {
-      const result = await api<PlantLookup>(`/plant-lookup?q=${encodeURIComponent(query)}`);
-      if (result.status === "unavailable") throw new Error("unavailable");
-      seen.set(query, result);
-      setData(result);
-    } catch {
-      setFailed(true);
-    }
-  }, [query]);
-  useEffect(() => {
-    const kept = seen.get(query);
-    if (kept) setData(kept);
-    else load();
-  }, [query, load]);
 
   if (failed) {
     return (
       <View style={s.card}>
         <Text style={s.label}>About this plant</Text>
         <Text style={s.muted}>Plant details are not available right now.</Text>
-        <Pressable accessibilityRole="button" onPress={() => { tap(); load(); }} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={() => { tap(); retry(); }} hitSlop={8}>
           <Text style={styles.link}>Try again</Text>
         </Pressable>
       </View>
     );
   }
-  if (!data) {
+  if (loading) {
     return (
       <View style={s.card}>
         <Skeleton height={160} radius={radius.md} />
@@ -55,7 +33,7 @@ export default function PlantAbout({ query }: { query: string }) {
       </View>
     );
   }
-  if (data.status !== "found" || !data.plant) return null;
+  if (notFound || !data?.plant) return null;
   const { plant, summary, image, sources = [] } = data;
   const link = (url: string) => Linking.openURL(url).catch(() => {});
 

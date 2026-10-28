@@ -48,7 +48,7 @@ export default function PlantSheet({ plantId, onClose }: { plantId: number | nul
           {!!plant.profile && (
             <EstimateCard plantId={plant.id} profile={plant.profile} baseLabel={labelOf(plant.species)} onChanged={() => { setVersion((v) => v + 1); app.load().catch(() => {}); }} />
           )}
-          <PlantAbout query={plant.profile?.scientific_name || plant.profile?.label || labelOf(plant.species)} />
+          <PlantAbout target={plant.profile ? { name: plant.profile.scientific_name || plant.profile.label } : { species: plant.species }} />
           {!!plant.notes && (
             <View style={s.card}>
               <Text style={s.label}>Notes</Text>
