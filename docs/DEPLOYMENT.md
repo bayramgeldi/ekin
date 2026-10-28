@@ -209,6 +209,31 @@ A back office for you: who is using Ekin, plans, AI use and cost, plant pictures
 - Admin cookies last `SESSION_LIFETIME` minutes (120 by default); lower it if you like.
 - If you lose your authenticator and recovery codes: on the server clear the secret with `php artisan tinker` (`User::where('email','you@myekin.com')->first()->forceFill(['app_authentication_secret'=>null,'app_authentication_recovery_codes'=>null])->save();`) and set it up again at the next sign-in.
 
+## Gemini (AI)
+
+1. **Create the key** in Google AI Studio (aistudio.google.com/apikey). Choose or create a Google Cloud project for Ekin and **enable billing on it**: the paid tier is what keeps your users' text and photos out of Google's product improvement. Free-tier content may be used by Google.
+2. **Limit the key** (Google Cloud console → APIs and services → Credentials → the key): under API restrictions allow only **Generative Language API**. Set a **budget alert** (Billing → Budgets and alerts) at a low amount; it only notifies, so keep `AI_DAILY_CALL_CAP` set too.
+3. **Variables** on the API application (and the scheduler, which does not call the AI itself):
+   ```
+   AI_API_KEY=<the key, as a secret>
+   AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+   AI_MODEL=gemini-3.1-flash-lite
+   AI_ICON_MODEL=gemini-3.6-flash
+   AI_REASONING=minimal
+   AI_ENABLED=true
+   AI_DAILY_CALL_CAP=3000
+   AI_REQUIRE_VERIFIED=true
+   AI_FREE_MONTHLY_ALLOWANCE=20
+   AI_MONTHLY_ALLOWANCE=200
+   ```
+4. **Redeploy**, then in the API application's Terminal run:
+   ```bash
+   php artisan ekin:ai-test --image
+   ```
+   It shows the settings (key masked), makes one tiny real call to the text model and, with `--image`, to the icon model, and prints the provider's error with a hint if one fails (a rejected key, a retired model name, a quota limit). A call costs a fraction of a cent.
+5. In the app: confirm an email, ask the helper something (the answer streams in), and watch the plant pictures appear.
+6. Model names change: Google retires older models. If `ekin:ai-test` says "model name was not found", set `AI_MODEL` / `AI_ICON_MODEL` to a current model name and redeploy. The admin dashboard shows today's calls against the cap and whether AI is on.
+
 ## Firebase (Google sign-in and account deletion)
 
 The backend uses Firebase in two places: it **verifies the Google sign-in token** the app sends, and it **deletes the Google identity** when someone deletes their account. Both need a service-account key.
