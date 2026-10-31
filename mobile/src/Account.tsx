@@ -1,19 +1,21 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 type Props = {
-  user: { name: string; email: string; google_linked?: boolean };
+  user: { name: string; email: string; google_linked?: boolean; sign_in_provider?: "google.com" | "apple.com" | null };
   busy: boolean;
   googleProblem: string | null;
   onLinkGoogle: () => void;
+  onLinkApple: () => void;
   onSignOut: () => void;
   onSignOutEverywhere: () => void;
   onExport: () => void;
   onDeleteWithPassword: (password: string) => void;
   onDeleteWithGoogle: () => void;
+  onDeleteWithApple: () => void;
 };
 
-export default function Account({ user, busy, googleProblem, onLinkGoogle, onSignOut, onSignOutEverywhere, onExport, onDeleteWithPassword, onDeleteWithGoogle }: Props) {
+export default function Account({ user, busy, googleProblem, onLinkGoogle, onLinkApple, onSignOut, onSignOutEverywhere, onExport, onDeleteWithPassword, onDeleteWithGoogle, onDeleteWithApple }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
   const button = (title: string, onPress: () => void, opts: { quiet?: boolean; danger?: boolean; disabled?: boolean } = {}) => (
@@ -27,8 +29,11 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onSig
       <View style={styles.card}>
         <Text style={styles.heading}>{user.name}</Text>
         <Text style={styles.muted}>{user.email}</Text>
-        <Text style={styles.small}>{user.google_linked ? "Google sign-in is linked." : "Google sign-in is not linked."}</Text>
+        <Text style={styles.small}>
+          {user.sign_in_provider === "apple.com" ? "Sign in with Apple is linked." : user.google_linked ? "Google sign-in is linked." : "No Google or Apple sign-in is linked."}
+        </Text>
         {!user.google_linked && button("Link Google account", onLinkGoogle, { quiet: true, disabled: !!googleProblem })}
+        {!user.google_linked && Platform.OS === "ios" && button("Link Apple account", onLinkApple, { quiet: true })}
         {!user.google_linked && !!googleProblem && <Text style={styles.small}>{googleProblem}</Text>}
       </View>
       <View style={styles.card}>
@@ -41,7 +46,7 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onSig
         <Text style={styles.heading}>Your data</Text>
         <Text style={styles.body}>Download your spaces, plants, care history and settings as a JSON file.</Text>
         {button("Download my data", onExport, { quiet: true })}
-        <Text style={styles.small}>Weather lookups use Open-Meteo, maps use Google Maps, sign-in uses Firebase, and AI advice and photo checks use Google’s Gemini service: your questions, plant notes and photos are sent to it to write an answer. For planting ideas, an approximate area (about 100 km wide, never your exact location) is shared too. Photos are not kept.</Text>
+        <Text style={styles.small}>Weather lookups use Open-Meteo, maps use Google Maps, sign-in uses Firebase (and Apple, if you choose it), and AI advice and photo checks use Google’s Gemini service: your questions, plant notes and photos are sent to it to write an answer. For planting ideas, an approximate area (about 100 km wide, never your exact location) is shared too. Photos are not kept.</Text>
       </View>
       <View style={styles.card}>
         <Text style={styles.heading}>Delete account</Text>
@@ -53,7 +58,9 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onSig
             <Text style={styles.label}>Confirm it is you</Text>
             <TextInput accessibilityLabel="Password" style={styles.input} value={password} onChangeText={setPassword} secureTextEntry placeholder="Your password" autoCapitalize="none" />
             {button("Permanently delete with password", () => onDeleteWithPassword(password), { danger: true, disabled: password.length === 0 })}
-            {!!user.google_linked && button("Confirm with Google and delete", onDeleteWithGoogle, { danger: true, disabled: !!googleProblem })}
+            {user.sign_in_provider === "apple.com"
+              ? button("Confirm with Apple and delete", onDeleteWithApple, { danger: true })
+              : !!user.google_linked && button("Confirm with Google and delete", onDeleteWithGoogle, { danger: true, disabled: !!googleProblem })}
             {button("Cancel", () => { setConfirming(false); setPassword(""); }, { quiet: true })}
           </View>
         )}

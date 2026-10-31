@@ -89,6 +89,8 @@ export type User = {
   name: string;
   email: string;
   google_linked?: boolean;
+  /** Which sign-in is linked to the account: Google, Apple, or none (password only). */
+  sign_in_provider?: "google.com" | "apple.com" | null;
   email_verified?: boolean;
   reminder_hour?: number;
   weekly_digest?: boolean;

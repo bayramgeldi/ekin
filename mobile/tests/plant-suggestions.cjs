@@ -17,6 +17,8 @@ vm.runInNewContext(source, { exports: exportsObject, require: (name) => {
   if (name === 'react') return React;
   if (name === 'react-native') return { ActivityIndicator: 'Spinner', Pressable: 'Button', Text: 'Text', TextInput: 'Input', View: 'View', StyleSheet: { create: (s) => s } };
   if (name === './api') return { api: async (...args) => { calls.push(args); return await response; } };
+  // The photo and summary preview is its own component with its own data; it renders nothing here.
+  if (name === './PlantPreview') return { default: () => null };
   throw Error('Unexpected import: ' + name);
 }, Intl, Date });
 const spaces = [{ id: 7, name: 'Balcony', timezone: 'Europe/Istanbul', kind: 'pot', exposure: 'sun', indoors: false, drainage: true, volume_litres: 40 }];

@@ -14,6 +14,7 @@ import { api, PlantSuggestion, SuggestionResult } from "./api";
 import PlotMap from "./PlotMap";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { serif } from "./theme";
+import AppleButton from "./AppleButton";
 import PlantPreview from "./PlantPreview";
 import { PlantIcon } from "./plantIcons";
 
@@ -33,6 +34,7 @@ export type SpaceDraft = {
 };
 export type OnboardingAuth =
   | { type: "google" }
+  | { type: "apple" }
   | { type: "password"; name: string; email: string; password: string };
 
 const STEPS = 5;
@@ -294,6 +296,7 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
           </View>
           <Input label="Space name" value={d.name} onChange={(v) => set({ name: v })} placeholder={spaceName} />
           <Text style={o.body}>Create a free account so your garden and reminders are kept safe.</Text>
+          <AppleButton disabled={busy} onPress={() => onFinish(finalDraft, { type: "apple" })} />
           <Primary quiet title="Continue with Google" disabled={busy || !!googleProblem} onPress={() => onFinish(finalDraft, { type: "google" })} />
           {!!googleProblem && <Text style={o.small}>{googleProblem}</Text>}
           <Input label="Your name" value={name} onChange={setName} />

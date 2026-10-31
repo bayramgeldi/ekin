@@ -10,6 +10,10 @@ const settings = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 let auth: Auth | undefined;
+/** Why Firebase itself (used by both Google and Apple sign-in) cannot be used, or null when it is configured. */
+export function firebaseConfigurationProblem(): string | null {
+  return !settings.apiKey || !settings.authDomain || !settings.projectId || !settings.appId ? "Sign-in is not configured for this build yet." : null;
+}
 export function googleConfigurationProblem(): string | null {
   if (Platform.OS !== "web" && Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
     return "Google sign-in requires the Ekin development build. Email login is available in Expo Go.";

@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.ekin.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.ekin.app",
@@ -23,6 +24,7 @@
     },
     "plugins": [
       "expo-secure-store",
+      "expo-apple-authentication",
       [
         "expo-image-picker",
         {

@@ -10,6 +10,8 @@ import { Button, Field, confirmDelete, hourLabel, today } from "./src/components
 import { localDateKey } from "./src/EventReminders";
 import { googleConfigurationProblem } from "./src/firebaseAuth";
 import { useForms } from "./src/forms";
+import { appleSignIn, revokeApple, signOutApple } from "./src/appleAuth";
+import AppleButton from "./src/AppleButton";
 import { googleIdToken, signOutGoogle } from "./src/googleAuth";
 import { interpretResponse, NotificationAction } from "./src/notificationActions";
 import { setupNotificationCategories, syncReminders, unregisterPush } from "./src/notifications";
@@ -205,7 +207,9 @@ function AppScreen() {
       const session =
         auth.type === "google"
           ? await api<{ token: string }>("/auth/firebase", { id_token: await googleIdToken() })
-          : await api<{ token: string }>("/register", { name: auth.name, email: auth.email, password: auth.password });
+          : auth.type === "apple"
+            ? await api<{ token: string }>("/auth/firebase", { id_token: (await appleSignIn()).idToken })
+            : await api<{ token: string }>("/register", { name: auth.name, email: auth.email, password: auth.password });
       await saveToken(session.token);
       let planted = "";
       try {
@@ -249,6 +253,22 @@ function AppScreen() {
     });
   }
 
+  async function authenticateApple(link = false) {
+    await run(async () => {
+      const { idToken } = await appleSignIn();
+      if (link) {
+        await api("/auth/firebase/link", { id_token: idToken });
+        await load();
+        setNotice("Apple account linked. You can use Apple to sign in next time.");
+      } else {
+        const data = await api<{ token: string }>("/auth/firebase", { id_token: idToken });
+        await saveToken(data.token);
+        await load();
+        setPassword("");
+      }
+    });
+  }
+
   // Ends this device's session. `request` tells the server first (sign out, sign out everywhere, delete account).
   async function leave(request?: () => Promise<unknown>, message = "") {
     await run(async () => {
@@ -257,6 +277,7 @@ function AppScreen() {
       await saveToken(null);
       await clearSnapshot();
       await signOutGoogle().catch(() => {});
+      await signOutApple().catch(() => {});
       if (Platform.OS !== "web") await Notifications.cancelAllScheduledNotificationsAsync();
       setGarden(null);
       setEvents([]);
@@ -274,9 +295,12 @@ function AppScreen() {
     if (!(await confirmDelete("Sign out everywhere?", "Every device signed in to your account, including this one, will need to sign in again.", "Sign out"))) return;
     await leave(() => api("/logout-everywhere", {}, "POST"));
   }
-  async function deleteAccount(credential: { password: string } | { id_token: string }) {
+  async function deleteAccount(credential: { password: string } | { id_token: string }, beforeDelete?: () => Promise<void>) {
     if (!(await confirmDelete("Delete your account?", "Your account, spaces, plants and care history will be permanently removed. This cannot be undone."))) return;
-    await leave(() => api("/account", credential, "DELETE"), "Your account was deleted.");
+    await leave(async () => {
+      await beforeDelete?.();
+      await api("/account", credential, "DELETE");
+    }, "Your account was deleted.");
   }
   async function deleteAccountWithGoogle() {
     let idToken: string;
@@ -287,6 +311,17 @@ function AppScreen() {
       return;
     }
     await deleteAccount({ id_token: idToken });
+  }
+  // Apple asks for a fresh sign-in to confirm, and the account's Apple connection is revoked before the account goes (an App Store rule).
+  async function deleteAccountWithApple() {
+    let credential: Awaited<ReturnType<typeof appleSignIn>>;
+    try {
+      credential = await appleSignIn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Sign in with Apple failed.");
+      return;
+    }
+    await deleteAccount({ id_token: credential.idToken }, () => revokeApple(credential.authorizationCode).catch(() => {}));
   }
   async function exportData() {
     await run(async () => {
@@ -357,6 +392,7 @@ function AppScreen() {
               />
             ) : (
               <>
+                <AppleButton disabled={busy} onPress={() => authenticateApple()} />
                 <Button secondary title="Continue with Google" disabled={busy || !!googleConfigurationProblem()} onPress={() => authenticateGoogle()} />
                 {!!googleConfigurationProblem() && <Text style={s.small}>{googleConfigurationProblem()}</Text>}
                 <Field label="Email" value={email} onChange={setEmail} />
@@ -542,11 +578,13 @@ function AppScreen() {
                 busy={busy}
                 googleProblem={googleConfigurationProblem()}
                 onLinkGoogle={() => authenticateGoogle(true)}
+                onLinkApple={() => authenticateApple(true)}
                 onSignOut={signOut}
                 onSignOutEverywhere={signOutEverywhere}
                 onExport={exportData}
                 onDeleteWithPassword={(password) => deleteAccount({ password })}
                 onDeleteWithGoogle={deleteAccountWithGoogle}
+                onDeleteWithApple={deleteAccountWithApple}
               />
               <Preferences
                 user={garden.user}

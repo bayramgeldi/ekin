@@ -6,16 +6,11 @@ import { AiBlock, onAiBlock } from "./aiBlock";
 import { Button } from "./components";
 import { Sheet, success } from "./ui";
 
-const PERKS = [
-  "A much larger monthly allowance for the plant helper, photo checks and plant identification",
-  "AI planting ideas for your area and AI-written care advice",
-  "Everything else in Ekin stays free: reminders, care rules, the guided checker and your journal",
-];
-
 /**
  * The prompt shown when AI is refused. "verify": the account needs a confirmed email or Google sign-in first (this is what keeps one
- * person from collecting many free allowances). "limit": the free allowance is used up, so the paywall appears. Real purchases need a
- * development build (Expo Go cannot make them), so the subscribe button is a placeholder; a test switch grants Pro on a dev server.
+ * person from collecting many free allowances). "limit": the monthly allowance is used up. There is no purchase button yet, because the
+ * App Store rejects a purchase screen that cannot buy anything; real subscriptions need a payment provider (for example RevenueCat) and a
+ * development build. On a development server only, a test switch grants Pro so the Pro behaviour can still be tried.
  */
 export default function AiGate({ goToAccount, onPlanChanged }: { goToAccount: () => void; onPlanChanged: () => void }) {
   const [reason, setReason] = useState<AiBlock | null>(null);
@@ -55,7 +50,7 @@ export default function AiGate({ goToAccount, onPlanChanged }: { goToAccount: ()
 
   const isPro = usage?.plan === "pro";
   return (
-    <Sheet visible={reason !== null} title={(reason ?? lastReason.current) === "verify" ? "Confirm your account" : "Ekin Pro"} closeLabel="Not now" onClose={close}>
+    <Sheet visible={reason !== null} title={(reason ?? lastReason.current) === "verify" ? "Confirm your account" : "AI allowance"} closeLabel="Not now" onClose={close}>
       {reason === "verify" && (
         <View style={styles.stack}>
           <MaterialCommunityIcons name="email-check-outline" size={48} color="#5E8C3A" />
@@ -76,30 +71,20 @@ export default function AiGate({ goToAccount, onPlanChanged }: { goToAccount: ()
       {reason === "limit" && (
         <View style={styles.stack}>
           <MaterialCommunityIcons name="star-circle-outline" size={48} color="#5E8C3A" />
-          <Text style={styles.title}>{isPro ? "You are on Pro" : usage && usage.used >= usage.limit ? "You have used your free AI for this month" : "Get more with Ekin Pro"}</Text>
+          <Text style={styles.title}>{isPro ? "You are on Pro" : "You have used your AI for this month"}</Text>
           {!!usage && (
             <Text style={styles.body}>
               {usage.used} of {usage.limit} AI uses this month on the {isPro ? "Pro" : "free"} plan. It resets on {new Date(usage.resets_at).toLocaleDateString()}.
             </Text>
           )}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Ekin Pro{usage ? ` · ${usage.pro_limit} AI uses a month` : ""}</Text>
-            {PERKS.map((perk) => (
-              <View key={perk} style={styles.perk}>
-                <MaterialCommunityIcons name="check-circle" size={18} color="#5E8C3A" style={{ marginTop: 2 }} />
-                <Text style={[styles.body, { flex: 1 }]}>{perk}</Text>
-              </View>
-            ))}
-            <Text style={styles.small}>Prices appear here when subscriptions launch. Until then everything except AI stays free.</Text>
-          </View>
-          <Button secondary disabled title="Subscribe (not available yet)" onPress={() => undefined} />
           {!!usage?.dev_unlock && (isPro ? (
             <Button secondary disabled={busy} title="Test: switch back to the free plan" onPress={() => setPlan("free")} />
           ) : (
             <Button disabled={busy} title="Test: unlock Pro without paying" onPress={() => setPlan("pro")} />
           ))}
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-          <Text style={styles.small}>Until you upgrade or the month resets, the app uses its built-in care rules instead of AI.</Text>
+          <Text style={styles.body}>Until the month resets, Ekin uses its built-in care rules instead of AI.</Text>
+          <Text style={styles.small}>Everything else keeps working: reminders, care rules, the guided checker and your journal.</Text>
         </View>
       )}
     </Sheet>
@@ -111,8 +96,5 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: "800", color: "#261D14" },
   body: { fontSize: 15, lineHeight: 22, color: "#4E4234" },
   small: { fontSize: 13, lineHeight: 19, color: "#7C6D58" },
-  card: { backgroundColor: "#EBE2CC", borderRadius: 16, padding: 16, gap: 10 },
-  cardTitle: { fontSize: 17, fontWeight: "700", color: "#261D14" },
-  perk: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
   error: { backgroundColor: "#F8E1D6", color: "#A8412A", padding: 14, borderRadius: 12, lineHeight: 22 },
 });
