@@ -161,7 +161,7 @@ Turn the `api` record orange once all checks pass if you want Cloudflare's DDoS 
 ## 9. Pointing the app at production
 
 `mobile/eas.json` already sets `EXPO_PUBLIC_API_URL=https://api.myekin.com/api` for the `preview` and `production` profiles. For each build you also need:
-- Apple and Google developer accounts and the app identifiers (`com.ekin.app` is set).
+- Apple and Google developer accounts and the app identifiers (iOS bundle ID `com.myekin.app`, Android package `com.ekin.app`; `com.ekin.app` was already taken by another developer on Apple's side).
 - Firebase files (`google-services.json`, `GoogleService-Info.plist`) and the Google sign-in client ids as EAS secrets or local files that are not committed.
 - Expo push credentials created through EAS (`eas credentials`).
 - The Google Maps keys for the map screens.
@@ -259,7 +259,7 @@ The backend uses Firebase in two places: it **verifies the Google sign-in token*
    - Authentication → Sign-in method: **Google** enabled, with a support email.
    - Authentication → Settings → Authorized domains: add `myekin.com` (and the API host if the web companion signs in).
    - Project settings → your Android app: package `com.ekin.app` with the **SHA-1 and SHA-256** fingerprints of every key that signs a build (the EAS keystore for store builds; Expo's development key for development builds).
-   - Project settings → your iOS app: bundle id `com.ekin.app`; then download `GoogleService-Info.plist` again if you changed anything.
+   - Project settings → your iOS app: bundle id `com.myekin.app`; then download `GoogleService-Info.plist` again if you changed anything.
 5. **App side** (EAS secrets or local files, never committed): `google-services.json`, `GoogleService-Info.plist`, `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, and the web client id used for sign-in. Google sign-in does not work in Expo Go on a phone; use a development build.
 6. **Least privilege:** the service account can read and manage all Firebase users. Keep the file only on the server, and rotate it if it was ever shared.
 

@@ -45,7 +45,7 @@ function upsertEnv(values) {
 }
 for (const [kind, displayName, identity] of [
   ['webApps', 'Ekin Web', {}],
-  ['iosApps', 'Ekin iOS', { bundleId: 'com.ekin.app' }],
+  ['iosApps', 'Ekin iOS', { bundleId: 'com.myekin.app' }],
   ['androidApps', 'Ekin Android', { packageName: 'com.ekin.app' }],
 ]) {
   const base = 'https://firebase.googleapis.com/v1beta1/projects/' + project + '/' + kind;

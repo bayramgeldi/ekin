@@ -10,7 +10,7 @@ Keep the Firebase service-account JSON outside `api/` and out of Git. Set `FIREB
 
 Copy the settings in `mobile/.env.example` into `mobile/.env`. Firebase web API key, auth domain, project ID and app ID are public client configuration. They do not replace server authorization or key restrictions.
 
-Enable Google in Firebase Authentication's sign-in providers. Add localhost and deployed web domains to Authentication's authorized domains. Supply the Google web OAuth client ID and an iOS OAuth client ID registered for `com.ekin.app`. Configure Android OAuth with package `com.ekin.app` and the signing certificate SHA-1 for each development/production build. The iOS URL scheme is derived from the iOS client ID.
+Enable Google in Firebase Authentication's sign-in providers. Add localhost and deployed web domains to Authentication's authorized domains. Supply the Google web OAuth client ID and an iOS OAuth client ID registered for `com.myekin.app`. Configure Android OAuth with package `com.ekin.app` and the signing certificate SHA-1 for each development/production build. The iOS URL scheme is derived from the iOS client ID.
 
 The optional `scripts/firebase-setup.mjs <service-account-file> --register` registers Ekin web/iOS/Android apps and saves public configuration locally. It does not enable the Google provider or billing. Generated Firebase configuration files are ignored by Git.
 
