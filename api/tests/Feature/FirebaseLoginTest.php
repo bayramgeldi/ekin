@@ -107,4 +107,26 @@ class FirebaseLoginTest extends TestCase
         $this->expectException(\Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException::class);
         (new FirebaseIdentityVerifier($auth))->verify('disabled');
     }
+
+    public function test_apple_login_creates_an_account_and_reports_its_provider(): void
+    {
+        $this->stub($this->identity(['uid' => 'apple-person-1', 'email' => 'relay@privaterelay.appleid.com', 'provider' => 'apple.com']));
+        $reply = $this->postJson('/api/auth/firebase', ['id_token' => 'firebase-id-token'])->assertOk()
+            ->assertJsonPath('user.sign_in_provider', 'apple.com')->assertJsonMissingPath('user.firebase_provider');
+        $this->assertDatabaseHas('users', ['firebase_uid' => 'apple-person-1', 'firebase_provider' => 'apple.com']);
+        $this->withToken($reply->json('token'))->getJson('/api/garden')->assertOk()->assertJsonPath('user.sign_in_provider', 'apple.com');
+    }
+
+    public function test_an_account_with_only_a_password_has_no_sign_in_provider_and_an_older_google_one_defaults_to_google(): void
+    {
+        $token = $this->postJson('/api/register', ['name' => 'Pw', 'email' => 'pw@example.com', 'password' => 'a-long-password'])->assertCreated()->json('token');
+        $this->withToken($token)->getJson('/api/garden')->assertJsonPath('user.sign_in_provider', null);
+        User::first()->forceFill(['firebase_uid' => 'old-google-id'])->save();
+        $this->withToken($token)->getJson('/api/garden')->assertJsonPath('user.sign_in_provider', 'google.com');
+    }
+
+    public function test_the_verifier_accepts_google_and_apple_providers_only(): void
+    {
+        $this->assertSame(['google.com', 'apple.com'], FirebaseIdentityVerifier::PROVIDERS);
+    }
 }

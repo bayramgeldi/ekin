@@ -33,11 +33,17 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      *
      * @var list<string>
      */
-    protected $appends = ['google_linked', 'email_verified', 'is_pro'];
+    protected $appends = ['google_linked', 'sign_in_provider', 'email_verified', 'is_pro'];
 
     public function getGoogleLinkedAttribute(): bool
     {
         return $this->firebase_uid !== null;
+    }
+
+    /** "google.com" or "apple.com" for an account with a linked identity, otherwise null (password only). */
+    public function getSignInProviderAttribute(): ?string
+    {
+        return $this->firebase_uid === null ? null : ($this->firebase_provider ?? 'google.com');
     }
 
     public function getIsProAttribute(): bool
@@ -115,6 +121,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'password',
         'remember_token',
         'firebase_uid',
+        'firebase_provider',
         'is_admin',
         'app_authentication_secret',
         'app_authentication_recovery_codes',

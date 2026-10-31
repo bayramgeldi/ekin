@@ -19,9 +19,9 @@ class FirebaseLoginController
             if (! $user) {
                 // A matching email alone must not attach a new identity to an
                 // existing password account. Require its authenticated session.
-                abort_if(User::whereRaw('lower(email) = ?', [$identity['email']])->exists(), 409, 'Sign in with your existing password, then choose Link Google account.');
+                abort_if(User::whereRaw('lower(email) = ?', [$identity['email']])->exists(), 409, 'Sign in with your existing password, then link your Google or Apple account from Account.');
                 $user = User::create(['name' => $identity['name'], 'email' => $identity['email'], 'password' => Str::random(64)]);
-                $user->forceFill(['firebase_uid' => $identity['uid'], 'email_verified_at' => now()])->save();
+                $user->forceFill(['firebase_uid' => $identity['uid'], 'firebase_provider' => $identity['provider'] ?? 'google.com', 'email_verified_at' => now()])->save();
             }
             return ['token' => app(\App\Services\ApiTokens::class)->issue($user), 'user' => $user];
         });
@@ -33,10 +33,10 @@ class FirebaseLoginController
         $identity = $verifier->verify($data['id_token']);
         return DB::transaction(function () use ($request, $identity) {
             $user = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
-            abort_unless(mb_strtolower($user->email) === $identity['email'], 422, 'Choose the Google account matching your Ekin email.');
-            abort_if($user->firebase_uid && $user->firebase_uid !== $identity['uid'], 409, 'A different Google account is already linked.');
-            abort_if(User::where('firebase_uid', $identity['uid'])->where('id', '!=', $user->id)->exists(), 409, 'This Google account is already linked elsewhere.');
-            $user->forceFill(['firebase_uid' => $identity['uid'], 'email_verified_at' => $user->email_verified_at ?? now()])->save();
+            abort_unless(mb_strtolower($user->email) === $identity['email'], 422, 'Choose the account matching your Ekin email.');
+            abort_if($user->firebase_uid && $user->firebase_uid !== $identity['uid'], 409, 'A different Google or Apple account is already linked.');
+            abort_if(User::where('firebase_uid', $identity['uid'])->where('id', '!=', $user->id)->exists(), 409, 'This account is already linked elsewhere.');
+            $user->forceFill(['firebase_uid' => $identity['uid'], 'firebase_provider' => $identity['provider'] ?? 'google.com', 'email_verified_at' => $user->email_verified_at ?? now()])->save();
             return ['user' => $user];
         });
     }

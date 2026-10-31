@@ -31,6 +31,8 @@ return [
     'entitlement_dev_unlock' => (bool) env('ENTITLEMENT_DEV_UNLOCK', false) && env('APP_ENV') !== 'production',
     'ai_photo_units' => (int) env('AI_PHOTO_UNITS', 3),
     // Sent with every request to GBIF, Wikipedia and Wikimedia Commons, which ask API clients to identify themselves with contact details.
+    // Shown on the public privacy and support pages as the address for questions and data requests.
+    'support_email' => env('SUPPORT_EMAIL', 'support@myekin.com'),
     'lookup_user_agent' => env('LOOKUP_USER_AGENT', 'Ekin/1.0 (plant lookup; https://myekin.com)'),
     // Annual crops, herbs and houseplants (crops.php plus the entries below) and long-lived trees, vines and shrubs (perennials.php).
     'species' => array_replace_recursive(require __DIR__.'/crops.php', [
