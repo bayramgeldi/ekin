@@ -12,6 +12,12 @@ class LegalController extends Controller
         return $this->page('privacy', 'Privacy policy');
     }
 
+    /** The landing page shown at myekin.com. The API's own address keeps answering with its JSON (see RootController). */
+    public function home()
+    {
+        return $this->page('home', 'Plant care that listens to your garden');
+    }
+
     public function support()
     {
         return $this->page('support', 'Support');

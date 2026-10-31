@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { openLink, PRIVACY_URL, SUPPORT_URL } from "./links";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 type Props = {
@@ -49,6 +50,11 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onLin
         <Text style={styles.small}>Weather lookups use Open-Meteo, maps use Google Maps, sign-in uses Firebase (and Apple, if you choose it), and AI advice and photo checks use Google’s Gemini service: your questions, plant notes and photos are sent to it to write an answer. For planting ideas, an approximate area (about 100 km wide, never your exact location) is shared too. Photos are not kept.</Text>
       </View>
       <View style={styles.card}>
+        <Text style={styles.heading}>About Ekin</Text>
+        <Text style={styles.link} accessibilityRole="link" onPress={() => openLink(PRIVACY_URL)}>Privacy policy</Text>
+        <Text style={styles.link} accessibilityRole="link" onPress={() => openLink(SUPPORT_URL)}>Help and support</Text>
+      </View>
+      <View style={styles.card}>
         <Text style={styles.heading}>Delete account</Text>
         <Text style={styles.body}>Permanently removes your account, spaces, plants and care history. This cannot be undone. Consider downloading your data first.</Text>
         {!confirming ? (
@@ -75,6 +81,7 @@ const styles = StyleSheet.create({
   card: { padding: 20, borderWidth: 1, borderColor: "#DDD2B8", borderRadius: 18, backgroundColor: "#fff", gap: 10 },
   heading: { fontSize: 18, fontWeight: "600", color: "#261D14" },
   body: { fontSize: 15, lineHeight: 23, color: "#4E4234" },
+  link: { fontSize: 16, fontWeight: "600", color: "#1F3A2A", textDecorationLine: "underline", paddingVertical: 4 },
   muted: { fontSize: 14, color: "#7C6D58" },
   small: { fontSize: 12, lineHeight: 18, color: "#7C6D58" },
   label: { fontSize: 13, fontWeight: "600", color: "#4E4234" },

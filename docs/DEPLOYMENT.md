@@ -108,6 +108,15 @@ The scheduler sends push reminders every five minutes and prunes old tokens dail
 
 For a quick staging copy, create one **Docker Compose** resource from `compose.prod.yaml` instead (it contains the API, scheduler and PostgreSQL). Give the `api` service the domain on port 8080. Its database has no managed backups, so for production use 4a to 4c.
 
+### 4d. The website (privacy policy and support pages)
+
+The same API app also serves Ekin's public pages, so the App Store and Play Store listings can use `https://myekin.com/privacy` and `https://myekin.com/support`.
+- In the API application's **Domains**, list all three, comma separated: `https://api.myekin.com,https://myekin.com,https://www.myekin.com`.
+- Cloudflare DNS: an **A** record for `@` (the apex) and for `www`, both pointing to the server IPv4, **DNS only** until certificates are issued (as in section 2).
+- `SITE_HOSTS` (default `myekin.com,www.myekin.com`) decides which hosts show the landing page at `/`; `api.myekin.com` keeps its JSON note. `SUPPORT_EMAIL` is the contact address printed on both pages.
+- Check: `curl -s https://myekin.com/privacy | head` shows the policy, and `curl -s https://myekin.com/` the landing page.
+- The pages are part of the API app. If you ever want them to stay up while the API is down, host the same text as a static site (for example on Cloudflare Pages) and point the store listings there instead.
+
 ## 5. First deploy and checks
 
 1. Deploy the database, then the API, then the scheduler.

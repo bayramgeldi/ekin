@@ -31,6 +31,8 @@ return [
     'entitlement_dev_unlock' => (bool) env('ENTITLEMENT_DEV_UNLOCK', false) && env('APP_ENV') !== 'production',
     'ai_photo_units' => (int) env('AI_PHOTO_UNITS', 3),
     // Sent with every request to GBIF, Wikipedia and Wikimedia Commons, which ask API clients to identify themselves with contact details.
+    // Hostnames that show the website's landing page at / (the API host keeps its JSON note). Comma separated.
+    'site_hosts' => array_values(array_filter(array_map('trim', explode(',', strtolower((string) env('SITE_HOSTS', 'myekin.com,www.myekin.com')))))),
     // Shown on the public privacy and support pages as the address for questions and data requests.
     'support_email' => env('SUPPORT_EMAIL', 'support@myekin.com'),
     'lookup_user_agent' => env('LOOKUP_USER_AGENT', 'Ekin/1.0 (plant lookup; https://myekin.com)'),

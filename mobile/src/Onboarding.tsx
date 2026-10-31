@@ -15,6 +15,7 @@ import PlotMap from "./PlotMap";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { serif } from "./theme";
 import AppleButton from "./AppleButton";
+import { openLink, PRIVACY_URL } from "./links";
 import PlantPreview from "./PlantPreview";
 import { PlantIcon } from "./plantIcons";
 
@@ -296,6 +297,10 @@ export default function Onboarding({ busy, error, googleProblem, onSignInInstead
           </View>
           <Input label="Space name" value={d.name} onChange={(v) => set({ name: v })} placeholder={spaceName} />
           <Text style={o.body}>Create a free account so your garden and reminders are kept safe.</Text>
+          <Text style={o.small}>
+            By continuing you agree to how Ekin handles your information, described in the{" "}
+            <Text style={{ textDecorationLine: "underline", color: "#1F3A2A" }} accessibilityRole="link" onPress={() => openLink(PRIVACY_URL)}>privacy policy</Text>.
+          </Text>
           <AppleButton disabled={busy} onPress={() => onFinish(finalDraft, { type: "apple" })} />
           <Primary quiet title="Continue with Google" disabled={busy || !!googleProblem} onPress={() => onFinish(finalDraft, { type: "google" })} />
           {!!googleProblem && <Text style={o.small}>{googleProblem}</Text>}
