@@ -6,6 +6,7 @@ use App\Filament\Resources\AdminActions\Pages\ListAdminActions;
 use App\Filament\Resources\AiUsages\Pages\ListAiUsages;
 use App\Filament\Resources\PlantIcons\Pages\ListPlantIcons;
 use App\Filament\Resources\Plants\Pages\ListPlants;
+use App\Filament\Resources\Spaces\Pages\ListSpaces;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Filament\Widgets\AiFeaturesChart;
@@ -21,7 +22,9 @@ use App\Models\Space;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Kreait\Firebase\Contract\Auth;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -76,7 +79,7 @@ class AdminPanelTest extends TestCase
         $this->actingAs($noMfa)->get('/admin')->assertRedirect();
         $this->assertStringNotContainsString('/admin/login', (string) $this->actingAs($noMfa)->get('/admin')->headers->get('Location'));
         // With an authenticator app already set up they are asked for its code at the sign-in page (nothing is shown without it).
-        $this->actingAs($this->admin())->get('/admin')->assertRedirect('http://localhost:8000/admin/login');
+        $this->actingAs($this->admin())->get('/admin')->assertRedirect(url('/admin/login'));
     }
 
     public function test_the_admin_flag_cannot_be_set_through_the_app(): void
@@ -111,7 +114,7 @@ class AdminPanelTest extends TestCase
         $created = User::where('email', 'new@example.com')->first();
         $this->assertTrue($created->is_admin);
         $this->assertNotNull($created->email_verified_at);
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('a-long-enough-password', $created->password));
+        $this->assertTrue(Hash::check('a-long-enough-password', $created->password));
     }
 
     // ---- users
@@ -128,6 +131,51 @@ class AdminPanelTest extends TestCase
             ->searchTable('')->filterTable('unconfirmed', ['isActive' => true])->assertCanSeeTableRecords([$unconfirmed])->assertCanNotSeeTableRecords([$pro, $free]);
         Livewire::test(ListUsers::class)->filterTable('plan', 'pro')->assertCanSeeTableRecords([$pro])->assertCanNotSeeTableRecords([$free]);
         Livewire::test(ViewUser::class, ['record' => $free->id])->assertSuccessful()->assertSee('3 of ')->assertSee('free@example.com');
+    }
+
+    public function test_linked_sign_in_filters_distinguish_apple_google_legacy_and_password_accounts(): void
+    {
+        $admin = $this->asAdmin();
+        $apple = $this->makeUser('hidden@privaterelay.appleid.com', ['firebase_uid' => 'apple-private-uid', 'firebase_provider' => 'apple.com']);
+        $google = $this->makeUser('google@example.com', ['firebase_uid' => 'google-uid', 'firebase_provider' => 'google.com']);
+        $legacy = $this->makeUser('legacy@example.com', ['firebase_uid' => 'legacy-uid']);
+        $password = $this->makeUser('password@example.com');
+        // A stale provider field without an identity must not count as a linked account.
+        $unlinked = $this->makeUser('unlinked@example.com', ['firebase_provider' => 'apple.com']);
+        Livewire::test(ListUsers::class)->filterTable('sign_in_provider', 'apple.com')
+            ->assertCanSeeTableRecords([$apple])->assertCanNotSeeTableRecords([$google, $legacy, $password, $unlinked, $admin])
+            ->assertTableColumnStateSet('sign_in_provider', 'apple.com', $apple);
+        Livewire::test(ListUsers::class)->filterTable('sign_in_provider', 'google.com')
+            ->assertCanSeeTableRecords([$google, $legacy])->assertCanNotSeeTableRecords([$apple, $password, $unlinked]);
+        Livewire::test(ListUsers::class)->filterTable('sign_in_provider', 'password')
+            ->assertCanSeeTableRecords([$password, $unlinked])->assertCanNotSeeTableRecords([$apple, $google, $legacy]);
+        $otherApple = $this->makeUser('apple@example.com', ['firebase_uid' => 'apple-public-uid', 'firebase_provider' => 'apple.com']);
+        Livewire::test(ListUsers::class)->filterTable('apple_relay', ['isActive' => true])
+            ->assertCanSeeTableRecords([$apple])->assertCanNotSeeTableRecords([$otherApple, $google, $legacy, $password]);
+        Livewire::test(ViewUser::class, ['record' => $apple->id])->assertSuccessful()
+            ->assertSee('Apple')->assertSee('private relay')->assertDontSee('apple-private-uid');
+    }
+
+    public function test_confirmation_is_consistent_between_the_list_and_detail_for_linked_accounts(): void
+    {
+        $this->asAdmin();
+        $apple = $this->makeUser('unconfirmed-apple@example.com', ['email_verified_at' => null, 'firebase_uid' => 'apple-id', 'firebase_provider' => 'apple.com']);
+        Livewire::test(ListUsers::class)->filterTable('unconfirmed', ['isActive' => true])
+            ->assertCanSeeTableRecords([$apple])->assertTableColumnStateSet('email_verified', false, $apple);
+        Livewire::test(ViewUser::class, ['record' => $apple->id])->assertSee('Not recorded');
+        config(['garden.ai_enabled' => false]);
+        Livewire::test(ViewUser::class, ['record' => $apple->id])->assertSee('AI service switched off or daily cap reached');
+    }
+
+    public function test_admin_deletion_of_an_apple_account_also_removes_its_firebase_identity(): void
+    {
+        $this->asAdmin();
+        $apple = $this->makeUser('delete@privaterelay.appleid.com', ['firebase_uid' => 'apple-delete-uid', 'firebase_provider' => 'apple.com']);
+        $this->mock(Auth::class)->shouldReceive('deleteUser')->once()->with('apple-delete-uid');
+        Livewire::test(ListUsers::class)->callTableAction('deleteAccount', $apple, ['reason' => 'Account owner requested deletion'])
+            ->assertHasNoTableActionErrors();
+        $this->assertNull(User::find($apple->id));
+        $this->assertSame('user.delete', AdminAction::first()->action);
     }
 
     public function test_granting_and_ending_pro_changes_the_plan_and_is_audited(): void
@@ -179,7 +227,7 @@ class AdminPanelTest extends TestCase
         $space = Space::forceCreate(['user_id' => $person->id, 'name' => 'Balcony', 'kind' => 'pot', 'exposure' => 'sun', 'indoors' => false, 'drainage' => true, 'timezone' => 'UTC', 'latitude' => 41.123456, 'longitude' => 29.654321, 'volume_litres' => 5]);
         Plant::forceCreate(['space_id' => $space->id, 'name' => 'Basil', 'species' => 'basil', 'planted_at' => now()->toDateString(), 'notes' => 'PRIVATE-NOTE-TEXT']);
         $html = Livewire::test(ListPlants::class)->assertSuccessful()->html().Livewire::test(ViewUser::class, ['record' => $person->id])->html()
-            .Livewire::test(\App\Filament\Resources\Spaces\Pages\ListSpaces::class)->html();
+            .Livewire::test(ListSpaces::class)->html();
         foreach (['PRIVATE-NOTE-TEXT', 'google-secret-uid', '41.123456', '29.654321', 'a-long-password'] as $secret) {
             $this->assertStringNotContainsString($secret, $html, $secret);
         }

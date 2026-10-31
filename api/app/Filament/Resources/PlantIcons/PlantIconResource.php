@@ -27,9 +27,9 @@ class PlantIconResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'AI';
 
-    protected static ?string $navigationLabel = 'Plant pictures';
+    protected static ?string $navigationLabel = 'AI plant drawings';
 
-    protected static ?string $pluralModelLabel = 'plant pictures';
+    protected static ?string $pluralModelLabel = 'AI plant drawings';
 
     public static function canCreate(): bool
     {

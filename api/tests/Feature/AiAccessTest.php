@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AiUsage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -36,7 +37,7 @@ class AiAccessTest extends TestCase
 
     private function ai(string $answer = 'Check the soil.'): void
     {
-        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::swap(new Factory);
         Http::preventStrayRequests();
         Http::fake(['gemini.test/*' => Http::response(['choices' => [['message' => ['content' => $answer]]], 'usage' => ['prompt_tokens' => 5, 'completion_tokens' => 2]])]);
     }
@@ -92,7 +93,7 @@ class AiAccessTest extends TestCase
     public function test_the_allowance_resets_each_month(): void
     {
         $this->user()->forceFill(['email_verified_at' => now()])->save();
-        AiUsage::create(['user_id' => $this->user()->id, 'feature' => 'x', 'units' => 3, 'created_at' => now()->subMonths(1)->startOfMonth()]);
+        AiUsage::create(['user_id' => $this->user()->id, 'feature' => 'x', 'units' => 3, 'created_at' => now()->startOfMonth()->subMonth()]);
         $this->ai();
         $this->ask()->assertOk()->assertJsonPath('mode', 'ai');
     }

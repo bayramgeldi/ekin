@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Models\AiUsage;
+use App\Models\Plant;
 use App\Models\User;
 use App\Services\AccountRemoval;
 use App\Services\AdminAudit;
@@ -76,8 +77,14 @@ class UserResource extends Resource
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('email')->searchable()->copyable(),
                 IconColumn::make('email_verified')->label('Confirmed')->boolean()
-                    ->state(fn (User $record) => $record->email_verified_at !== null || $record->firebase_uid !== null),
-                IconColumn::make('google_linked')->label('Google')->boolean()->state(fn (User $record) => $record->firebase_uid !== null),
+                    ->state(fn (User $record) => $record->email_verified_at !== null),
+                TextColumn::make('sign_in_provider')->label('Linked sign-in')->badge()
+                    ->formatStateUsing(fn (string $state) => match ($state) {
+                        'apple.com' => 'Apple', 'google.com' => 'Google', default => 'Other',
+                    })->placeholder('Email / password'),
+                IconColumn::make('apple_relay')->label('Apple private relay')->boolean()
+                    ->state(fn (User $record) => static::usesAppleRelay($record))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('plan')->badge()->state(fn (User $record) => $record->isPro() ? 'pro' : 'free')
                     ->color(fn (string $state) => $state === 'pro' ? 'success' : 'gray'),
                 TextColumn::make('plan_expires_at')->label('Pro until')->dateTime()->placeholder('-')->sortable(),
@@ -93,8 +100,18 @@ class UserResource extends Resource
                         'free' => $query->where(fn ($q) => $q->where('plan', '!=', 'pro')->orWhere('plan_expires_at', '<=', now())),
                         default => $query,
                     }),
-                Filter::make('unconfirmed')->label('Email not confirmed')->query(fn (Builder $query) => $query->whereNull('email_verified_at')->whereNull('firebase_uid')),
-                Filter::make('google')->label('Signed in with Google')->query(fn (Builder $query) => $query->whereNotNull('firebase_uid')),
+                Filter::make('unconfirmed')->label('Email not confirmed')->query(fn (Builder $query) => $query->whereNull('email_verified_at')),
+                SelectFilter::make('sign_in_provider')->label('Linked sign-in')->options([
+                    'google.com' => 'Google', 'apple.com' => 'Apple', 'password' => 'Email / password only',
+                ])->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                    'google.com' => $query->whereNotNull('firebase_uid')->where(fn (Builder $q) => $q->where('firebase_provider', 'google.com')->orWhereNull('firebase_provider')),
+                    'apple.com' => $query->whereNotNull('firebase_uid')->where('firebase_provider', 'apple.com'),
+                    'password' => $query->whereNull('firebase_uid'),
+                    default => $query,
+                }),
+                Filter::make('apple_relay')->label('Apple private relay')->query(fn (Builder $query) => $query
+                    ->whereNotNull('firebase_uid')->where('firebase_provider', 'apple.com')
+                    ->whereRaw('LOWER(email) LIKE ?', ['%@privaterelay.appleid.com'])),
                 Filter::make('admins')->label('Admins')->query(fn (Builder $query) => $query->where('is_admin', true)),
             ])
             ->recordActions([ViewAction::make(), ...static::supportActions()]);
@@ -108,7 +125,17 @@ class UserResource extends Resource
                 TextEntry::make('email')->copyable(),
                 TextEntry::make('created_at')->label('Joined')->dateTime(),
                 IconEntry::make('email_verified')->label('Email confirmed')->boolean()->state(fn (User $record) => $record->email_verified_at !== null),
-                IconEntry::make('google_linked')->label('Google sign-in')->boolean()->state(fn (User $record) => $record->firebase_uid !== null),
+                TextEntry::make('sign_in_provider')->label('Linked sign-in')->badge()
+                    ->formatStateUsing(fn (string $state) => match ($state) {
+                        'apple.com' => 'Apple', 'google.com' => 'Google', default => 'Other',
+                    })->placeholder('Email / password'),
+                IconEntry::make('apple_relay')->label('Apple private relay email')->boolean()
+                    ->state(fn (User $record) => static::usesAppleRelay($record)),
+                TextEntry::make('email_verified_at')->label('Email confirmed at')->dateTime()->placeholder('Not recorded'),
+                TextEntry::make('sign_in_help')->label('Sign-in support')->columnSpanFull()
+                    ->state(fn (User $record) => $record->sign_in_provider === 'apple.com'
+                        ? 'Apple may hide the person’s email and only share their name on the first sign-in. A private relay address is expected; do not replace it or link accounts just because names match.'
+                        : 'Linked sign-in shows the provider saved on this account. Older Google accounts are included. It does not establish whether a password was set.'),
                 IconEntry::make('is_admin')->label('Admin')->boolean(),
             ]),
             Section::make('Plan and AI')->columns(3)->schema([
@@ -118,18 +145,25 @@ class UserResource extends Resource
                     ->state(fn (User $record) => AiClient::usedThisMonth($record).' of '.AiClient::allowance($record)),
                 TextEntry::make('ai_total')->label('AI uses ever')->state(fn (User $record) => (int) AiUsage::where('user_id', $record->id)->sum('units')),
                 IconEntry::make('ai_explanations')->label('AI planting tips on')->boolean(),
-                TextEntry::make('ai_block')->label('AI blocked because')->state(fn (User $record) => match (AiClient::blockFor($record)) {
+                TextEntry::make('ai_block')->label('AI blocked because')->state(fn (User $record) => AiClient::switchedOff() ? 'AI service switched off or daily cap reached' : match (AiClient::blockFor($record)) {
                     'verify' => 'Email not confirmed', 'limit' => 'Allowance used up', default => 'Not blocked',
                 }),
             ]),
             Section::make('Activity')->columns(3)->schema([
                 TextEntry::make('spaces_count')->label('Spaces'),
-                TextEntry::make('plants_total')->label('Plants (active)')->state(fn (User $record) => \App\Models\Plant::accessibleBy($record)->active()->count()),
+                TextEntry::make('plants_total')->label('Plants (active)')->state(fn (User $record) => Plant::accessibleBy($record)->active()->count()),
                 TextEntry::make('push_tokens_count')->label('Phones for push'),
                 TextEntry::make('weekly_digest')->label('Weekly summary')->state(fn (User $record) => $record->weekly_digest ? 'on' : 'off'),
                 TextEntry::make('reminder_hour')->label('Reminder hour'),
+                IconEntry::make('planting_reminders')->label('Monthly planting reminders')->boolean(),
             ]),
         ]);
+    }
+
+    private static function usesAppleRelay(User $user): bool
+    {
+        return $user->sign_in_provider === 'apple.com'
+            && str_ends_with(strtolower($user->email), '@privaterelay.appleid.com');
     }
 
     /** @return array<int, Action> */
@@ -161,7 +195,7 @@ class UserResource extends Resource
             Action::make('deleteAccount')->label('Delete account')->icon(Heroicon::OutlinedTrash)->color('danger')
                 ->visible(fn (User $record) => ! $record->is_admin && $record->id !== auth()->id())
                 ->requiresConfirmation()->modalHeading('Delete this account and everything in it?')
-                ->modalDescription('Permanently deletes the account, its spaces, plants, history and usage, and its Google sign-in identity. This cannot be undone.')
+                ->modalDescription('Permanently deletes the account, its spaces, plants, history and usage, and its Firebase sign-in identity (Google or Apple). For Apple accounts, ask the person to use Delete account in the iOS app so Apple access is revoked too. This cannot be undone.')
                 ->schema([Textarea::make('reason')->label('Reason (kept in the audit log)')->required()->maxLength(300)])
                 ->action(function (User $record, array $data) {
                     AdminAudit::record('user.delete', $record, ['reason' => $data['reason']]);

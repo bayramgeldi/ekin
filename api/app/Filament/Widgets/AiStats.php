@@ -34,7 +34,7 @@ class AiStats extends StatsOverviewWidget
                 ->color(AiClient::switchedOff() ? 'danger' : 'success'),
             Stat::make('Uses this month', number_format($units))->description('charged to people (photos count '.(int) config('garden.ai_photo_units').')'),
             Stat::make('Tokens this month', number_format($in + $out))->description(number_format($in).' in, '.number_format($out).' out'),
-            Stat::make('Plant pictures drawn', number_format(PlantIcon::count()))->description('shared, drawn when first needed'),
+            Stat::make('AI plant drawings', number_format(PlantIcon::count()))->description('shared, drawn when first needed'),
         ];
     }
 }

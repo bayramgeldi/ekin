@@ -25,6 +25,11 @@ class PlatformStats extends StatsOverviewWidget
 
         return [
             Stat::make('People', number_format($users))->description('+'.$week.' in the last 7 days')->color('success'),
+            Stat::make('Apple sign-in', number_format(User::whereNotNull('firebase_uid')->where('firebase_provider', 'apple.com')->count()))
+                ->description('accounts linked to Apple'),
+            Stat::make('Google sign-in', number_format(User::whereNotNull('firebase_uid')
+                ->where(fn ($q) => $q->where('firebase_provider', 'google.com')->orWhereNull('firebase_provider'))->count()))
+                ->description('includes older Google accounts'),
             Stat::make('Confirmed accounts', $users ? round(100 * $confirmed / $users).'%' : '0%')->description($confirmed.' of '.$users.' can use AI'),
             Stat::make('Pro plans', number_format($pro))->description('currently active'),
             Stat::make('Used AI in 30 days', number_format($active))->description('people'),

@@ -32,9 +32,23 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [x] **Trees and long-lived plants:** 15 fruit trees, vines and shrubs with multi-year lifecycles, an optional age when planted, a hemisphere-aware yearly cycle, month-based yearly tasks, blossom frost alerts and watering that relaxes as trees establish
 - [x] **Archive and learn:** archive plants with a reason and note, per-plant history report with lessons, cross-season insights per species, AI lesson rewrite, restore, and replacement plants that inherit the learned watering
 
+## iOS release status — 31 October 2026
+
+- [x] Apple sign-in implemented; iOS bundle ID and Firebase configuration use `com.myekin.app`.
+- [x] Bundle-ID branch merged into `main` and pushed (current checkout tracks `origin/main`).
+- [x] iOS Maps key allows Maps SDK for iOS; SDK enabled in Google Cloud.
+- [x] App Store Connect app created: Ekin, app ID `6829134930`, SKU `ekin-ios`.
+- [x] TestFlight build available; owner is testing it now. Device checks are still pending until results are recorded.
+- [x] Admin updated for Apple and legacy Google identities: provider badges, filters and counts; private relay indicators; consistent email-confirmation status; provider-aware deletion guidance; monthly planting preferences; AI drawings clearly distinguished from lookup photos. These source changes still need deployment.
+- [ ] Record TestFlight results: email login/recovery, Google, Apple (real and hidden email, returning sign-in, cancellation), maps, photo previews, notification permissions/delivery, export and account deletion.
+- [ ] Verify Apple access revocation during account deletion. The iOS client currently ignores revocation errors; admin deletion removes the Firebase identity but does not itself revoke Apple's authorization.
+- [ ] Finish App Store Connect description, keywords, screenshots, category, age rating, App Privacy questionnaire, privacy/support URLs and review notes with a working demo login. This checklist is not a verification of their current console state.
+- [ ] Verify production email delivery, including Apple private relay recipients, and public privacy/support pages.
+- [ ] Complete the existing production release gates below (security/dependency review, backups/restore, service terms and real-device coverage). Real subscriptions remain unimplemented; the placeholder Subscribe button has been removed.
+
 ## Now: needs a person
 
-- [ ] **Verify on real devices (L).** Nothing in the app UI has been seen or run on a phone. Work through [DEVICE_TESTING.md](DEVICE_TESTING.md) and send the failures.
+- [ ] **Verify on real devices (L).** An iOS TestFlight build is available and testing is underway; record the results before closing this item. Work through [DEVICE_TESTING.md](DEVICE_TESTING.md) and send the failures.
 - [ ] **Check the first CI run (S).** It has still never executed on GitHub. The same steps were dry-run on Linux from a clean clone (mobile: install, typecheck, logic tests, three exports; API: install and tests) and that found and fixed tests that only passed on this machine; the PostgreSQL job was not dry-run.
 - [x] **Hosted AI (Gemini)**, streamed answers, photo check, a monthly allowance and usage log. Built and checked on the live stack with a real key; see [GEMINI_PLAN.md](GEMINI_PLAN.md). Still yours: set a Google Cloud budget alert, confirm the project is paid-tier, and try the photo picker and camera on a phone.
 - [ ] **Move the Firebase service-account file out of the project folder (S).** It is gitignored but sits in the repository root; rotate it if it was ever shared.
@@ -44,7 +58,7 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [x] **AI cost guard.** `AI_ENABLED` kill switch and `AI_DAILY_CALL_CAP` (default 3,000 provider calls a day, counting people and icon drawing), reported in `GET /ai/usage` as `service_off`, with a log warning `ai.daily_cap_reached` to alert on.
 - [x] **Correct an AI estimate and redraw its picture.** Edit the name, days between soil checks, light and tip of an AI-estimated plant (the schedule is rebuilt); redraw your own estimated plant's picture (5 a day); operators can redraw a catalogue icon with `php artisan plants:redraw tomato`.
 - [x] **Backup verification covers the new tables** (`plant_profiles`, `plant_icons`, `ai_usage`).
-- [ ] **Review privacy copy (S).** A plain-language draft of what is stored and what leaves the device is in [PRIVACY.md](PRIVACY.md); it needs a legal and product review, an in-app privacy page and store-listing wording.
+- [ ] **Review privacy copy (S).** A plain-language draft of what is stored and what leaves the device is in [PRIVACY.md](PRIVACY.md); it needs a legal and product review, store-listing wording and App Privacy answers. Public privacy/support pages and in-app links are implemented.
 - [ ] **Configure email delivery (S).** Reset and verification codes go to the API log until a mail provider is set.
 - [ ] **Push credentials for real builds (M).** Expo Go works for development; store builds need Apple and Google push credentials in EAS.
 - [ ] **Horticulture review (M).** Maintenance schedules, companion hints and the symptom checker's causes and suggestions are general guidance.

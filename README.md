@@ -83,7 +83,7 @@ Recreate the API container after changing configuration with `docker compose up 
 
 ## Admin panel
 
-A Filament admin panel (`ADMIN_ENABLED=true`, then `php artisan ekin:make-admin you@example.com`) shows people, plans, AI use and cost, plant pictures and an audit log, and lets an admin grant or end Pro, confirm an email by hand or delete an account. Admins need a confirmed email and an authenticator app; the panel can live on its own host (`ADMIN_DOMAIN`). It never shows notes, coordinates, passwords or photos. Locally it is at `http://localhost:8000/admin`. Details and hardening are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+A Filament admin panel (`ADMIN_ENABLED=true`, then `php artisan ekin:make-admin you@example.com`) shows people, plans, AI use and cost, plant pictures and an audit log, distinguishes Apple, Google (including legacy accounts) and password-only sign-in, flags Apple private relay addresses, and lets an admin grant or end Pro, confirm an email by hand or delete an account. Apple authorization revocation requires the person’s in-app deletion flow; admin deletion removes the Firebase identity. Admins need a confirmed email and an authenticator app; the panel can live on its own host (`ADMIN_DOMAIN`). It never shows notes, coordinates, passwords or photos. Locally it is at `http://localhost:8000/admin`. Details and hardening are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Deploying
 
