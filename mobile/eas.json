@@ -18,7 +18,8 @@
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "475011492942-on3u7a85biupebsjntviohbkogubo96h.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "475011492942-nr7v24cc355bmg6sdt4bu5nufm3hm0e9.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY": "AIzaSyCH-ynjedeBVuagDvBx8vp2eTel2iyVV38",
-        "EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY": "AIzaSyDuXASPB5JELjvDxqQ6h3e3l7yJ0VrDO4A"
+        "EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY": "AIzaSyDuXASPB5JELjvDxqQ6h3e3l7yJ0VrDO4A",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_KlwvEyIGcKaxpRdnuRVMxVwCaaA"
       },
       "android": {
         "buildType": "apk"
@@ -35,7 +36,8 @@
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "475011492942-on3u7a85biupebsjntviohbkogubo96h.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "475011492942-nr7v24cc355bmg6sdt4bu5nufm3hm0e9.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY": "AIzaSyCH-ynjedeBVuagDvBx8vp2eTel2iyVV38",
-        "EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY": "AIzaSyDuXASPB5JELjvDxqQ6h3e3l7yJ0VrDO4A"
+        "EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY": "AIzaSyDuXASPB5JELjvDxqQ6h3e3l7yJ0VrDO4A",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_KlwvEyIGcKaxpRdnuRVMxVwCaaA"
       }
     }
   },
