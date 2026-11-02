@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AccountRemoval;
 use App\Services\AdminAudit;
 use App\Services\AiClient;
+use App\Services\RevenueCat;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -189,6 +190,15 @@ class UserResource extends Resource
                     $record->forceFill(['plan' => 'pro', 'plan_expires_at' => now()->addDays((int) $data['days'])])->save();
                     AdminAudit::record('user.grant_pro', $record, ['days' => (int) $data['days']]);
                     Notification::make()->title('Pro granted for '.$data['days'].' days')->success()->send();
+                }),
+            Action::make('checkStore')->label('Check with store')->icon(Heroicon::OutlinedArrowPath)
+                ->visible(fn () => app(RevenueCat::class)->configured())
+                ->tooltip('Asks RevenueCat what this person has bought and saves the answer. Use it when someone says they paid and still see the free plan.')
+                ->action(function (User $record) {
+                    $ok = app(RevenueCat::class)->sync($record);
+                    AdminAudit::record('user.check_store', $record, ['ok' => $ok]);
+                    $ok ? Notification::make()->title('Checked: '.static::planLabel($record->fresh()))->success()->send()
+                        : Notification::make()->title('RevenueCat could not be reached; nothing changed')->danger()->send();
                 }),
             Action::make('endPro')->label('End granted Pro')->icon(Heroicon::OutlinedXCircle)->color('warning')
                 ->modalDescription('Ends Pro that an admin granted. A subscription bought in the store is not affected: the person manages that with Apple or Google.')

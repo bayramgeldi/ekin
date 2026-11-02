@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\AdminActions\Pages\ListAdminActions;
 use App\Filament\Resources\AiUsages\Pages\ListAiUsages;
+use App\Filament\Resources\BillingEvents\Pages\ListBillingEvents;
 use App\Filament\Resources\PlantIcons\Pages\ListPlantIcons;
 use App\Filament\Resources\Plants\Pages\ListPlants;
 use App\Filament\Resources\Spaces\Pages\ListSpaces;
@@ -12,10 +13,12 @@ use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Filament\Widgets\AiFeaturesChart;
 use App\Filament\Widgets\AiStats;
 use App\Filament\Widgets\AiUsageChart;
+use App\Filament\Widgets\BillingStats;
 use App\Filament\Widgets\PlatformStats;
 use App\Filament\Widgets\SignupsChart;
 use App\Models\AdminAction;
 use App\Models\AiUsage;
+use App\Models\BillingEvent;
 use App\Models\Plant;
 use App\Models\PlantIcon;
 use App\Models\Space;
@@ -278,10 +281,43 @@ class AdminPanelTest extends TestCase
         $this->assertSame(['icon.redraw', 'icon.delete'], AdminAction::orderBy('id')->pluck('action')->all());
     }
 
+    public function test_billing_events_are_listed_read_only_and_the_subscription_widget_counts_them(): void
+    {
+        $this->asAdmin();
+        Livewire::test(BillingStats::class)->assertSee('RevenueCat is not set up');
+        config(['garden.revenuecat_secret_key' => 'sk_test']);
+        $monthly = $this->makeUser('m@example.com', ['store_pro_until' => now()->addDays(3), 'store_product' => 'ekin_pro_monthly']);
+        $this->makeUser('y@example.com', ['store_pro_until' => now()->addDays(300), 'store_product' => 'ekin_pro_yearly']);
+        $ok = BillingEvent::create(['provider' => 'revenuecat', 'event_id' => 'a', 'type' => 'RENEWAL', 'user_id' => $monthly->id, 'product' => 'ekin_pro_monthly', 'outcome' => 'synced']);
+        $bad = BillingEvent::create(['provider' => 'revenuecat', 'event_id' => 'b', 'type' => 'CANCELLATION', 'outcome' => 'failed']);
+        Livewire::test(ListBillingEvents::class)->assertCanSeeTableRecords([$ok, $bad])->assertSee('m@example.com')
+            ->filterTable('outcome', 'failed')->assertCanSeeTableRecords([$bad])->assertCanNotSeeTableRecords([$ok]);
+        Livewire::test(BillingStats::class)->assertSee('2')->assertSee('1 monthly, 1 yearly')->assertSee('1 failed');
+    }
+
+    public function test_an_admin_can_recheck_a_person_with_the_store_and_the_check_is_audited(): void
+    {
+        $this->asAdmin();
+        $person = $this->makeUser('paid@example.com');
+        Livewire::test(ListUsers::class)->assertTableActionHidden('checkStore', $person);
+        config(['garden.revenuecat_secret_key' => 'sk_test', 'garden.revenuecat_api_url' => 'https://api.revenuecat.com/v1', 'garden.revenuecat_entitlement' => 'pro']);
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::preventStrayRequests();
+        Http::fake(['api.revenuecat.com/*' => Http::response(['subscriber' => ['entitlements' => ['pro' => ['expires_date' => now()->addDays(30)->toIso8601String(), 'product_identifier' => 'ekin_pro_yearly']]]])]);
+        Livewire::test(ListUsers::class)->callTableAction('checkStore', $person)->assertNotified();
+        $this->assertSame('store', $person->fresh()->proSource());
+        $this->assertSame('user.check_store', AdminAction::latest('id')->first()->action);
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::preventStrayRequests();
+        Http::fake(['api.revenuecat.com/*' => Http::response([], 500)]);
+        Livewire::test(ListUsers::class)->callTableAction('checkStore', $person)->assertNotified('RevenueCat could not be reached; nothing changed');
+        $this->assertSame('store', $person->fresh()->proSource());
+    }
+
     public function test_the_dashboard_widgets_render_with_and_without_data(): void
     {
         $this->asAdmin();
-        foreach ([PlatformStats::class, AiStats::class, SignupsChart::class, AiUsageChart::class, AiFeaturesChart::class] as $widget) {
+        foreach ([PlatformStats::class, BillingStats::class, AiStats::class, SignupsChart::class, AiUsageChart::class, AiFeaturesChart::class] as $widget) {
             Livewire::test($widget)->assertSuccessful();
         }
         $person = $this->makeUser('stats@example.com');
