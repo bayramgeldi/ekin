@@ -22,6 +22,7 @@ export default function PaywallContent({ usage, onUsage, onPlanChanged, onClose 
   const [packages, setPackages] = useState<PurchasesPackage[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [attempts, setAttempts] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -40,11 +41,11 @@ export default function PaywallContent({ usage, onUsage, onPlanChanged, onClose 
         const first = planOptions(found as unknown as StorePackage[])[0];
         setSelected((current) => current ?? first?.id ?? null);
       })
-      .catch((e) => !cancelled && setLoadError(e instanceof Error ? e.message : "Subscriptions could not be loaded."));
+      .catch(() => !cancelled && setLoadError("Prices could not be loaded from the " + storeName + ". Check your connection and try again."));
     return () => {
       cancelled = true;
     };
-  }, [available, isPro]);
+  }, [available, isPro, attempts]);
 
   const options = useMemo(() => (packages ? planOptions(packages as unknown as StorePackage[]) : []), [packages]);
   const chosen: PlanOption | undefined = options.find((o) => o.id === selected) ?? options[0];
@@ -154,14 +155,24 @@ export default function PaywallContent({ usage, onUsage, onPlanChanged, onClose 
         <Text style={styles.small}>Reminders, care rules, the guided checker and your journal stay free.</Text>
       </View>
 
+      {!!message && <Text style={styles.ok}>{message}</Text>}
+      {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       {!available ? (
         <Text style={styles.small}>Subscriptions are available in the {storeName} version of Ekin. Until the month resets, Ekin uses its built-in care rules instead of AI.</Text>
       ) : loadError ? (
-        <Text accessibilityRole="alert" style={styles.error}>{loadError}</Text>
+        <>
+          <Text accessibilityRole="alert" style={styles.error}>{loadError}</Text>
+          <Button secondary title="Try again" onPress={() => setAttempts((n) => n + 1)} />
+          <Button secondary title="Restore purchases" disabled={busy} onPress={restore} />
+        </>
       ) : packages === null ? (
         <ActivityIndicator color={palette.leaf} />
       ) : options.length === 0 ? (
-        <Text style={styles.small}>No subscriptions are available right now. Please try again later.</Text>
+        <>
+          <Text style={styles.small}>No subscriptions are available right now. Please try again in a little while.</Text>
+          <Button secondary title="Try again" onPress={() => setAttempts((n) => n + 1)} />
+          <Button secondary title="Restore purchases" disabled={busy} onPress={restore} />
+        </>
       ) : (
         <>
           {options.map((option) => {
@@ -181,8 +192,6 @@ export default function PaywallContent({ usage, onUsage, onPlanChanged, onClose 
               </Pressable>
             );
           })}
-          {!!message && <Text style={styles.ok}>{message}</Text>}
-          {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
           <Button disabled={busy || !chosen} title={busy ? "Please wait…" : chosen?.trial ? "Start free trial" : "Subscribe"} onPress={subscribe} />
           <Text style={styles.fine}>{disclosure(store, chosen)}</Text>
           <Button secondary disabled={busy} title="Restore purchases" onPress={restore} />
