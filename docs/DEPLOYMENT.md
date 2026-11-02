@@ -243,6 +243,45 @@ A back office for you: who is using Ekin, plans, AI use and cost, plant pictures
 5. In the app: confirm an email, ask the helper something (the answer streams in), and watch the plant pictures appear.
 6. Model names change: Google retires older models. If `ekin:ai-test` says "model name was not found", set `AI_MODEL` / `AI_ICON_MODEL` to a current model name and redeploy. The admin dashboard shows today's calls against the cap and whether AI is on.
 
+## Subscriptions (RevenueCat, App Store and Google Play)
+
+Ekin Pro is sold through the stores, because Apple and Google require their own in-app purchase for digital subscriptions in a phone app. RevenueCat sits between the stores and the server: the app buys through it, and the server asks RevenueCat what a person has bought. The server never trusts the app or the webhook body.
+
+**1. App Store Connect** (do this first, Apple takes time)
+- Accept the **Paid Apps Agreement** and add your bank and tax details (Business). Without it, products cannot be sold even in TestFlight.
+- App → Monetization → Subscriptions: create a **subscription group** (for example "Ekin Pro") and two subscriptions in it, for example `ekin_pro_monthly` and `ekin_pro_yearly`, with prices, a localised display name and description, and a review screenshot of the Ekin Pro screen. Decide on an optional free trial (introductory offer) here; the app shows exactly what the store returns.
+- Developer portal → Identifiers → your app id: check **In-App Purchase** is enabled.
+- Users and Access → Sandbox: create a **sandbox tester** to try purchases in TestFlight without paying.
+
+**2. RevenueCat** (app.revenuecat.com)
+- Create a project, add an **App Store** app with bundle id `com.myekin.app`, and connect it to App Store Connect (an in-app purchase key from App Store Connect: Users and Access → Integrations → In-App Purchase).
+- Products: import the two subscriptions. Entitlements: create **`pro`** and attach both products to it.
+- Offerings: in the default offering add a **Monthly** and an **Annual** package (use RevenueCat's standard package types so the app recognises them), and make that offering current.
+- API keys: copy the **public iOS SDK key** (starts with `appl_`) and create a **secret API key (v1)** with read and write access to customer information.
+- Integrations → Webhooks: URL `https://api.myekin.com/api/webhooks/revenuecat`, Authorization header value `Bearer <a long random secret you choose>`, all environments.
+
+**3. Server variables** (API application in Coolify, redeploy afterwards)
+```
+REVENUECAT_SECRET_KEY=<the secret v1 key, as a secret>
+REVENUECAT_WEBHOOK_SECRET=<the same random secret as in the webhook header, without the word Bearer>
+REVENUECAT_ENTITLEMENT=pro
+```
+`php artisan ekin:check` then shows "Subscriptions are set up" and "RevenueCat webhook is protected" as `ok`. Send a TEST event from the RevenueCat webhook page: the server answers 200.
+
+**4. App build** (EAS)
+- Set the public SDK key as an EAS environment variable and rebuild: `eas env:create --name EXPO_PUBLIC_REVENUECAT_IOS_KEY --value appl_xxxxx --environment production --visibility plaintext` (and `preview`). Without it the Ekin Pro screen says subscriptions are not available in this build.
+- Purchases do not work in Expo Go on a phone with real products; use a TestFlight (or development) build.
+
+**5. Try it in TestFlight**
+1. Sign in with a test account, use up the free AI allowance (or tap Account, then Ekin Pro), choose Monthly and subscribe with the **sandbox tester**. Sandbox renewals run on a fast clock (a month lasts about five minutes).
+2. The screen should change to "You are on Ekin Pro" and the AI allowance should rise; the admin panel shows `pro (store)` for that person.
+3. Cancel in Settings, Subscriptions and wait for the period to end: the next sync (the webhook, or opening Ekin Pro) returns them to the free plan.
+4. Delete the app, reinstall, sign in and tap **Restore purchases**: Pro comes back.
+
+**6. App Review notes** (App Store Connect → App Review Information): give a demo account, say the Ekin Pro screen is reachable from Account, and mention the sandbox purchase. Apple requires on the subscription screen: the price and period, that it renews automatically and how to cancel, a Terms of Use link and a Privacy link, and a Restore button; the app already shows all of them.
+
+**Stripe and the web.** Stripe is not used for the phone apps. If you later sell Pro on a website, use RevenueCat's web billing (it can run on Stripe) so a web purchase reaches the same webhook and entitlement; nothing on the server needs to change.
+
 ## Firebase (Google sign-in and account deletion)
 
 The backend uses Firebase in two places: it **verifies the Google sign-in token** the app sends, and it **deletes the Google identity** when someone deletes their account. Both need a service-account key.

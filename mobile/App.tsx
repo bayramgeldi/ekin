@@ -35,6 +35,7 @@ import UndoBanner from "./src/UndoBanner";
 import { RoundButton, ScreenHeader, Sheet, Skeleton, SkeletonRows, TabBar, TabItem, success } from "./src/ui";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AiGate from "./src/AiGate";
+import { startPurchases, stopPurchases } from "./src/purchases";
 import { loadPlantIcons } from "./src/plantIcons";
 import { palette } from "./src/theme";
 
@@ -150,6 +151,10 @@ function AppScreen() {
 
   const forms = useForms({ garden, run, load, setNotice, offerUndo: (message, restore) => setUndo({ message, restore }) });
 
+  // Tell RevenueCat who is signed in, so a purchase is recorded against their Ekin account (a no-op where purchases are not available).
+  useEffect(() => {
+    if (garden?.user.id) startPurchases(garden.user.id);
+  }, [garden?.user.id]);
   // Saved plant drawings appear straight away, even before sign-in (the onboarding shows plants too).
   useEffect(() => {
     loadPlantIcons();
@@ -275,6 +280,7 @@ function AppScreen() {
       await unregisterPush();
       if (request) await request();
       await saveToken(null);
+      await stopPurchases();
       await clearSnapshot();
       await signOutGoogle().catch(() => {});
       await signOutApple().catch(() => {});
@@ -296,7 +302,7 @@ function AppScreen() {
     await leave(() => api("/logout-everywhere", {}, "POST"));
   }
   async function deleteAccount(credential: { password: string } | { id_token: string }, beforeDelete?: () => Promise<void>) {
-    if (!(await confirmDelete("Delete your account?", "Your account, spaces, plants and care history will be permanently removed. This cannot be undone."))) return;
+    if (!(await confirmDelete("Delete your account?", "Your account, spaces, plants and care history will be permanently removed. This cannot be undone. It does not cancel a subscription: cancel it in your App Store or Google Play settings first so you are not charged again."))) return;
     await leave(async () => {
       await beforeDelete?.();
       await api("/account", credential, "DELETE");

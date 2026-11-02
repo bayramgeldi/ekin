@@ -20,7 +20,9 @@ class PlatformStats extends StatsOverviewWidget
         $users = User::count();
         $week = User::where('created_at', '>=', now()->subDays(7))->count();
         $confirmed = User::where(fn ($q) => $q->whereNotNull('email_verified_at')->orWhereNotNull('firebase_uid'))->count();
-        $pro = User::where('plan', 'pro')->where(fn ($q) => $q->whereNull('plan_expires_at')->orWhere('plan_expires_at', '>', now()))->count();
+        $granted = User::where('plan', 'pro')->where(fn ($q) => $q->whereNull('plan_expires_at')->orWhere('plan_expires_at', '>', now()))->count();
+        $store = User::where('store_pro_until', '>', now())->count();
+        $pro = User::where(fn ($q) => $q->where(fn ($g) => $g->where('plan', 'pro')->where(fn ($d) => $d->whereNull('plan_expires_at')->orWhere('plan_expires_at', '>', now())))->orWhere('store_pro_until', '>', now()))->count();
         $active = User::whereHas('aiUsages', fn ($q) => $q->where('created_at', '>=', now()->subDays(30)))->count();
 
         return [
@@ -31,7 +33,7 @@ class PlatformStats extends StatsOverviewWidget
                 ->where(fn ($q) => $q->where('firebase_provider', 'google.com')->orWhereNull('firebase_provider'))->count()))
                 ->description('includes older Google accounts'),
             Stat::make('Confirmed accounts', $users ? round(100 * $confirmed / $users).'%' : '0%')->description($confirmed.' of '.$users.' can use AI'),
-            Stat::make('Pro plans', number_format($pro))->description('currently active'),
+            Stat::make('Pro plans', number_format($pro))->description($store.' from the store, '.$granted.' granted'),
             Stat::make('Used AI in 30 days', number_format($active))->description('people'),
             Stat::make('Plants', number_format(Plant::whereNull('archived_at')->count()))->description(Plant::whereNotNull('archived_at')->count().' archived'),
             Stat::make('Spaces', number_format(Space::count())),

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { AiUsage, api, User } from "./api";
+import { openPaywall } from "./aiBlock";
+import { purchasesAvailable } from "./purchases";
 import { Button } from "./components";
 
 /** Notification choices and email verification, shown on the Account screen. */
@@ -77,10 +79,13 @@ export default function Preferences({ user, onChanged }: { user: User; onChanged
         </View>
         {usage && (
           <Text style={styles.muted}>
-            {usage.plan === "pro" ? "Pro plan" : "Free plan"}: {usage.used} of {usage.limit} AI uses this month; resets {new Date(usage.resets_at).toLocaleDateString()}. A photo check counts as three. After the limit, everything still works with care rules instead of AI text.
+            {usage.plan === "pro" ? (usage.plan_source === "store" ? "Ekin Pro (subscription)" : "Ekin Pro (included)") : "Free plan"}: {usage.used} of {usage.limit} AI uses this month; resets {new Date(usage.resets_at).toLocaleDateString()}. A photo check counts as three. After the limit, everything still works with care rules instead of AI text.
           </Text>
         )}
-        {usage?.blocked === "verify" && <Text style={styles.muted}>AI unlocks once your email is confirmed (or you sign in with Google).</Text>}
+        {usage?.blocked === "verify" && <Text style={styles.muted}>AI unlocks once your email is confirmed (or you sign in with Google or Apple).</Text>}
+        {!!usage && (purchasesAvailable() || usage.plan === "pro" || usage.dev_unlock) && (
+          <Button secondary title={usage.plan === "pro" ? "Ekin Pro: manage or restore" : "See Ekin Pro"} onPress={openPaywall} />
+        )}
       </View>
       {user.email_verified === false && !user.google_linked && (
         <View style={styles.card}>

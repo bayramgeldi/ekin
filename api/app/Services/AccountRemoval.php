@@ -12,6 +12,8 @@ class AccountRemoval
     public function delete(User $user): void
     {
         $firebaseUid = $user->firebase_uid;
+        // Their purchase history at RevenueCat goes too (the subscription itself continues at Apple or Google until they cancel it there).
+        app(RevenueCat::class)->forget($user);
         // Foreign keys cascade to tokens, spaces, plants, care tasks, event actions, AI use and estimated care details.
         $user->delete();
         // Also remove the Firebase identity (Google or Apple). Best effort: the local deletion has already succeeded and must not fail

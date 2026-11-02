@@ -18,6 +18,13 @@ return [
     'admin_enabled' => (bool) env('ADMIN_ENABLED', false),
     'admin_domain' => env('ADMIN_DOMAIN') ?: null,
     'admin_path' => env('ADMIN_PATH', 'admin'),
+    // Subscriptions bought in the App Store or Google Play are handled by RevenueCat. The server asks RevenueCat (never the app) what a
+    // person is entitled to. REVENUECAT_SECRET_KEY is a secret v1 API key; REVENUECAT_WEBHOOK_SECRET is the value you put in the
+    // webhook's Authorization header (as "Bearer <value>"); REVENUECAT_ENTITLEMENT is the entitlement id that means Pro.
+    'revenuecat_secret_key' => env('REVENUECAT_SECRET_KEY'),
+    'revenuecat_webhook_secret' => env('REVENUECAT_WEBHOOK_SECRET'),
+    'revenuecat_entitlement' => env('REVENUECAT_ENTITLEMENT', 'pro'),
+    'revenuecat_api_url' => env('REVENUECAT_API_URL', 'https://api.revenuecat.com/v1'),
     // The model that draws the shared plant icons (a one-off job, so a stronger and slightly dearer model is worth it).
     'ai_icon_model' => env('AI_ICON_MODEL', 'gemini-3.6-flash'),
     // Longest a single AI call may take, in seconds.

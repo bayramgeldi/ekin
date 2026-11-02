@@ -194,6 +194,20 @@ class AdminPanelTest extends TestCase
         $this->assertSame(['days' => 90], $log[0]->details);
     }
 
+    public function test_store_subscribers_are_labelled_and_a_grant_ending_never_touches_a_purchase(): void
+    {
+        $this->asAdmin();
+        $store = $this->makeUser('store@example.com', ['store_pro_until' => now()->addDays(20), 'store_product' => 'ekin_pro_monthly']);
+        $gift = $this->makeUser('gift@example.com', ['plan' => 'pro', 'plan_expires_at' => now()->addDays(5)]);
+        $free = $this->makeUser('plain-free@example.com');
+        Livewire::test(ListUsers::class)->assertSee('pro (store)')->assertSee('pro (granted)')
+            ->filterTable('plan', 'pro')->assertCanSeeTableRecords([$store, $gift])->assertCanNotSeeTableRecords([$free])
+            ->assertTableActionHidden('endPro', $store)->assertTableActionVisible('endPro', $gift);
+        Livewire::test(ListUsers::class)->filterTable('plan', 'free')->assertCanSeeTableRecords([$free])->assertCanNotSeeTableRecords([$store, $gift]);
+        Livewire::test(ViewUser::class, ['record' => $store->id])->assertSee('ekin_pro_monthly');
+        Livewire::test(PlatformStats::class)->assertSee('1 from the store, 1 granted');
+    }
+
     public function test_an_unconfirmed_email_can_be_confirmed_by_an_admin(): void
     {
         $this->asAdmin();

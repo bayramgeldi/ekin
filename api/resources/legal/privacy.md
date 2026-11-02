@@ -15,6 +15,7 @@ Ekin is a plant-care app. This page explains what the app and its server do with
 | Your plants, soil checks, reminders you marked done or snoozed, journal entries, harvests, growth measurements and archive history | The core features of the app | You delete the plant (30-day Undo) or your account |
 | Care details estimated by AI for plants outside the built-in list | Your care schedule | You delete your account |
 | Your phone's push notification token | Sending reminders | You sign out, turn reminders off, or delete your account |
+| Whether Ekin Pro is active, the store product and when it ends, as confirmed by RevenueCat | Giving you the Pro allowance | You delete your account (the subscription itself continues at Apple or Google until you cancel it there) |
 | An AI usage log: which feature, how many uses, token counts and time. It holds no questions, answers or photos | Your monthly allowance and cost control | You delete your account |
 | Shared plant pictures drawn by AI, labelled only with a plant name such as "tomato" | Showing a plant's picture | They contain no personal data and are kept |
 | Server logs: which outside service was called, the address path, status and duration | Keeping the service running | They are rotated by our hosting provider |
@@ -33,8 +34,14 @@ Photos you choose for a photo check or to identify a plant are held in memory wh
 | Google Gemini (AI) | Your question or note, plant and space details, a short climate summary, a rounded location (about 100 km wide, never your exact position) for planting ideas, and any photo you choose | Only when you use an AI feature, and only if your account is confirmed |
 | GBIF, Wikipedia and Wikimedia Commons | The name of a plant, sent from our server, never your account details | When the app shows a plant's photo and description |
 | Resend | Your email address and the code or message | Confirmation and password-reset emails |
+| RevenueCat | Your Ekin account number (not your name or email), and the purchase receipt your store account produces | When you subscribe to Ekin Pro, restore a purchase, or the subscription renews or ends |
+| Apple App Store / Google Play | Your purchase. Payment is handled entirely by the store: Ekin never sees your card or billing details | When you subscribe to Ekin Pro |
 
 Your name and email address are never sent to the AI service. Ekin uses a paid Gemini plan, under which Google does not generally use content to improve its products.
+
+## Ekin Pro subscriptions
+
+Ekin Pro is an optional subscription sold through the App Store or Google Play. The store charges you, renews the subscription automatically until you cancel it, and handles refunds under its own rules. You can cancel at any time in your store account settings (on iPhone: Settings, your Apple ID, Subscriptions); you keep Pro until the end of the period you paid for. Deleting your Ekin account does not cancel a subscription, so cancel it in the store first. "Restore purchases" on the Ekin Pro screen brings a purchase back on a new phone.
 
 ## Your choices
 

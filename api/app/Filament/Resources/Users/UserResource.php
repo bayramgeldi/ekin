@@ -85,9 +85,9 @@ class UserResource extends Resource
                 IconColumn::make('apple_relay')->label('Apple private relay')->boolean()
                     ->state(fn (User $record) => static::usesAppleRelay($record))
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('plan')->badge()->state(fn (User $record) => $record->isPro() ? 'pro' : 'free')
-                    ->color(fn (string $state) => $state === 'pro' ? 'success' : 'gray'),
-                TextColumn::make('plan_expires_at')->label('Pro until')->dateTime()->placeholder('-')->sortable(),
+                TextColumn::make('plan')->badge()->state(fn (User $record) => static::planLabel($record))
+                    ->color(fn (string $state) => $state === 'free' ? 'gray' : 'success'),
+                TextColumn::make('pro_until')->label('Pro until')->state(fn (User $record) => $record->proUntil())->dateTime()->placeholder('-'),
                 TextColumn::make('ai_units_month')->label('AI this month')->numeric()->default(0)->sortable(),
                 TextColumn::make('spaces_count')->label('Spaces')->numeric()->sortable(),
                 IconColumn::make('is_admin')->label('Admin')->boolean()->toggleable(isToggledHiddenByDefault: true),
@@ -96,8 +96,11 @@ class UserResource extends Resource
             ->filters([
                 SelectFilter::make('plan')->options(['free' => 'Free', 'pro' => 'Pro'])
                     ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
-                        'pro' => $query->where('plan', 'pro')->where(fn ($q) => $q->whereNull('plan_expires_at')->orWhere('plan_expires_at', '>', now())),
-                        'free' => $query->where(fn ($q) => $q->where('plan', '!=', 'pro')->orWhere('plan_expires_at', '<=', now())),
+                        'pro' => $query->where(fn ($q) => $q
+                            ->where(fn ($g) => $g->where('plan', 'pro')->where(fn ($d) => $d->whereNull('plan_expires_at')->orWhere('plan_expires_at', '>', now())))
+                            ->orWhere('store_pro_until', '>', now())),
+                        'free' => $query->where(fn ($q) => $q->where('plan', '!=', 'pro')->orWhere('plan_expires_at', '<=', now()))
+                            ->where(fn ($q) => $q->whereNull('store_pro_until')->orWhere('store_pro_until', '<=', now())),
                         default => $query,
                     }),
                 Filter::make('unconfirmed')->label('Email not confirmed')->query(fn (Builder $query) => $query->whereNull('email_verified_at')),
@@ -139,8 +142,10 @@ class UserResource extends Resource
                 IconEntry::make('is_admin')->label('Admin')->boolean(),
             ]),
             Section::make('Plan and AI')->columns(3)->schema([
-                TextEntry::make('plan')->badge()->state(fn (User $record) => $record->isPro() ? 'pro' : 'free'),
-                TextEntry::make('plan_expires_at')->label('Pro until')->dateTime()->placeholder('-'),
+                TextEntry::make('plan')->badge()->state(fn (User $record) => static::planLabel($record)),
+                TextEntry::make('pro_until')->label('Pro until')->state(fn (User $record) => $record->proUntil())->dateTime()->placeholder('-'),
+                TextEntry::make('store_product')->label('Store product')->placeholder('-'),
+                TextEntry::make('store_synced_at')->label('Last checked with the store')->dateTime()->placeholder('never'),
                 TextEntry::make('ai_this_month')->label('AI uses this month')
                     ->state(fn (User $record) => AiClient::usedThisMonth($record).' of '.AiClient::allowance($record)),
                 TextEntry::make('ai_total')->label('AI uses ever')->state(fn (User $record) => (int) AiUsage::where('user_id', $record->id)->sum('units')),
@@ -166,6 +171,14 @@ class UserResource extends Resource
             && str_ends_with(strtolower($user->email), '@privaterelay.appleid.com');
     }
 
+    /** "pro (store)" for a subscription bought in the store, "pro (granted)" for one an admin gave, "free" otherwise. */
+    public static function planLabel(User $record): string
+    {
+        return match ($record->proSource()) {
+            'store' => 'pro (store)', 'granted' => 'pro (granted)', default => 'free',
+        };
+    }
+
     /** @return array<int, Action> */
     public static function supportActions(): array
     {
@@ -177,8 +190,9 @@ class UserResource extends Resource
                     AdminAudit::record('user.grant_pro', $record, ['days' => (int) $data['days']]);
                     Notification::make()->title('Pro granted for '.$data['days'].' days')->success()->send();
                 }),
-            Action::make('endPro')->label('End Pro')->icon(Heroicon::OutlinedXCircle)->color('warning')
-                ->visible(fn (User $record) => $record->isPro())->requiresConfirmation()
+            Action::make('endPro')->label('End granted Pro')->icon(Heroicon::OutlinedXCircle)->color('warning')
+                ->modalDescription('Ends Pro that an admin granted. A subscription bought in the store is not affected: the person manages that with Apple or Google.')
+                ->visible(fn (User $record) => $record->hasGrantedPro())->requiresConfirmation()
                 ->action(function (User $record) {
                     $record->forceFill(['plan' => 'free', 'plan_expires_at' => null])->save();
                     AdminAudit::record('user.end_pro', $record);

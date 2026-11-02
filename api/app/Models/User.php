@@ -62,10 +62,36 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return ! config('garden.ai_require_verified') || $this->email_verified_at !== null || $this->firebase_uid !== null;
     }
 
-    /** On a paid plan that has not ended. */
+    /** On a paid plan that has not ended: granted by an admin, or bought in the store. */
     public function isPro(): bool
     {
+        return $this->hasGrantedPro() || $this->hasStorePro();
+    }
+
+    /** Pro given by an admin (or the development switch), optionally until a date. */
+    public function hasGrantedPro(): bool
+    {
         return $this->plan === 'pro' && ($this->plan_expires_at === null || $this->plan_expires_at->isFuture());
+    }
+
+    /** Pro bought through the App Store or Google Play, as last confirmed with RevenueCat. */
+    public function hasStorePro(): bool
+    {
+        return $this->store_pro_until !== null && $this->store_pro_until->isFuture();
+    }
+
+    /** Where the current Pro comes from: "store", "granted", or null on the free plan. A store purchase wins, since only it can be managed by the person. */
+    public function proSource(): ?string
+    {
+        return $this->hasStorePro() ? 'store' : ($this->hasGrantedPro() ? 'granted' : null);
+    }
+
+    /** When the current Pro ends (null: no end date, or not Pro). */
+    public function proUntil(): ?\Carbon\CarbonInterface
+    {
+        $dates = array_filter([$this->hasStorePro() ? $this->store_pro_until : null, $this->hasGrantedPro() ? $this->plan_expires_at : null]);
+
+        return $dates === [] ? null : collect($dates)->max();
     }
 
     /**
@@ -123,6 +149,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'firebase_uid',
         'firebase_provider',
         'is_admin',
+        'store_pro_until',
+        'store_product',
+        'store_synced_at',
         'app_authentication_secret',
         'app_authentication_recovery_codes',
     ];
@@ -139,6 +168,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'weekly_digest' => 'boolean',
             'ai_explanations' => 'boolean',
             'plan_expires_at' => 'datetime',
+            'store_pro_until' => 'datetime',
+            'store_synced_at' => 'datetime',
             'is_admin' => 'boolean',
             'app_authentication_secret' => 'encrypted',
             'app_authentication_recovery_codes' => 'encrypted:array',

@@ -56,7 +56,7 @@ export default function Account({ user, busy, googleProblem, onLinkGoogle, onLin
       </View>
       <View style={styles.card}>
         <Text style={styles.heading}>Delete account</Text>
-        <Text style={styles.body}>Permanently removes your account, spaces, plants and care history. This cannot be undone. Consider downloading your data first.</Text>
+        <Text style={styles.body}>Permanently removes your account, spaces, plants and care history. This cannot be undone. Consider downloading your data first. Deleting your account does not cancel an App Store or Google Play subscription: cancel it there first (Settings, your Apple ID, Subscriptions) so you are not charged again.</Text>
         {!confirming ? (
           button("Delete my account…", () => setConfirming(true), { danger: true })
         ) : (

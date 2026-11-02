@@ -93,6 +93,18 @@ Known limits of Expo Go: remote push notifications and in-app purchases cannot b
 - [ ] Dark mode on the phone: the app stays readable (it does not have a dark theme yet).
 - [ ] Back gesture or button on Android closes sheets before leaving the screen.
 
+## 11. Subscriptions (TestFlight with a sandbox tester)
+
+- [ ] Account, "See Ekin Pro" opens the Ekin Pro screen with real prices from the store (not placeholders).
+- [ ] Yearly shows its monthly equivalent and the saving; a free trial, if you set one up, is shown in words.
+- [ ] The wording under the button mentions the price, automatic renewal and where to cancel; Terms of Use and Privacy open.
+- [ ] Subscribing with the sandbox tester: the sheet confirms "Welcome to Ekin Pro", the allowance in Account rises, AI works past the old limit.
+- [ ] Backing out of the payment sheet shows no error.
+- [ ] Sign out and sign in as someone else on the same phone: they are not Pro.
+- [ ] Delete the app, reinstall, sign in, Restore purchases: Pro returns. Restore with nothing bought says so plainly.
+- [ ] "Manage subscription" opens the Apple subscriptions page.
+- [ ] After the sandbox period ends or you cancel, the plan returns to free (the admin panel shows it too).
+
 ## Results
 
 | Section | Device and OS | Pass | Fail | Notes |

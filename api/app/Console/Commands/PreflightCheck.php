@@ -64,6 +64,9 @@ class PreflightCheck extends Command
             $add('Admin panel has its own host', ! $production || (bool) config('garden.admin_domain'), 'warn', 'Set ADMIN_DOMAIN (for example admin.myekin.com) so the panel does not live on the API host.');
             $add('Session cookie is secure', ! $production || (bool) config('session.secure'), 'warn', 'Set SESSION_SECURE_COOKIE=true so the admin cookie is only sent over https.');
         }
+        $secret = (string) config('garden.revenuecat_secret_key');
+        $add('Subscriptions are set up (RevenueCat)', ! $production || $secret !== '', 'warn', 'Set REVENUECAT_SECRET_KEY (and REVENUECAT_WEBHOOK_SECRET): without them the Ekin Pro screen cannot confirm a purchase and nobody can become Pro by buying.');
+        $add('RevenueCat webhook is protected', $secret === '' || (string) config('garden.revenuecat_webhook_secret') !== '', 'warn', 'Set REVENUECAT_WEBHOOK_SECRET and put the same value in the RevenueCat webhook\'s Authorization header as "Bearer <value>", so renewals and cancellations reach the server.');
         $add('Daily AI cap is set', ! $production || (int) config('garden.ai_daily_call_cap') > 0, 'warn', 'Set AI_DAILY_CALL_CAP so a runaway cannot spend without limit.');
 
         $this->table(['Check', 'Result', 'What to do'], array_map(fn ($r) => array_slice($r, 0, 3), $rows));

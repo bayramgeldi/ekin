@@ -75,6 +75,8 @@ jobs:
         run: npm run test:stream
       - name: AI gate notifications
         run: npm run test:aiblock
+      - name: Subscription screen logic
+        run: npm run test:billing
       - name: Export web, iOS and Android bundles
         run: |
           npx expo export --platform web --output-dir "$RUNNER_TEMP/web"

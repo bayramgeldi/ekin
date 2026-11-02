@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CareController;
 use App\Http\Controllers\DigestController;
 use App\Http\Controllers\EmailVerificationController;
@@ -29,6 +30,8 @@ Route::post('/password/forgot', [PasswordResetController::class, 'request'])->mi
 Route::post('/password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:6,1,password-reset');
 Route::get('/plant-lookup/species/{key}', [PlantLookupController::class, 'species'])->where('key', '[a-z_]{2,30}')->middleware('throttle:60,1,plant-lookup-species');
 Route::get('/plant-icons', [GardenController::class, 'icons'])->middleware('throttle:60,1,plant-icons');
+// RevenueCat calls this when a subscription starts, renews, is cancelled or ends. Authenticated by a shared secret, not a person's token.
+Route::post('/webhooks/revenuecat', [BillingController::class, 'webhook'])->middleware('throttle:300,1,revenuecat-webhook');
 Route::post('/plant-icons', [GardenController::class, 'drawIcon'])->middleware('throttle:30,1,plant-icon-draw');
 Route::post('/plant-suggestions/preview', [SuggestionController::class, 'preview'])->middleware('throttle:plant-suggestions-preview');
 
@@ -115,4 +118,6 @@ Route::middleware(['token', 'ai.block', 'throttle:120,1,api'])->group(function (
     Route::post('/plants/{id}/photo-check', [AiController::class, 'photoCheck'])->middleware('throttle:5,1,photo-check');
     Route::get('/ai/usage', [AiController::class, 'usage']);
     Route::post('/dev/plan', [AiController::class, 'devPlan']);
+    // After a purchase or a restore: ask RevenueCat what this person has bought and save it.
+    Route::post('/billing/sync', [BillingController::class, 'sync'])->middleware('throttle:10,1,billing-sync');
 });

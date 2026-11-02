@@ -105,6 +105,8 @@ export type AiUsage = {
   resets_at: string;
   plan: "free" | "pro";
   plan_expires_at: string | null;
+  /** Where Pro comes from: bought in the store (can be managed there), or included with the account by an admin. Null on the free plan. */
+  plan_source: "store" | "granted" | null;
   /** Why AI cannot be used right now, if it cannot: an unconfirmed account, or the month's allowance used up. */
   blocked: "verify" | "limit" | null;
   free_limit: number;

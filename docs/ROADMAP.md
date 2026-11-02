@@ -44,7 +44,7 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 - [ ] Verify Apple access revocation during account deletion. The iOS client currently ignores revocation errors; admin deletion removes the Firebase identity but does not itself revoke Apple's authorization.
 - [ ] Finish App Store Connect description, keywords, screenshots, category, age rating, App Privacy questionnaire, privacy/support URLs and review notes with a working demo login. This checklist is not a verification of their current console state.
 - [ ] Verify production email delivery, including Apple private relay recipients, and public privacy/support pages.
-- [ ] Complete the existing production release gates below (security/dependency review, backups/restore, service terms and real-device coverage). Real subscriptions remain unimplemented; the placeholder Subscribe button has been removed.
+- [ ] Complete the existing production release gates below (security/dependency review, backups/restore, service terms and real-device coverage). Subscriptions are built but not switched on until the RevenueCat and App Store Connect setup below is done; until then the Ekin Pro screen only explains the allowance.
 
 ## Now: needs a person
 
@@ -65,7 +65,7 @@ Living checklist. Longer-term product direction lives in [the product plan](PROD
 
 ## Next: AI, accounts and money
 
-- [ ] **Real subscriptions (L).** A payment provider (for example RevenueCat), App Store and Play products, receipt or webhook handling that sets `plan` and `plan_expires_at`, restore purchases, pricing, store-required legal pages, and a development build to test (Expo Go cannot make purchases).
+- [ ] **Real subscriptions: built, needs your setup and a TestFlight test (M).** Done in code: RevenueCat purchase flow in the app (plans and prices from the store, free-trial and savings text, required renewal wording, Terms and Privacy links, Restore purchases, Manage subscription), server confirmation through RevenueCat's API, a protected webhook, store Pro kept apart from admin-granted Pro, admin panel labels, RevenueCat record removed on account deletion, privacy and support pages updated. Yours: Paid Apps Agreement and tax details, the subscription products and a review screenshot in App Store Connect, the RevenueCat project (entitlement `pro`, default offering with Monthly and Annual packages, webhook), the two server variables, `EXPO_PUBLIC_REVENUECAT_IOS_KEY` in EAS, a new build, and a sandbox purchase in TestFlight ([DEPLOYMENT.md](DEPLOYMENT.md), [DEVICE_TESTING.md](DEVICE_TESTING.md) section 11). Later: Google Play (an Android key and Play products), web billing, an introductory offer, price tests, and a win-back message.
 - [ ] **Measure photo identification on real photos (M).** Collect about 30 real plant photos (common, unusual, bad light) and record how often the name and the estimated care are right. Only generated images have been tried.
 - [ ] **Trees, vines and shrubs as AI ideas (M).** AI planting ideas only propose annual-style crops today; perennials need a different climate check (winter hardiness, years to first harvest).
 - [ ] **Review of AI-drawn pictures (S).** Look at all 35 and flag unflattering ones for `plants:redraw`; consider a prompt tweak or a second pass that checks the drawing.
